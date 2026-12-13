@@ -2,181 +2,100 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Redactor de mensajes</title>
-<meta name="claude:search" content="Redactor de mensajes en español. Pegás un borrador, elegís tono, canal y largo, y devuelve el texto mejor escrito con ideas para agregarle. Sirve para WhatsApp, mail, redes y mensajes de trabajo.">
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* Layout: una sola columna, borrador arriba, versión mejorada y agregados abajo */
-:root{--bg:#eef1f6;--sheet:#fff;--fg:#17213a;--muted:#5b657c;--line:#cfd6e4;--accent:#2446c7;--on:#fff;--mark:#c2362f;--soft:#e6ebfb;
---display:"Bricolage Grotesque",system-ui,sans-serif;--body:Inter,system-ui,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141f;--sheet:#181e2d;--fg:#e8ebf4;--muted:#9da6bd;--line:#2f384e;--accent:#8ea5ff;--on:#10141f;--mark:#ff8a80;--soft:#232c47;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#10141f;--sheet:#181e2d;--fg:#e8ebf4;--muted:#9da6bd;--line:#2f384e;--accent:#8ea5ff;--on:#10141f;--mark:#ff8a80;--soft:#232c47;color-scheme:dark}
+:root{--bg:#eef1f6;--sheet:#fff;--fg:#17213a;--muted:#5b657c;--line:#cfd6e4;--accent:#2446c7;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#10141f;--sheet:#181e2d;--fg:#e8ebf4;--muted:#9da6bd;--line:#2f384e;--accent:#8ea5ff;--on:#10141f;color-scheme:dark}}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,sans-serif;padding:32px 16px 64px}
 main{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
-h1{font:700 34px/1.1 var(--display);margin:0;text-wrap:balance}
-h1 span{text-decoration:underline wavy var(--mark) 2px;text-underline-offset:7px}
-h2{font:600 19px var(--display);margin:0}
-p{margin:0}.muted{color:var(--muted);font-size:13px}
+h1{margin:0;font-size:30px}h2{margin:0;font-size:18px}p{margin:0;color:var(--muted);font-size:13px}
 section{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px}
-textarea,input[type=text],input[type=password],select{width:100%;font:400 15px/1.6 var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px}
-textarea{resize:vertical;min-height:130px}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;min-width:0}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.row input[type=text]{flex:1 1 200px;width:auto}
-button{font:600 14px var(--body);cursor:pointer;border-radius:8px;padding:10px 16px;border:1px solid var(--accent);background:var(--accent);color:var(--on)}
-button.sec{background:transparent;color:var(--accent)}
-button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#resultado{min-height:200px}
-.idea{display:flex;gap:10px;border:1px solid var(--line);border-radius:8px;padding:11px 12px;cursor:pointer}
-.idea:has(input:checked){background:var(--soft);border-color:var(--accent)}
-.idea input{margin-top:5px;accent-color:var(--accent);flex:none}
-.idea div{min-width:0;overflow-wrap:anywhere}
-.idea b{display:block}
-#estado{color:var(--mark);font-weight:500}
-#estado:empty{display:none}
-body{margin:0}[hidden]{display:none!important}
+textarea,select{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px}
+textarea{resize:vertical;min-height:140px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 14px system-ui,sans-serif;cursor:pointer;border-radius:8px;padding:9px 14px;border:1px solid var(--accent);background:transparent;color:var(--accent)}
+button.main{background:var(--accent);color:var(--on)}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Escribilo como salga, <span>yo lo redacto</span></h1>
-<p class="muted" style="margin-top:14px">Pegá tu mensaje y te devuelvo una versión mejor, más cosas que le podés sumar.</p></header>
-
-<section id="claveBox" hidden>
-<label class="f" for="clave">Tu clave de API de Anthropic
-<input type="password" id="clave" autocomplete="off" placeholder="sk-ant-..."></label>
-<p class="muted">Se guarda solo en este navegador. Se crea en console.anthropic.com y el uso se cobra aparte del plan de Claude. No la escribas dentro del código ni la subas a GitHub.</p>
-</section>
-
+<header><h1>Redactor de mensajes</h1><p>Corrige la escritura y te deja sumar saludos, frases y cierres.</p></header>
 <section>
-<label class="f" for="original">Tu mensaje
-<textarea id="original" placeholder="Ej: hola te escribo por lo del presupuesto, avisame si te sirve asi arrancamos"></textarea></label>
-<div class="opts">
-<label class="f">Tono<select id="tono"><option>Natural y cordial</option><option>Profesional</option><option>Formal</option><option>Cercano e informal</option><option>Persuasivo</option><option>Firme pero respetuoso</option></select></label>
-<label class="f">Dónde va<select id="canal"><option>WhatsApp</option><option>Mail</option><option>LinkedIn</option><option>Redes sociales</option><option>Otro</option></select></label>
-<label class="f">Largo<select id="largo"><option>Parecido al original</option><option>Más corto</option><option>Más desarrollado</option></select></label>
-</div>
-<div class="row"><button id="redactar">Redactar mejor</button><button id="parar" class="sec" hidden>Cancelar</button></div>
-<p id="estado" role="status"></p>
+<h2>Tu mensaje</h2>
+<textarea id="original" aria-label="Tu mensaje" placeholder="Ej: hola q tal , te escribo x el presupuesto. avisame si te sirve"></textarea>
+<select id="tono" aria-label="Tono"><option value="cordial">Cordial</option><option value="formal">Formal</option><option value="informal">Informal</option></select>
+<div class="row"><button class="main" id="corregir">Corregir</button></div>
 </section>
-
-<section id="salida">
-<h2>Versión mejorada</h2>
-<textarea id="resultado" aria-label="Versión mejorada (editable)" placeholder="Acá va a aparecer tu mensaje redactado. Lo podés editar antes de copiarlo."></textarea>
-<div class="row"><button id="copiar">Copiar</button><button id="deshacer" class="sec" disabled>Volver a la anterior</button></div>
-<div class="row"><input type="text" id="cambio" aria-label="Pedir un cambio" placeholder="Pedí un cambio: “sacale formalidad”, “en inglés”…"><button id="aplicar" class="sec">Aplicar cambio</button></div>
-</section>
-
 <section>
-<h2>Cosas que podés agregar</h2>
-<div id="ideas" style="display:flex;flex-direction:column;gap:8px"><p class="muted">Cuando redactes, vas a ver ideas para sumar. Marcás las que quieras y las integro al texto.</p></div>
-<div class="row"><button id="sumar" disabled>Sumar las marcadas</button></div>
-<p class="muted">Lo que aparezca entre [corchetes] son datos que tenés que completar vos.</p>
+<h2>Resultado</h2>
+<textarea id="resultado" aria-label="Resultado (editable)" placeholder="Acá aparece tu mensaje corregido."></textarea>
+<div class="row"><button class="main" id="copiar">Copiar</button><button id="deshacer">Deshacer</button></div>
+</section>
+<section>
+<h2>Cosas para agregar</h2>
+<p>Tocá una para sumarla al resultado. Completá lo que esté entre [corchetes].</p>
+<p>Saludos</p><div class="row" id="saludos"></div>
+<p>Frases</p><div class="row" id="frases"></div>
+<p>Cierres</p><div class="row" id="cierres"></div>
 </section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const botones=["redactar","aplicar","sumar"];
-let sample=null,ctl=null,ideas=[],historial=[];
-const estado=t=>$("estado").textContent=t;
-const guardar=()=>{try{localStorage.setItem("redactor",JSON.stringify({o:$("original").value,r:$("resultado").value,t:$("tono").value,c:$("canal").value,l:$("largo").value}))}catch(e){}};
-try{const g=JSON.parse(localStorage.getItem("redactor"));if(g){$("original").value=g.o||"";$("resultado").value=g.r||"";if(g.t)$("tono").value=g.t;if(g.c)$("canal").value=g.c;if(g.l)$("largo").value=g.l}}catch(e){}
-["original","resultado","tono","canal","largo"].forEach(i=>$(i).addEventListener("input",guardar));
+const ABREV={q:"que",k:"que",xq:"porque",pq:"porque",porq:"porque",tb:"también",tmb:"también",tambien:"también",ademas:"además",dsp:"después",despues:"después",msj:"mensaje",bn:"bien",porfa:"por favor",xfa:"por favor",xfavor:"por favor",finde:"fin de semana",info:"información",informacion:"información",reunion:"reunión",cotizacion:"cotización",dia:"día",dias:"días",asi:"así",aca:"acá",alla:"allá",gral:"general",tel:"teléfono",telefono:"teléfono",numero:"número",ahi:"ahí",saludosss:"saludos"};
 
-function actualizar(){
-  const ocupado=!!ctl;
-  botones.forEach(i=>$(i).disabled=ocupado||!sample);
-  if(!document.querySelector("#ideas input:checked"))$("sumar").disabled=true;
-  $("deshacer").disabled=ocupado||!historial.length;
-  $("parar").hidden=!ocupado;
-}
-function pintarIdeas(){
-  const c=$("ideas");c.textContent="";
-  if(!ideas.length){const p=document.createElement("p");p.className="muted";p.textContent="No hay más ideas para este mensaje.";c.append(p)}
-  ideas.forEach((x,n)=>{
-    const l=document.createElement("label");l.className="idea";
-    const ch=document.createElement("input");ch.type="checkbox";ch.value=n;ch.id="idea"+n;ch.onchange=actualizar;
-    const d=document.createElement("div"),b=document.createElement("b"),s=document.createElement("span");
-    b.textContent=x.titulo;s.textContent=x.texto;d.append(b,s);l.append(ch,d);c.append(l);
-  });
-}
-const errores={sin_clave:"Pegá tu clave de API arriba para poder redactar.",clave_mala:"La clave no es válida. Revisala y probá de nuevo.",red:"No se pudo conectar. Revisá tu internet.",rate_limited:"Llegaste al límite de uso por ahora. Probá de nuevo en un rato.",not_granted:"No diste permiso para usar Claude. Recargá la página y aceptalo para redactar.",session_expired:"Se venció la sesión. Volvé a iniciar sesión.",refused:"No puedo redactar ese mensaje. Cambiá el contenido y probá otra vez.",prompt_too_large:"El mensaje es demasiado largo. Probá con una parte."};
-
-async function porApi(prompt,{signal}){
-  const clave=$("clave").value.trim();
-  if(!clave)throw{code:"sin_clave"};
-  const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal,
-    headers:{"content-type":"application/json","x-api-key":clave,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-    body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:8000,messages:[{role:"user",content:prompt}]})
-  }).catch(e=>{throw{code:e.name==="AbortError"?"cancelled":"red"}});
-  if(!res.ok)throw{code:res.status===401?"clave_mala":res.status===429?"rate_limited":"api_"+res.status};
-  const d=await res.json();
-  const t=d.content.filter(b=>b.type==="text").map(b=>b.text).join("");
-  return JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));
+function corregir(texto){
+  const guardados=[];
+  // Los links y mails se apartan para no modificarlos
+  let t=texto.trim().replace(/(https?:\/\/\S*[^\s.,;:!?]|www\.\S*[^\s.,;:!?]|[\w.+-]+@[\w-]+(\.[\w-]+)+)/g,m=>""+(guardados.push(m)-1)+"");
+  t=t.replace(/(\p{L}) x (?=\p{L})/gu,"$1 por ")
+    .replace(/(?<![\p{L}\p{N}_])\p{L}+(?![\p{L}\p{N}_])/gu,p=>{
+      const r=Object.hasOwn(ABREV,p.toLowerCase())?ABREV[p.toLowerCase()]:null;
+      if(!r)return p;
+      return p[0]!==p[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r;
+    })
+    .replace(/[ \t]+/g," ")
+    .replace(/ +([,.;:!?])/g,"$1")
+    .replace(/([,;!?])(?=\p{L})/gu,"$1 ")
+    .replace(/(\p{Ll}{2})\.(?=\p{L}{2})/gu,"$1. ")
+    .replace(/([!?])\1+/g,"$1")
+    .replace(/(^|[.!?]\s+|\n\s*)([¿¡]?)(\p{Ll})/gu,(m,a,b,c)=>a+b+c.toUpperCase())
+    .replace(/(^|[.!?]\s+|\n)([^.!?¿\n]+\?)/g,"$1¿$2");
+  if(/[\p{L}\p{N}\]]$/u.test(t))t+=".";
+  return t.replace(/(\d+)/g,(m,i)=>guardados[i]);
 }
 
-async function pedir(tarea){
-  if(!sample||ctl)return;
-  ctl=new AbortController();actualizar();estado("Redactando… puede tardar unos segundos.");
-  const prompt=`Sos un redactor experto en español. Escribí en el mismo idioma y variante del mensaje original (si usa voseo argentino, mantenelo), salvo que se pida otro idioma.
-Tono: ${$("tono").value}. Canal: ${$("canal").value}. Largo: ${$("largo").value}.
-Mejorá claridad, ortografía, orden y fluidez sin cambiar la intención. No inventes datos (nombres, fechas, montos): si hace falta uno, ponelo entre [corchetes].
-${tarea}
-Respondé solo con JSON: {"mensaje":"texto final","ideas":[{"titulo":"nombre corto","texto":"frase lista para sumar al mensaje"}]}
-En "ideas" poné de 3 a 5 cosas útiles que todavía NO estén en el mensaje.`;
-  try{
-    const r=await sample.json(prompt,{signal:ctl.signal,cache:false});
-    if(!r||typeof r.mensaje!=="string")throw{code:"invalid_json"};
-    const previo=$("resultado").value;if(previo)historial.push(previo);
-    $("resultado").value=r.mensaje;
-    ideas=(Array.isArray(r.ideas)?r.ideas:[]).filter(x=>x&&x.texto).map(x=>({titulo:String(x.titulo||"Idea"),texto:String(x.texto)}));
-    pintarIdeas();guardar();estado("");
-    $("salida").scrollIntoView({behavior:"smooth",block:"nearest"});
-  }catch(e){
-    estado(e.code==="cancelled"?"":errores[e.code]||"Algo falló al redactar. Probá de nuevo.");
-    if(["not_granted","sampling_disabled","not_declared"].includes(e.code))sample=null;
-  }finally{ctl=null;actualizar()}
+const OPC={
+  cordial:{saludos:["Hola, ¿cómo estás?","Buen día, espero que estés bien."],frases:["Cualquier duda, avisame.","Quedo atento a tu respuesta.","Gracias por tu tiempo.","¿Te queda bien el [día] a las [hora]?"],cierres:["¡Saludos!","¡Que tengas un buen día!","Un abrazo."]},
+  formal:{saludos:["Estimado/a [nombre]:","Buenos días, espero que se encuentre bien."],frases:["Quedo a su disposición ante cualquier consulta.","Aguardo su confirmación.","Desde ya, muchas gracias.","¿Le resultaría conveniente el [día] a las [hora]?"],cierres:["Saludos cordiales.","Atentamente,\n[tu nombre]"]},
+  informal:{saludos:["¡Hola! ¿Todo bien?","¡Buenas! ¿Cómo va?"],frases:["Cualquier cosa me decís.","Avisame cuando puedas.","¡Mil gracias!","¿Te va el [día] a las [hora]?"],cierres:["¡Abrazo!","¡Nos vemos!"]}
+};
+const historial=[];
+const poner=v=>{historial.push($("resultado").value);$("resultado").value=v};
+function pintar(){
+  for(const g of ["saludos","frases","cierres"]){
+    $(g).textContent="";
+    for(const f of OPC[$("tono").value][g]){
+      const b=document.createElement("button");b.textContent=f.replace("\n"," ");
+      b.onclick=()=>{
+        const base=$("resultado").value.trim()||corregir($("original").value);
+        poner(!base?f:g==="saludos"?f+"\n\n"+base:base+(g==="cierres"?"\n\n":" ")+f);
+      };
+      $(g).append(b);
+    }
+  }
 }
-$("redactar").onclick=()=>{
-  const o=$("original").value.trim();
-  if(!o){estado("Primero escribí o pegá tu mensaje.");$("original").focus();return}
-  pedir("Redactá mucho mejor este mensaje:\n<mensaje>\n"+o+"\n</mensaje>");
-};
-const actual=()=>$("resultado").value.trim()||$("original").value.trim();
-$("aplicar").onclick=()=>{
-  const c=$("cambio").value.trim();
-  if(!c||!actual()){estado("Escribí el mensaje y el cambio que querés.");return}
-  pedir("Aplicá este cambio (tiene prioridad sobre tono y largo): "+c+"\n<mensaje>\n"+actual()+"\n</mensaje>");
-};
-$("cambio").onkeydown=e=>{if(e.key==="Enter")$("aplicar").click()};
-$("sumar").onclick=()=>{
-  const m=[...document.querySelectorAll("#ideas input:checked")].map(i=>"- "+ideas[i.value].texto);
-  if(m.length)pedir("Integrá de forma natural estos agregados al mensaje:\n"+m.join("\n")+"\n<mensaje>\n"+actual()+"\n</mensaje>");
-};
-$("parar").onclick=()=>ctl&&ctl.abort();
-$("deshacer").onclick=()=>{if(historial.length){$("resultado").value=historial.pop();guardar();actualizar()}};
+$("tono").onchange=pintar;
+$("corregir").onclick=()=>{if($("original").value.trim())poner(corregir($("original").value));else $("original").focus()};
+$("deshacer").onclick=()=>{if(historial.length)$("resultado").value=historial.pop()};
 $("copiar").onclick=async()=>{
-  const t=$("resultado");if(!t.value)return;
-  try{await navigator.clipboard.writeText(t.value);$("copiar").textContent="Copiado"}
-  catch(e){t.select();$("copiar").textContent="Seleccionado, copialo"}
+  const r=$("resultado");if(!r.value)return;
+  try{await navigator.clipboard.writeText(r.value);$("copiar").textContent="Copiado"}
+  catch(e){r.select();$("copiar").textContent="Seleccionado, copialo"}
   setTimeout(()=>$("copiar").textContent="Copiar",2000);
 };
-actualizar();
-(async()=>{
-  sample=window.claude?await window.claude.use("sample"):null;
-  if(!sample){
-    $("claveBox").hidden=false;
-    try{$("clave").value=localStorage.getItem("redactor-clave")||""}catch(e){}
-    $("clave").oninput=()=>{try{localStorage.setItem("redactor-clave",$("clave").value.trim())}catch(e){}};
-    sample={json:porApi};
-  }
-  actualizar();
-})();
+pintar();
 </script>
 </body>
 </html>
