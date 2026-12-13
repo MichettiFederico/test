@@ -1,101 +1,1366 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Redactor de mensajes</title>
-<style>
-:root{--bg:#eef1f6;--sheet:#fff;--fg:#17213a;--muted:#5b657c;--line:#cfd6e4;--accent:#2446c7;--on:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#10141f;--sheet:#181e2d;--fg:#e8ebf4;--muted:#9da6bd;--line:#2f384e;--accent:#8ea5ff;--on:#10141f;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,sans-serif;padding:32px 16px 64px}
-main{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
-h1{margin:0;font-size:30px}h2{margin:0;font-size:18px}p{margin:0;color:var(--muted);font-size:13px}
-section{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px}
-textarea,select{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px}
-textarea{resize:vertical;min-height:140px}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-button{font:600 14px system-ui,sans-serif;cursor:pointer;border-radius:8px;padding:9px 14px;border:1px solid var(--accent);background:transparent;color:var(--accent)}
-button.main{background:var(--accent);color:var(--on)}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulso Fino — Botellas en la Escalera 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #14110f;
+      color: #f5f2ed;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #canvas-container.pushing {
+      cursor: grabbing;
+    }
+    .glass-panel {
+      background: rgba(24, 20, 18, 0.62);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 245, 232, 0.12);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .pill-btn {
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      border: 1px solid rgba(255, 245, 232, 0.1);
+    }
+    .pill-btn:hover {
+      background: rgba(255, 245, 232, 0.14);
+      transform: translateY(-1px);
+    }
+    .pill-btn.active {
+      background: rgba(235, 198, 145, 0.24);
+      border-color: rgba(235, 198, 145, 0.65);
+      color: #ffebd0;
+      box-shadow: 0 0 16px rgba(235, 198, 145, 0.18);
+    }
+    @keyframes pulseWarning {
+      0%, 100% { opacity: 0.9; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.03); }
+    }
+    .tension-badge {
+      animation: pulseWarning 0.45s ease-in-out infinite;
+    }
+  </style>
 </head>
 <body>
-<main>
-<header><h1>Redactor de mensajes</h1><p>Corrige la escritura y te deja sumar saludos, frases y cierres.</p></header>
-<section>
-<h2>Tu mensaje</h2>
-<textarea id="original" aria-label="Tu mensaje" placeholder="Ej: hola q tal , te escribo x el presupuesto. avisame si te sirve"></textarea>
-<select id="tono" aria-label="Tono"><option value="cordial">Cordial</option><option value="formal">Formal</option><option value="informal">Informal</option></select>
-<div class="row"><button class="main" id="corregir">Corregir</button></div>
-</section>
-<section>
-<h2>Resultado</h2>
-<textarea id="resultado" aria-label="Resultado (editable)" placeholder="Acá aparece tu mensaje corregido."></textarea>
-<div class="row"><button class="main" id="copiar">Copiar</button><button id="deshacer">Deshacer</button></div>
-</section>
-<section>
-<h2>Cosas para agregar</h2>
-<p>Tocá una para sumarla al resultado. Completá lo que esté entre [corchetes].</p>
-<p>Saludos</p><div class="row" id="saludos"></div>
-<p>Frases</p><div class="row" id="frases"></div>
-<p>Cierres</p><div class="row" id="cierres"></div>
-</section>
-</main>
-<script>
-const $=id=>document.getElementById(id);
-const ABREV={q:"que",k:"que",xq:"porque",pq:"porque",porq:"porque",tb:"también",tmb:"también",tambien:"también",ademas:"además",dsp:"después",despues:"después",msj:"mensaje",bn:"bien",porfa:"por favor",xfa:"por favor",xfavor:"por favor",finde:"fin de semana",info:"información",informacion:"información",reunion:"reunión",cotizacion:"cotización",dia:"día",dias:"días",asi:"así",aca:"acá",alla:"allá",gral:"general",tel:"teléfono",telefono:"teléfono",numero:"número",ahi:"ahí",saludosss:"saludos"};
+  <!-- Contenedor principal del lienzo WebGL -->
+  <div id="canvas-container"></div>
 
-function corregir(texto){
-  const guardados=[];
-  // Los links y mails se apartan para no modificarlos
-  let t=texto.trim().replace(/(https?:\/\/\S*[^\s.,;:!?]|www\.\S*[^\s.,;:!?]|[\w.+-]+@[\w-]+(\.[\w-]+)+)/g,m=>""+(guardados.push(m)-1)+"");
-  t=t.replace(/(\p{L}) x (?=\p{L})/gu,"$1 por ")
-    .replace(/(?<![\p{L}\p{N}_])\p{L}+(?![\p{L}\p{N}_])/gu,p=>{
-      const r=Object.hasOwn(ABREV,p.toLowerCase())?ABREV[p.toLowerCase()]:null;
-      if(!r)return p;
-      return p[0]!==p[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r;
-    })
-    .replace(/[ \t]+/g," ")
-    .replace(/ +([,.;:!?])/g,"$1")
-    .replace(/([,;!?])(?=\p{L})/gu,"$1 ")
-    .replace(/(\p{Ll}{2})\.(?=\p{L}{2})/gu,"$1. ")
-    .replace(/([!?])\1+/g,"$1")
-    .replace(/(^|[.!?]\s+|\n\s*)([¿¡]?)(\p{Ll})/gu,(m,a,b,c)=>a+b+c.toUpperCase())
-    .replace(/(^|[.!?]\s+|\n)([^.!?¿\n]+\?)/g,"$1¿$2");
-  if(/[\p{L}\p{N}\]]$/u.test(t))t+=".";
-  return t.replace(/(\d+)/g,(m,i)=>guardados[i]);
-}
+  <!-- Capa superior de interfaz minimalista (HUD) -->
+  <div class="fixed inset-0 pointer-events-none flex flex-col justify-between p-4 sm:p-6 z-10">
+    
+    <!-- Barra superior: Título, selectores de material/botella y acciones -->
+    <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
+      
+      <!-- Identidad y pista rápida -->
+      <div class="glass-panel rounded-2xl px-4 py-3 pointer-events-auto flex items-center gap-3.5">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-300/30 flex items-center justify-center text-amber-200 font-semibold text-sm">
+          3D
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight text-stone-100">Pulso Fino</h1>
+          <p class="text-xs text-stone-300/80">Mantené clic y empujá despacio la botella al borde</p>
+        </div>
+      </div>
 
-const OPC={
-  cordial:{saludos:["Hola, ¿cómo estás?","Buen día, espero que estés bien."],frases:["Cualquier duda, avisame.","Quedo atento a tu respuesta.","Gracias por tu tiempo.","¿Te queda bien el [día] a las [hora]?"],cierres:["¡Saludos!","¡Que tengas un buen día!","Un abrazo."]},
-  formal:{saludos:["Estimado/a [nombre]:","Buenos días, espero que se encuentre bien."],frases:["Quedo a su disposición ante cualquier consulta.","Aguardo su confirmación.","Desde ya, muchas gracias.","¿Le resultaría conveniente el [día] a las [hora]?"],cierres:["Saludos cordiales.","Atentamente,\n[tu nombre]"]},
-  informal:{saludos:["¡Hola! ¿Todo bien?","¡Buenas! ¿Cómo va?"],frases:["Cualquier cosa me decís.","Avisame cuando puedas.","¡Mil gracias!","¿Te va el [día] a las [hora]?"],cierres:["¡Abrazo!","¡Nos vemos!"]}
-};
-const historial=[];
-const poner=v=>{historial.push($("resultado").value);$("resultado").value=v};
-function pintar(){
-  for(const g of ["saludos","frases","cierres"]){
-    $(g).textContent="";
-    for(const f of OPC[$("tono").value][g]){
-      const b=document.createElement("button");b.textContent=f.replace("\n"," ");
-      b.onclick=()=>{
-        const base=$("resultado").value.trim()||corregir($("original").value);
-        poner(!base?f:g==="saludos"?f+"\n\n"+base:base+(g==="cierres"?"\n\n":" ")+f);
-      };
-      $(g).append(b);
+      <!-- Selectores de escenario y botella -->
+      <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+        <!-- Material de escalera -->
+        <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1">
+          <span class="text-[11px] uppercase tracking-wider text-stone-400 px-2 font-medium hidden sm:inline">Escalera</span>
+          <button data-stair="wood" class="stair-btn pill-btn active rounded-xl px-3 py-1.5 text-xs font-medium">Madera</button>
+          <button data-stair="carpet" class="stair-btn pill-btn rounded-xl px-3 py-1.5 text-xs font-medium">Alfombra</button>
+          <button data-stair="marble" class="stair-btn pill-btn rounded-xl px-3 py-1.5 text-xs font-medium">Mármol</button>
+        </div>
+
+        <!-- Tipo de botella -->
+        <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1">
+          <span class="text-[11px] uppercase tracking-wider text-stone-400 px-2 font-medium hidden sm:inline">Botella</span>
+          <button data-bottle="thin" class="bottle-btn pill-btn active rounded-xl px-3 py-1.5 text-xs font-medium">Vidrio fino</button>
+          <button data-bottle="wine" class="bottle-btn pill-btn rounded-xl px-3 py-1.5 text-xs font-medium">Vino pesada</button>
+          <button data-bottle="thermos" class="bottle-btn pill-btn rounded-xl px-3 py-1.5 text-xs font-medium">Térmica</button>
+        </div>
+
+        <!-- Controles rápidos -->
+        <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1">
+          <button id="btn-camera" class="pill-btn rounded-xl px-3 py-1.5 text-xs font-medium flex items-center gap-1.5" title="Cambiar ángulo de cámara (C)">
+            <span>Cámara:</span>
+            <span id="camera-label" class="text-amber-200">Cenital</span>
+          </button>
+          <button id="btn-sound" class="pill-btn rounded-xl px-2.5 py-1.5 text-xs font-medium" title="Activar/Silenciar audio">
+            Sonido: ON
+          </button>
+          <button id="btn-reset" class="pill-btn rounded-xl px-3 py-1.5 text-xs font-semibold bg-amber-400/15 text-amber-100 border-amber-300/30" title="Reiniciar (R)">
+            Reiniciar (R)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alerta central de tensión / impacto al límite -->
+    <div id="tension-alert" class="hidden self-center glass-panel tension-badge rounded-full px-5 py-2 border-amber-400/60 bg-amber-950/60 text-amber-200 text-xs sm:text-sm font-medium tracking-wide">
+      ¡Al límite! Impacto crítico amortiguado
+    </div>
+
+    <!-- Barra inferior: Medidor de delicadeza, progreso de escalones e integridad -->
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-3">
+      
+      <!-- Medidor de delicadeza / fuerza de empuje -->
+      <div class="glass-panel rounded-2xl p-4 w-full sm:w-80 pointer-events-auto">
+        <div class="flex items-center justify-between text-xs mb-2">
+          <span class="text-stone-300 font-medium">Delicadeza de empuje</span>
+          <span id="force-text" class="font-semibold text-emerald-300">Listo para empujar</span>
+        </div>
+        <div class="w-full h-2.5 bg-black/50 rounded-full overflow-hidden p-0.5 border border-white/10">
+          <div id="force-bar" class="h-full rounded-full transition-all duration-75 bg-gradient-to-r from-emerald-400 via-amber-300 to-rose-500" style="width: 0%;"></div>
+        </div>
+        <div class="flex justify-between text-[10px] text-stone-400 mt-1.5">
+          <span>Suave (ideal)</span>
+          <span>Medio</span>
+          <span>Brusco</span>
+        </div>
+      </div>
+
+      <!-- Telemetría en tiempo real: Escalón actual e integridad del vidrio -->
+      <div class="glass-panel rounded-2xl px-4 py-3 flex items-center justify-between sm:justify-end gap-6 pointer-events-auto">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-stone-400">Descenso</div>
+          <div class="text-base sm:text-lg font-semibold text-stone-100">
+            <span id="step-counter">0</span> <span class="text-xs font-normal text-stone-400">/ 12 escalones</span>
+          </div>
+        </div>
+        <div class="h-8 w-px bg-white/10"></div>
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-stone-400">Integridad</div>
+          <div class="flex items-center gap-2">
+            <div class="w-20 h-2 bg-black/50 rounded-full overflow-hidden">
+              <div id="integrity-bar" class="h-full bg-emerald-400 transition-all duration-150" style="width: 100%;"></div>
+            </div>
+            <span id="integrity-text" class="text-sm font-semibold text-emerald-300">100%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal elegante de resultado (Victoria o Rotura) -->
+  <div id="result-modal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 sm:p-8 text-center border border-white/15 transform transition-all">
+      <div id="result-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold mb-4 bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+        DESCENSO PERFECTO
+      </div>
+      <h2 id="result-title" class="text-2xl sm:text-3xl font-bold text-stone-100 mb-2">¡Botella intacta!</h2>
+      <p id="result-desc" class="text-sm text-stone-300 mb-6 leading-relaxed">
+        Empujaste con el pulso justo y bajó rodando escalón por escalón sin sufrir daños.
+      </p>
+
+      <!-- Estadísticas de la jugada -->
+      <div class="grid grid-cols-3 gap-2.5 mb-6 text-left">
+        <div class="bg-black/35 rounded-2xl p-3 border border-white/5">
+          <div class="text-[11px] text-stone-400">Puntuación</div>
+          <div id="stat-score" class="text-lg font-bold text-amber-200">980</div>
+        </div>
+        <div class="bg-black/35 rounded-2xl p-3 border border-white/5">
+          <div class="text-[11px] text-stone-400">Impacto máx.</div>
+          <div id="stat-impact" class="text-lg font-bold text-stone-100">1.4 m/s</div>
+        </div>
+        <div class="bg-black/35 rounded-2xl p-3 border border-white/5">
+          <div class="text-[11px] text-stone-400">Tiempo</div>
+          <div id="stat-time" class="text-lg font-bold text-stone-100">6.2 s</div>
+        </div>
+      </div>
+
+      <button id="modal-retry-btn" class="w-full py-3.5 px-6 rounded-2xl font-semibold text-sm bg-gradient-to-r from-amber-300 to-amber-500 text-stone-950 hover:brightness-105 active:scale-[0.99] transition shadow-lg shadow-amber-500/20">
+        Jugar de nuevo (R)
+      </button>
+    </div>
+  </div>
+
+  <!-- Módulos ES: Three.js y Cannon-es desde CDN -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+      }
     }
-  }
-}
-$("tono").onchange=pintar;
-$("corregir").onclick=()=>{if($("original").value.trim())poner(corregir($("original").value));else $("original").focus()};
-$("deshacer").onclick=()=>{if(historial.length)$("resultado").value=historial.pop()};
-$("copiar").onclick=async()=>{
-  const r=$("resultado");if(!r.value)return;
-  try{await navigator.clipboard.writeText(r.value);$("copiar").textContent="Copiado"}
-  catch(e){r.select();$("copiar").textContent="Seleccionado, copialo"}
-  setTimeout(()=>$("copiar").textContent="Copiar",2000);
-};
-pintar();
-</script>
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import * as CANNON from 'cannon-es';
+
+    // =========================================================================
+    // 1. CONFIGURACIÓN DE MATERIALES Y TIPOS DE BOTELLA
+    // =========================================================================
+    const STAIR_CONFIGS = {
+      wood: {
+        name: 'Madera',
+        color: 0x8b5a36,
+        edgeColor: 0x6b4224,
+        wallColor: 0xe6dfd5,
+        roughness: 0.42,
+        metalness: 0.05,
+        friction: 0.48,
+        restitution: 0.28,
+        impactMultiplier: 1.0
+      },
+      carpet: {
+        name: 'Alfombra',
+        color: 0x5c4742,
+        edgeColor: 0x453430,
+        wallColor: 0xdad2c8,
+        roughness: 0.92,
+        metalness: 0.0,
+        friction: 0.85,
+        restitution: 0.08,
+        impactMultiplier: 0.62 // Amortigua mucho los golpes
+      },
+      marble: {
+        name: 'Mármol',
+        color: 0xd8d5d0,
+        edgeColor: 0xbab5ae,
+        wallColor: 0xebe8e3,
+        roughness: 0.14,
+        metalness: 0.12,
+        friction: 0.18,
+        restitution: 0.48,
+        impactMultiplier: 1.32 // Más duro y resbaladizo
+      }
+    };
+
+    const BOTTLE_CONFIGS = {
+      thin: {
+        name: 'Vidrio fino',
+        mass: 0.55,
+        radius: 0.145,
+        height: 0.68,
+        breakThreshold: 4.35, // Velocidad de impacto crítica (m/s)
+        color: 0xa8e6cf,
+        transmission: 0.92,
+        roughness: 0.06,
+        metalness: 0.02,
+        liquidColor: 0xf4a261,
+        hasLiquid: true
+      },
+      wine: {
+        name: 'Vino pesada',
+        mass: 1.15,
+        radius: 0.16,
+        height: 0.74,
+        breakThreshold: 5.3,
+        color: 0x2d5a3c,
+        transmission: 0.72,
+        roughness: 0.09,
+        metalness: 0.05,
+        liquidColor: 0x5c162e,
+        hasLiquid: true
+      },
+      thermos: {
+        name: 'Térmica',
+        mass: 0.95,
+        radius: 0.155,
+        height: 0.70,
+        breakThreshold: 8.6, // Muy resistente, se abolla antes de romperse
+        color: 0xd4a373,
+        transmission: 0.0,
+        roughness: 0.28,
+        metalness: 0.78,
+        liquidColor: 0x000000,
+        hasLiquid: false
+      }
+    };
+
+    // =========================================================================
+    // 2. MOTOR DE AUDIO PROCEDURAL (WEB AUDIO API)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.lastHitTime = 0;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playClink(intensity = 0.5, isMetal = false) {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        if (now - this.lastHitTime < 0.055) return;
+        this.lastHitTime = now;
+
+        const vol = Math.min(0.45, Math.max(0.03, intensity * 0.25));
+        const baseFreq = isMetal ? 620 + Math.random() * 140 : 1480 + Math.random() * 380;
+
+        // Tono principal resonante (vidrio o metal)
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = isMetal ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.94, now + 0.18);
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.23);
+
+        // Golpe grave del escalón
+        const thudOsc = this.ctx.createOscillator();
+        const thudGain = this.ctx.createGain();
+        thudOsc.type = 'sine';
+        thudOsc.frequency.setValueAtTime(135, now);
+        thudOsc.frequency.exponentialRampToValueAtTime(48, now + 0.09);
+
+        thudGain.gain.setValueAtTime(vol * 0.85, now);
+        thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+        thudOsc.connect(thudGain);
+        thudGain.connect(this.ctx.destination);
+        thudOsc.start(now);
+        thudOsc.stop(now + 0.11);
+      }
+
+      playCrack() {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        for (let i = 0; i < 3; i++) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(2200 + i * 650, now + i * 0.02);
+          osc.frequency.exponentialRampToValueAtTime(500, now + i * 0.02 + 0.08);
+          gain.gain.setValueAtTime(0.14, now + i * 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.02 + 0.09);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.02);
+          osc.stop(now + i * 0.02 + 0.1);
+        }
+      }
+
+      playShatter() {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+
+        // Ruido blanco filtrado para estallido de vidrio
+        const bufferSize = this.ctx.sampleRate * 0.55;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.14));
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.value = 1800;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.42, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+
+        // Cascada de tintineos de fragmentos
+        for (let i = 0; i < 9; i++) {
+          const t = now + i * 0.032 + Math.random() * 0.02;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(2400 + Math.random() * 2600, t);
+          g.gain.setValueAtTime(0.12, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.15);
+        }
+      }
+
+      playSuccess() {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const t = now + idx * 0.09;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.15, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.46);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // =========================================================================
+    // 3. ESTADO GLOBAL DEL JUEGO Y GEOMETRÍA DE LA ESCALERA
+    // =========================================================================
+    const NUM_STEPS = 12;
+    const STEP_DEPTH = 0.62;
+    const STEP_HEIGHT = 0.36;
+    const STAIR_WIDTH = 3.2;
+    const TOP_LANDING_DEPTH = 2.4;
+
+    let currentStairType = 'wood';
+    let currentBottleType = 'thin';
+    let cameraMode = 'top'; // 'top' (cenital picada) | 'follow' (acompañante dinámica)
+
+    let gameState = 'aiming'; // 'aiming' | 'rolling' | 'broken' | 'won'
+    let bottleIntegrity = 100;
+    let maxImpactRecorded = 0;
+    let runStartTime = 0;
+    let timeScale = 1.0;
+    let slowMoTimer = 0;
+    let crackMeshes = [];
+    let shards = [];
+
+    // =========================================================================
+    // 4. ESCENA THREE.JS, ILUMINACIÓN CÁLIDA Y SOMBRAS REALISTAS
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x181310);
+    scene.fog = new THREE.FogExp2(0x181310, 0.048);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 60);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    // Iluminación ambiental cálida de interior + luz de ventana lateral
+    const hemiLight = new THREE.HemisphereLight(0xfff1dc, 0x3b2c24, 0.85);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xffe6c2, 2.2);
+    sunLight.position.set(4.5, 8.5, 3.0);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 25;
+    const d = 7.5;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    // Luz cálida puntual desde abajo de la escalera para dar profundidad y vértigo
+    const bottomGlow = new THREE.PointLight(0xffb870, 1.8, 14);
+    bottomGlow.position.set(0, -NUM_STEPS * STEP_HEIGHT + 1.4, NUM_STEPS * STEP_DEPTH + 1.2);
+    scene.add(bottomGlow);
+
+    // =========================================================================
+    // 5. MUNDO FÍSICO CANNON-ES
+    // =========================================================================
+    const world = new CANNON.World();
+    world.gravity.set(0, -9.82, 0);
+    world.broadphase = new CANNON.SAPBroadphase(world);
+    world.allowSleep = false;
+
+    const stairPhysMaterial = new CANNON.Material('stair');
+    const bottlePhysMaterial = new CANNON.Material('bottle');
+    const contactMaterial = new CANNON.ContactMaterial(stairPhysMaterial, bottlePhysMaterial, {
+      friction: STAIR_CONFIGS.wood.friction,
+      restitution: STAIR_CONFIGS.wood.restitution
+    });
+    world.addContactMaterial(contactMaterial);
+
+    // Construcción de escalera (mallas visuales + cuerpos estáticos)
+    const stairGroup = new THREE.Group();
+    scene.add(stairGroup);
+
+    const stairMaterialVisual = new THREE.MeshStandardMaterial({
+      color: STAIR_CONFIGS.wood.color,
+      roughness: STAIR_CONFIGS.wood.roughness,
+      metalness: STAIR_CONFIGS.wood.metalness
+    });
+
+    const edgeMaterialVisual = new THREE.MeshStandardMaterial({
+      color: STAIR_CONFIGS.wood.edgeColor,
+      roughness: 0.35
+    });
+
+    const wallMaterialVisual = new THREE.MeshStandardMaterial({
+      color: STAIR_CONFIGS.wood.wallColor,
+      roughness: 0.85
+    });
+
+    function buildStaircase() {
+      // Descansillo superior (z desde -TOP_LANDING_DEPTH hasta 0, superficie en y = 0)
+      const landingGeo = new THREE.BoxGeometry(STAIR_WIDTH, 0.5, TOP_LANDING_DEPTH);
+      const landingMesh = new THREE.Mesh(landingGeo, stairMaterialVisual);
+      landingMesh.position.set(0, -0.25, -TOP_LANDING_DEPTH / 2);
+      landingMesh.receiveShadow = true;
+      stairGroup.add(landingMesh);
+
+      const landingBody = new CANNON.Body({ mass: 0, material: stairPhysMaterial });
+      landingBody.addShape(new CANNON.Box(new CANNON.Vec3(STAIR_WIDTH / 2, 0.25, TOP_LANDING_DEPTH / 2)));
+      landingBody.position.set(0, -0.25, -TOP_LANDING_DEPTH / 2);
+      world.addBody(landingBody);
+
+      // Línea sutil de referencia cerca del borde superior
+      const guideGeo = new THREE.PlaneGeometry(STAIR_WIDTH - 0.3, 0.025);
+      const guideMat = new THREE.MeshBasicMaterial({
+        color: 0xffd199,
+        transparent: true,
+        opacity: 0.35
+      });
+      const guideLine = new THREE.Mesh(guideGeo, guideMat);
+      guideLine.rotation.x = -Math.PI / 2;
+      guideLine.position.set(0, 0.002, -0.18);
+      stairGroup.add(guideLine);
+
+      // 12 Escalones descendentes hacia +Z y -Y
+      for (let i = 0; i < NUM_STEPS; i++) {
+        const stepTopY = -(i + 1) * STEP_HEIGHT;
+        const stepCenterZ = i * STEP_DEPTH + STEP_DEPTH / 2;
+        const blockHeight = 1.2;
+
+        const stepGeo = new THREE.BoxGeometry(STAIR_WIDTH, blockHeight, STEP_DEPTH + 0.02);
+        const stepMesh = new THREE.Mesh(stepGeo, stairMaterialVisual);
+        stepMesh.position.set(0, stepTopY - blockHeight / 2, stepCenterZ);
+        stepMesh.castShadow = true;
+        stepMesh.receiveShadow = true;
+        stairGroup.add(stepMesh);
+
+        // Nariz / filo visual del escalón para lectura perfecta desde arriba
+        const noseGeo = new THREE.BoxGeometry(STAIR_WIDTH + 0.01, 0.035, 0.045);
+        const noseMesh = new THREE.Mesh(noseGeo, edgeMaterialVisual);
+        noseMesh.position.set(0, stepTopY - 0.015, stepCenterZ + STEP_DEPTH / 2);
+        noseMesh.receiveShadow = true;
+        stairGroup.add(noseMesh);
+
+        const stepBody = new CANNON.Body({ mass: 0, material: stairPhysMaterial });
+        stepBody.addShape(new CANNON.Box(new CANNON.Vec3(STAIR_WIDTH / 2, blockHeight / 2, (STEP_DEPTH + 0.02) / 2)));
+        stepBody.position.set(0, stepTopY - blockHeight / 2, stepCenterZ);
+        world.addBody(stepBody);
+      }
+
+      // Piso inferior (Meta)
+      const bottomY = -NUM_STEPS * STEP_HEIGHT;
+      const bottomStartZ = NUM_STEPS * STEP_DEPTH;
+      const bottomDepth = 4.2;
+
+      const floorGeo = new THREE.BoxGeometry(STAIR_WIDTH + 1.2, 0.5, bottomDepth);
+      const floorMesh = new THREE.Mesh(floorGeo, stairMaterialVisual);
+      floorMesh.position.set(0, bottomY - 0.25, bottomStartZ + bottomDepth / 2);
+      floorMesh.receiveShadow = true;
+      stairGroup.add(floorMesh);
+
+      // Alfombrilla de llegada en el piso inferior
+      const rugGeo = new THREE.BoxGeometry(STAIR_WIDTH - 0.5, 0.02, 2.2);
+      const rugMat = new THREE.MeshStandardMaterial({ color: 0xd99b52, roughness: 0.88 });
+      const rugMesh = new THREE.Mesh(rugGeo, rugMat);
+      rugMesh.position.set(0, bottomY + 0.01, bottomStartZ + 1.45);
+      rugMesh.receiveShadow = true;
+      stairGroup.add(rugMesh);
+
+      const floorBody = new CANNON.Body({ mass: 0, material: stairPhysMaterial });
+      floorBody.addShape(new CANNON.Box(new CANNON.Vec3((STAIR_WIDTH + 1.2) / 2, 0.25, bottomDepth / 2)));
+      floorBody.position.set(0, bottomY - 0.25, bottomStartZ + bottomDepth / 2);
+      world.addBody(floorBody);
+
+      // Paredes laterales y pasamanos para contener la escalera
+      const totalRunZ = TOP_LANDING_DEPTH + NUM_STEPS * STEP_DEPTH + bottomDepth;
+      const centerZ = -TOP_LANDING_DEPTH + totalRunZ / 2;
+
+      [-1, 1].forEach((side) => {
+        const wallX = side * (STAIR_WIDTH / 2 + 0.15);
+        const wallGeo = new THREE.BoxGeometry(0.3, 8.5, totalRunZ);
+        const wallMesh = new THREE.Mesh(wallGeo, wallMaterialVisual);
+        wallMesh.position.set(wallX, -2.2, centerZ);
+        wallMesh.receiveShadow = true;
+        stairGroup.add(wallMesh);
+
+        const wallBody = new CANNON.Body({ mass: 0, material: stairPhysMaterial });
+        wallBody.addShape(new CANNON.Box(new CANNON.Vec3(0.15, 4.25, totalRunZ / 2)));
+        wallBody.position.set(wallX, -2.2, centerZ);
+        world.addBody(wallBody);
+
+        // Pasamanos inclinado
+        const railLength = Math.hypot(NUM_STEPS * STEP_DEPTH, NUM_STEPS * STEP_HEIGHT) + 1.2;
+        const slopeAngle = Math.atan2(NUM_STEPS * STEP_HEIGHT, NUM_STEPS * STEP_DEPTH);
+        const railGeo = new THREE.CylinderGeometry(0.045, 0.045, railLength, 16);
+        const railMesh = new THREE.Mesh(railGeo, edgeMaterialVisual);
+        railMesh.position.set(
+          side * (STAIR_WIDTH / 2 - 0.08),
+          -(NUM_STEPS * STEP_HEIGHT) / 2 + 0.85,
+          (NUM_STEPS * STEP_DEPTH) / 2
+        );
+        railMesh.rotation.x = Math.PI / 2 + slopeAngle;
+        railMesh.castShadow = true;
+        stairGroup.add(railMesh);
+      });
+    }
+
+    buildStaircase();
+
+    // =========================================================================
+    // 6. BOTELLA 3D REALISTA (CUERPO + CUELLO + LÍQUIDO INTERIOR)
+    // =========================================================================
+    let bottleGroup = new THREE.Group();
+    let bottleBody = null;
+    scene.add(bottleGroup);
+
+    function createBottle() {
+      // Limpiar anterior
+      while (bottleGroup.children.length > 0) {
+        bottleGroup.remove(bottleGroup.children[0]);
+      }
+      crackMeshes = [];
+      if (bottleBody) {
+        world.removeBody(bottleBody);
+      }
+
+      const cfg = BOTTLE_CONFIGS[currentBottleType];
+      const r = cfg.radius;
+      const h = cfg.height;
+
+      // Perfil de revolución (LatheGeometry) para botella realista
+      const points = [
+        new THREE.Vector2(0.0, -h / 2),
+        new THREE.Vector2(r * 0.92, -h / 2),
+        new THREE.Vector2(r, -h / 2 + 0.03),
+        new THREE.Vector2(r, h * 0.14),
+        new THREE.Vector2(r * 0.42, h * 0.28),
+        new THREE.Vector2(r * 0.36, h / 2 - 0.03),
+        new THREE.Vector2(r * 0.43, h / 2 - 0.015),
+        new THREE.Vector2(r * 0.43, h / 2),
+        new THREE.Vector2(r * 0.26, h / 2)
+      ];
+
+      const latheGeo = new THREE.LatheGeometry(points, 32);
+      const bottleMat = new THREE.MeshPhysicalMaterial({
+        color: cfg.color,
+        roughness: cfg.roughness,
+        metalness: cfg.metalness,
+        transmission: cfg.transmission,
+        thickness: 0.35,
+        ior: 1.52,
+        reflectivity: 0.9,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.05,
+        transparent: cfg.transmission > 0,
+        opacity: cfg.transmission > 0 ? 0.92 : 1.0
+      });
+
+      const glassMesh = new THREE.Mesh(latheGeo, bottleMat);
+      glassMesh.castShadow = true;
+      glassMesh.receiveShadow = true;
+      bottleGroup.add(glassMesh);
+
+      // Líquido interior translúcido (si es botella de vidrio)
+      if (cfg.hasLiquid) {
+        const liqHeight = h * 0.44;
+        const liqGeo = new THREE.CylinderGeometry(r * 0.86, r * 0.86, liqHeight, 24);
+        const liqMat = new THREE.MeshPhysicalMaterial({
+          color: cfg.liquidColor,
+          roughness: 0.15,
+          transmission: 0.65,
+          transparent: true,
+          opacity: 0.85
+        });
+        const liqMesh = new THREE.Mesh(liqGeo, liqMat);
+        liqMesh.position.y = -h / 2 + liqHeight / 2 + 0.025;
+        bottleGroup.add(liqMesh);
+      }
+
+      // Tapón o corcho superior
+      const capGeo = new THREE.CylinderGeometry(r * 0.38, r * 0.38, 0.045, 20);
+      const capMat = new THREE.MeshStandardMaterial({
+        color: currentBottleType === 'thermos' ? 0x2b2b2b : 0xc49a6c,
+        roughness: 0.6
+      });
+      const capMesh = new THREE.Mesh(capGeo, capMat);
+      capMesh.position.y = h / 2 + 0.015;
+      capMesh.castShadow = true;
+      bottleGroup.add(capMesh);
+
+      // Cuerpo físico compuesto en Cannon-es (cilindro base + cilindro cuello)
+      bottleBody = new CANNON.Body({
+        mass: cfg.mass,
+        material: bottlePhysMaterial,
+        linearDamping: 0.12,
+        angularDamping: 0.18
+      });
+
+      const bodyH = h * 0.68;
+      const bodyShape = new CANNON.Cylinder(r, r, bodyH, 20);
+      bottleBody.addShape(bodyShape, new CANNON.Vec3(0, -h / 2 + bodyH / 2, 0));
+
+      const neckH = h * 0.32;
+      const neckShape = new CANNON.Cylinder(r * 0.38, r * 0.44, neckH, 16);
+      bottleBody.addShape(neckShape, new CANNON.Vec3(0, h / 2 - neckH / 2, 0));
+
+      // Posición inicial sobre el descansillo superior, cerca del borde (z = -0.58)
+      bottleBody.position.set(0, h / 2 + 0.005, -0.58);
+      bottleBody.quaternion.set(0, 0, 0, 1);
+      world.addBody(bottleBody);
+
+      // Evento de colisión para calcular impacto real escalón por escalón
+      bottleBody.addEventListener('collide', handleBottleCollision);
+    }
+
+    // Grieta visual en la botella cuando recibe un golpe fuerte sin llegar a romperse
+    function addVisualCrack() {
+      const cfg = BOTTLE_CONFIGS[currentBottleType];
+      const crackMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+      const pts = [];
+      const angleBase = Math.random() * Math.PI * 2;
+      const yStart = (Math.random() - 0.5) * cfg.height * 0.5;
+      for (let i = 0; i < 6; i++) {
+        const a = angleBase + (Math.random() - 0.5) * 0.45;
+        const y = yStart + (i - 2.5) * 0.045;
+        pts.push(new THREE.Vector3(Math.cos(a) * (cfg.radius + 0.003), y, Math.sin(a) * (cfg.radius + 0.003)));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const line = new THREE.Line(geo, crackMat);
+      bottleGroup.add(line);
+      crackMeshes.push(line);
+    }
+
+    // Estallido en fragmentos 3D
+    function shatterBottle() {
+      if (gameState === 'broken') return;
+      gameState = 'broken';
+      sound.playShatter();
+
+      const cfg = BOTTLE_CONFIGS[currentBottleType];
+      const origin = bottleBody.position.clone();
+      const vel = bottleBody.velocity.clone();
+
+      bottleGroup.visible = false;
+      world.removeBody(bottleBody);
+
+      const shardMat = new THREE.MeshPhysicalMaterial({
+        color: cfg.color,
+        roughness: 0.08,
+        transmission: 0.85,
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide
+      });
+
+      for (let i = 0; i < 28; i++) {
+        const sGeo = new THREE.TetrahedronGeometry(0.03 + Math.random() * 0.045, 0);
+        const sMesh = new THREE.Mesh(sGeo, shardMat);
+        sMesh.position.set(
+          origin.x + (Math.random() - 0.5) * 0.25,
+          origin.y + (Math.random() - 0.5) * 0.45,
+          origin.z + (Math.random() - 0.5) * 0.25
+        );
+        sMesh.castShadow = true;
+        scene.add(sMesh);
+
+        const sBody = new CANNON.Body({
+          mass: 0.03,
+          material: bottlePhysMaterial
+        });
+        sBody.addShape(new CANNON.Box(new CANNON.Vec3(0.025, 0.025, 0.025)));
+        sBody.position.copy(sMesh.position);
+        sBody.velocity.set(
+          vel.x * 0.6 + (Math.random() - 0.5) * 3.4,
+          Math.abs(vel.y) * 0.4 + 1.2 + Math.random() * 2.2,
+          vel.z * 0.6 + (Math.random() - 0.5) * 3.4
+        );
+        sBody.angularVelocity.set(
+          (Math.random() - 0.5) * 18,
+          (Math.random() - 0.5) * 18,
+          (Math.random() - 0.5) * 18
+        );
+        world.addBody(sBody);
+        shards.push({ mesh: sMesh, body: sBody });
+      }
+
+      setTimeout(() => showResultModal(false), 1150);
+    }
+
+    function clearShards() {
+      shards.forEach((s) => {
+        scene.remove(s.mesh);
+        world.removeBody(s.body);
+      });
+      shards = [];
+    }
+
+    // =========================================================================
+    // 7. DETECCIÓN DE COLISIONES Y CÁLCULO DE ROTURA
+    // =========================================================================
+    function handleBottleCollision(event) {
+      if (gameState === 'broken' || gameState === 'won') return;
+
+      const impactSpeed = Math.abs(event.contact.getImpactVelocityAlongNormal());
+      if (impactSpeed < 0.45) return; // Ignorar micro-contactos de reposo
+
+      const stairMod = STAIR_CONFIGS[currentStairType].impactMultiplier;
+      const effectiveImpact = impactSpeed * stairMod;
+      const threshold = BOTTLE_CONFIGS[currentBottleType].breakThreshold;
+
+      if (effectiveImpact > maxImpactRecorded) {
+        maxImpactRecorded = effectiveImpact;
+      }
+
+      const isMetal = currentBottleType === 'thermos';
+      sound.playClink(effectiveImpact / threshold, isMetal);
+
+      // Si supera el umbral de rotura -> estalla
+      if (effectiveImpact >= threshold) {
+        bottleIntegrity = 0;
+        updateIntegrityUI();
+        shatterBottle();
+        return;
+      }
+
+      // Si está cerca del límite (entre 68% y 99% del umbral) -> daño, grieta y cámara lenta breve
+      if (effectiveImpact >= threshold * 0.68) {
+        const damage = Math.round(((effectiveImpact / threshold) - 0.55) * 95);
+        bottleIntegrity = Math.max(8, bottleIntegrity - damage);
+        updateIntegrityUI();
+        sound.playCrack();
+        if (!isMetal) addVisualCrack();
+
+        // Cámara lenta de tensión
+        timeScale = 0.35;
+        slowMoTimer = 0.65;
+        const alertEl = document.getElementById('tension-alert');
+        alertEl.classList.remove('hidden');
+        setTimeout(() => alertEl.classList.add('hidden'), 1100);
+
+        if (bottleIntegrity <= 0) {
+          shatterBottle();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. MANO 3D ARTICULADA Y CONTROL DE EMPUJE MILIMÉTRICO CON EL MOUSE
+    // =========================================================================
+    const handGroup = new THREE.Group();
+    scene.add(handGroup);
+
+    function buildHand3D() {
+      const skinMat = new THREE.MeshStandardMaterial({
+        color: 0xe2a887,
+        roughness: 0.58,
+        metalness: 0.04
+      });
+      const cuffMat = new THREE.MeshStandardMaterial({
+        color: 0x2c353d,
+        roughness: 0.8
+      });
+
+      // Palma estilizada
+      const palmGeo = new THREE.BoxGeometry(0.22, 0.06, 0.24);
+      const palm = new THREE.Mesh(palmGeo, skinMat);
+      palm.castShadow = true;
+      handGroup.add(palm);
+
+      // Muñeca / manga
+      const wristGeo = new THREE.CylinderGeometry(0.085, 0.095, 0.22, 16);
+      const wrist = new THREE.Mesh(wristGeo, cuffMat);
+      wrist.rotation.x = Math.PI / 2;
+      wrist.position.set(0, 0.01, -0.21);
+      wrist.castShadow = true;
+      handGroup.add(wrist);
+
+      // 4 Dedos frontales ligeramente curvados hacia adelante (para empujar)
+      const fingerOffsets = [-0.078, -0.026, 0.026, 0.078];
+      const fingerLengths = [0.14, 0.165, 0.155, 0.125];
+      fingerOffsets.forEach((xOff, i) => {
+        const fGeo = new THREE.CapsuleGeometry(0.021, fingerLengths[i], 6, 12);
+        const finger = new THREE.Mesh(fGeo, skinMat);
+        finger.rotation.x = Math.PI / 2 + 0.22;
+        finger.position.set(xOff, -0.015, 0.17 + fingerLengths[i] * 0.35);
+        finger.castShadow = true;
+        handGroup.add(finger);
+      });
+
+      // Pulgar lateral
+      const thumbGeo = new THREE.CapsuleGeometry(0.024, 0.11, 6, 12);
+      const thumb = new THREE.Mesh(thumbGeo, skinMat);
+      thumb.rotation.set(Math.PI / 2 + 0.15, 0, -0.55);
+      thumb.position.set(0.13, -0.015, 0.05);
+      thumb.castShadow = true;
+      handGroup.add(thumb);
+    }
+
+    buildHand3D();
+
+    // Raycaster sobre el plano horizontal del descansillo superior (y = 0.36)
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const pushPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.36);
+    const handTargetPos = new THREE.Vector3(0, 0.38, -1.15);
+    const handCurrentPos = new THREE.Vector3(0, 0.38, -1.15);
+    let prevHandPos = new THREE.Vector3(0, 0.38, -1.15);
+
+    let isPointerDown = false;
+    let currentPushPower = 0; // 0 a 100
+
+    function updatePointerRay(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hitPoint = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(pushPlane, hitPoint)) {
+        // Limitar área de movimiento de la mano al descansillo superior
+        hitPoint.x = THREE.MathUtils.clamp(hitPoint.x, -1.25, 1.25);
+        hitPoint.z = THREE.MathUtils.clamp(hitPoint.z, -2.05, 0.12);
+        handTargetPos.copy(hitPoint);
+      }
+    }
+
+    container.addEventListener('pointerdown', (e) => {
+      sound.init();
+      isPointerDown = true;
+      container.classList.add('pushing');
+      updatePointerRay(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      updatePointerRay(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('pointerup', () => {
+      isPointerDown = false;
+      container.classList.remove('pushing');
+    });
+
+    // =========================================================================
+    // 9. INTERACCIÓN FÍSICA MANO -> BOTELLA (EMPUJE SUAVE MILIMÉTRICO)
+    // =========================================================================
+    function updateHandAndPush(dt) {
+      if (gameState !== 'aiming' && gameState !== 'rolling') {
+        handGroup.visible = false;
+        return;
+      }
+
+      // Mostrar mano mientras la botella esté en el descansillo o empezando a caer
+      const bottleZ = bottleBody.position.z;
+      if (bottleZ > 0.55) {
+        handGroup.visible = false;
+        updateForceUI(0);
+        return;
+      }
+      handGroup.visible = true;
+
+      // Suavizado del movimiento de la mano (más preciso al mantener clic)
+      const lerpFactor = isPointerDown ? 0.24 : 0.16;
+      prevHandPos.copy(handCurrentPos);
+      handCurrentPos.lerp(handTargetPos, lerpFactor);
+
+      // Altura de la mano: baja ligeramente al presionar clic para apoyar dedos en la botella
+      const targetY = isPointerDown ? 0.34 : 0.43;
+      handCurrentPos.y = THREE.MathUtils.lerp(handCurrentPos.y, targetY, 0.2);
+      handGroup.position.copy(handCurrentPos);
+
+      // Orientar suavemente la mano hacia la botella
+      const dxToBottle = bottleBody.position.x - handCurrentPos.x;
+      const dzToBottle = bottleBody.position.z - handCurrentPos.z;
+      const angle = Math.atan2(dxToBottle, dzToBottle);
+      handGroup.rotation.y = THREE.MathUtils.lerp(handGroup.rotation.y, angle * 0.45, 0.15);
+      handGroup.rotation.x = isPointerDown ? 0.16 : 0.04;
+
+      // Velocidad instantánea de la mano
+      const handVel = new THREE.Vector3().subVectors(handCurrentPos, prevHandPos).divideScalar(Math.max(dt, 0.001));
+      const speed = handVel.length();
+
+      if (isPointerDown) {
+        // Distancia horizontal entre la punta de los dedos y el eje de la botella
+        const fingerTipZ = handCurrentPos.z + 0.25;
+        const fingerTipX = handCurrentPos.x;
+        const distX = bottleBody.position.x - fingerTipX;
+        const distZ = bottleBody.position.z - fingerTipZ;
+        const horizDist = Math.hypot(distX, distZ);
+
+        const cfg = BOTTLE_CONFIGS[currentBottleType];
+        const contactRadius = cfg.radius + 0.09;
+
+        if (horizDist < contactRadius && bottleBody.position.y > -0.15) {
+          if (gameState === 'aiming') {
+            gameState = 'rolling';
+            runStartTime = performance.now();
+          }
+
+          // Calcular vector de empuje en dirección del movimiento de la mano
+          const pushDir = new CANNON.Vec3(handVel.x, 0, handVel.z);
+          const pushSpeed = pushDir.length();
+
+          if (pushSpeed > 0.015) {
+            pushDir.normalize();
+
+            // Escala de fuerza controlada: empujar lento mueve milímetro a milímetro;
+            // empujar brusco aplica impulso fuerte en la parte media-alta
+            const normalizedPower = Math.min(100, (pushSpeed / 2.6) * 100);
+            updateForceUI(normalizedPower);
+
+            const forceMag = Math.min(28, pushSpeed * 9.5 * cfg.mass);
+            const forceVec = new CANNON.Vec3(pushDir.x * forceMag, 0, pushDir.z * forceMag);
+
+            // Punto de aplicación ligeramente arriba del centro de masa para favorecer que bascule
+            const worldPoint = new CANNON.Vec3(
+              bottleBody.position.x,
+              bottleBody.position.y + 0.08,
+              bottleBody.position.z
+            );
+            bottleBody.applyForce(forceVec, worldPoint);
+          } else {
+            updateForceUI(8);
+          }
+        } else {
+          updateForceUI(Math.min(100, (speed / 3.0) * 100));
+        }
+      } else {
+        updateForceUI(0);
+      }
+    }
+
+    // =========================================================================
+    // 10. CÁMARA EN PICADA DESDE ARRIBA CON SEGUIMIENTO SUAVE
+    // =========================================================================
+    const camPosCurrent = new THREE.Vector3(0, 2.65, -1.75);
+    const camLookCurrent = new THREE.Vector3(0, -0.35, 0.65);
+
+    function updateCamera() {
+      if (!bottleBody) return;
+      const bPos = bottleBody.position;
+      // Progreso de descenso (0 en descansillo, 1 en el piso inferior)
+      const progress = THREE.MathUtils.clamp(bPos.z / (NUM_STEPS * STEP_DEPTH), 0, 1);
+
+      const desiredPos = new THREE.Vector3();
+      const desiredLook = new THREE.Vector3();
+
+      if (cameraMode === 'top') {
+        // Vista en picada desde lo alto de la escalera mirando hacia abajo
+        desiredPos.set(
+          bPos.x * 0.35,
+          2.65 - progress * 2.55,
+          -1.65 + progress * (NUM_STEPS * STEP_DEPTH * 0.68)
+        );
+        desiredLook.set(
+          bPos.x * 0.5,
+          bPos.y - 0.45,
+          bPos.z + 0.95
+        );
+      } else {
+        // Cámara lateral-diagonal que sigue de cerca el rodado escalón por escalón
+        desiredPos.set(
+          1.65 + bPos.x * 0.25,
+          bPos.y + 1.45,
+          bPos.z - 1.15
+        );
+        desiredLook.set(
+          bPos.x * 0.4,
+          bPos.y - 0.2,
+          bPos.z + 0.55
+        );
+      }
+
+      camPosCurrent.lerp(desiredPos, 0.065);
+      camLookCurrent.lerp(desiredLook, 0.09);
+
+      camera.position.copy(camPosCurrent);
+      camera.lookAt(camLookCurrent);
+    }
+
+    // =========================================================================
+    // 11. ACTUALIZACIÓN DE UI Y CONDICIÓN DE VICTORIA
+    // =========================================================================
+    const forceBar = document.getElementById('force-bar');
+    const forceText = document.getElementById('force-text');
+    const stepCounter = document.getElementById('step-counter');
+    const integrityBar = document.getElementById('integrity-bar');
+    const integrityText = document.getElementById('integrity-text');
+
+    function updateForceUI(power) {
+      currentPushPower = THREE.MathUtils.lerp(currentPushPower, power, 0.25);
+      const pct = Math.round(currentPushPower);
+      forceBar.style.width = `${pct}%`;
+
+      if (pct === 0) {
+        forceText.textContent = 'Listo para empujar';
+        forceText.className = 'font-semibold text-stone-300';
+      } else if (pct < 38) {
+        forceText.textContent = `Muy suave (${pct}%)`;
+        forceText.className = 'font-semibold text-emerald-300';
+      } else if (pct < 70) {
+        forceText.textContent = `Controlado (${pct}%)`;
+        forceText.className = 'font-semibold text-amber-300';
+      } else {
+        forceText.textContent = `¡Demasiado brusco! (${pct}%)`;
+        forceText.className = 'font-semibold text-rose-400';
+      }
+    }
+
+    function updateIntegrityUI() {
+      integrityBar.style.width = `${bottleIntegrity}%`;
+      integrityText.textContent = `${bottleIntegrity}%`;
+      if (bottleIntegrity > 65) {
+        integrityBar.className = 'h-full bg-emerald-400 transition-all duration-150';
+        integrityText.className = 'text-sm font-semibold text-emerald-300';
+      } else if (bottleIntegrity > 30) {
+        integrityBar.className = 'h-full bg-amber-400 transition-all duration-150';
+        integrityText.className = 'text-sm font-semibold text-amber-300';
+      } else {
+        integrityBar.className = 'h-full bg-rose-500 transition-all duration-150';
+        integrityText.className = 'text-sm font-semibold text-rose-400';
+      }
+    }
+
+    let settleTimer = 0;
+
+    function checkProgressAndWin(dt) {
+      if (gameState !== 'rolling' || !bottleBody) return;
+
+      const currentStep = THREE.MathUtils.clamp(
+        Math.floor(Math.max(0, bottleBody.position.z) / STEP_DEPTH),
+        0,
+        NUM_STEPS
+      );
+      stepCounter.textContent = currentStep;
+
+      // Comprobar si llegó al piso inferior (z >= NUM_STEPS * STEP_DEPTH) y se estabilizó
+      const bottomZ = NUM_STEPS * STEP_DEPTH;
+      const speed = bottleBody.velocity.length();
+
+      if (bottleBody.position.z >= bottomZ - 0.05 && speed < 0.32) {
+        settleTimer += dt;
+        if (settleTimer >= 0.85) {
+          gameState = 'won';
+          sound.playSuccess();
+          showResultModal(true);
+        }
+      } else {
+        settleTimer = 0;
+      }
+    }
+
+    function showResultModal(won) {
+      const modal = document.getElementById('result-modal');
+      const badge = document.getElementById('result-badge');
+      const title = document.getElementById('result-title');
+      const desc = document.getElementById('result-desc');
+      const statScore = document.getElementById('stat-score');
+      const statImpact = document.getElementById('stat-impact');
+      const statTime = document.getElementById('stat-time');
+
+      const elapsed = runStartTime > 0 ? ((performance.now() - runStartTime) / 1000).toFixed(1) : '0.0';
+      statImpact.textContent = `${maxImpactRecorded.toFixed(2)} m/s`;
+      statTime.textContent = `${elapsed} s`;
+
+      if (won) {
+        const materialBonus = currentStairType === 'marble' ? 250 : currentStairType === 'wood' ? 120 : 0;
+        const bottleBonus = currentBottleType === 'thin' ? 200 : currentBottleType === 'wine' ? 100 : 0;
+        const score = Math.max(100, Math.round(bottleIntegrity * 8 + materialBonus + bottleBonus - maxImpactRecorded * 35));
+
+        badge.textContent = bottleIntegrity === 100 ? 'DESCENSO IMPECABLE' : 'LLEGÓ INTACTA';
+        badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold mb-4 bg-emerald-500/20 text-emerald-200 border border-emerald-400/30';
+        title.textContent = '¡Botella a salvo!';
+        desc.textContent = bottleIntegrity === 100
+          ? 'Un pulso quirúrgico: la botella bajó rodando los 12 escalones sin un solo rasguño.'
+          : 'Llegó abajo entera, aunque recibió algún golpe fuerte durante el descenso.';
+        statScore.textContent = score;
+      } else {
+        badge.textContent = 'IMPACTO CRÍTICO';
+        badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold mb-4 bg-rose-500/20 text-rose-200 border border-rose-400/30';
+        title.textContent = 'La botella se rompió';
+        desc.textContent = 'El golpe contra el filo del escalón superó la resistencia del material. Probá empujarla más despacio hacia el borde.';
+        statScore.textContent = '0';
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 12. REINICIO Y CONTROLES DE INTERFAZ
+    // =========================================================================
+    function resetGame() {
+      document.getElementById('result-modal').classList.add('hidden');
+      document.getElementById('tension-alert').classList.add('hidden');
+
+      clearShards();
+      gameState = 'aiming';
+      bottleIntegrity = 100;
+      maxImpactRecorded = 0;
+      runStartTime = 0;
+      settleTimer = 0;
+      timeScale = 1.0;
+      slowMoTimer = 0;
+
+      stepCounter.textContent = '0';
+      updateIntegrityUI();
+      updateForceUI(0);
+
+      bottleGroup.visible = true;
+      createBottle();
+
+      handTargetPos.set(0, 0.43, -1.15);
+      handCurrentPos.copy(handTargetPos);
+    }
+
+    // Cambio de material de escalera
+    document.querySelectorAll('.stair-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.stair-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentStairType = btn.dataset.stair;
+
+        const cfg = STAIR_CONFIGS[currentStairType];
+        stairMaterialVisual.color.setHex(cfg.color);
+        stairMaterialVisual.roughness = cfg.roughness;
+        stairMaterialVisual.metalness = cfg.metalness;
+        edgeMaterialVisual.color.setHex(cfg.edgeColor);
+        wallMaterialVisual.color.setHex(cfg.wallColor);
+
+        contactMaterial.friction = cfg.friction;
+        contactMaterial.restitution = cfg.restitution;
+
+        resetGame();
+      });
+    });
+
+    // Cambio de tipo de botella
+    document.querySelectorAll('.bottle-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.bottle-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentBottleType = btn.dataset.bottle;
+        resetGame();
+      });
+    });
+
+    // Botón de cámara
+    const btnCamera = document.getElementById('btn-camera');
+    const cameraLabel = document.getElementById('camera-label');
+    function toggleCamera() {
+      cameraMode = cameraMode === 'top' ? 'follow' : 'top';
+      cameraLabel.textContent = cameraMode === 'top' ? 'Cenital' : 'Lateral';
+    }
+    btnCamera.addEventListener('click', toggleCamera);
+
+    // Botón de sonido
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      sound.enabled = !sound.enabled;
+      btnSound.textContent = sound.enabled ? 'Sonido: ON' : 'Sonido: OFF';
+    });
+
+    // Botones de reinicio y atajos de teclado
+    document.getElementById('btn-reset').addEventListener('click', resetGame);
+    document.getElementById('modal-retry-btn').addEventListener('click', resetGame);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'r' || e.key === 'R') resetGame();
+      if (e.key === 'c' || e.key === 'C') toggleCamera();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 13. BUCLE PRINCIPAL DE SIMULACIÓN Y RENDERIZADO
+    // =========================================================================
+    createBottle();
+
+    let lastTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      const rawDt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (slowMoTimer > 0) {
+        slowMoTimer -= rawDt;
+        if (slowMoTimer <= 0) {
+          timeScale = 1.0;
+        }
+      }
+
+      const dt = rawDt * timeScale;
+
+      updateHandAndPush(dt);
+      world.step(1 / 120, dt, 6);
+
+      if (bottleBody && bottleGroup.visible) {
+        bottleGroup.position.copy(bottleBody.position);
+        bottleGroup.quaternion.copy(bottleBody.quaternion);
+      }
+
+      // Sincronizar fragmentos si se rompió
+      for (let i = 0; i < shards.length; i++) {
+        shards[i].mesh.position.copy(shards[i].body.position);
+        shards[i].mesh.quaternion.copy(shards[i].body.quaternion);
+      }
+
+      checkProgressAndWin(rawDt);
+      updateCamera();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = () => {
+      animate(performance.now());
+    };
+  </script>
 </body>
 </html>
