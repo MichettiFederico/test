@@ -2,440 +2,180 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TSF Panel de Alertas</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Redactor de mensajes</title>
+<meta name="claude:search" content="Redactor de mensajes en español. Pegás un borrador, elegís tono, canal y largo, y devuelve el texto mejor escrito con ideas para agregarle. Sirve para WhatsApp, mail, redes y mensajes de trabajo.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* Layout: panel de control de una sola columna, tarjetas numeradas por orden de uso real (conectar, configurar, probar). */
-:root{
-  --bg:#f2f4f7; --surface:#ffffff; --surface2:#f6f8fa; --ink:#161b22; --muted:#5a6575; --line:#dde2e9;
-  --accent:#0b6b5d; --accent-ink:#ffffff; --accent-soft:#e0f1ee;
-  --ok:#157f3c; --ok-soft:#e2f4e8; --warn:#9a6700; --warn-soft:#fff3d1; --bad:#b42318; --bad-soft:#fde8e6;
-  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0f141a; --surface:#171d25; --surface2:#1d2530; --ink:#e7ecf2; --muted:#98a4b5; --line:#2b3441;
-    --accent:#3fb8a5; --accent-ink:#06211c; --accent-soft:#143a34;
-    --ok:#4cc27a; --ok-soft:#14301f; --warn:#e3b341; --warn-soft:#3a2f10; --bad:#f47067; --bad-soft:#3d1a18; color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0f141a; --surface:#171d25; --surface2:#1d2530; --ink:#e7ecf2; --muted:#98a4b5; --line:#2b3441;
-  --accent:#3fb8a5; --accent-ink:#06211c; --accent-soft:#143a34;
-  --ok:#4cc27a; --ok-soft:#14301f; --warn:#e3b341; --warn-soft:#3a2f10; --bad:#f47067; --bad-soft:#3d1a18; color-scheme:dark;
-}
+/* Layout: una sola columna, borrador arriba, versión mejorada y agregados abajo */
+:root{--bg:#eef1f6;--sheet:#fff;--fg:#17213a;--muted:#5b657c;--line:#cfd6e4;--accent:#2446c7;--on:#fff;--mark:#c2362f;--soft:#e6ebfb;
+--display:"Bricolage Grotesque",system-ui,sans-serif;--body:Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141f;--sheet:#181e2d;--fg:#e8ebf4;--muted:#9da6bd;--line:#2f384e;--accent:#8ea5ff;--on:#10141f;--mark:#ff8a80;--soft:#232c47;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10141f;--sheet:#181e2d;--fg:#e8ebf4;--muted:#9da6bd;--line:#2f384e;--accent:#8ea5ff;--on:#10141f;--mark:#ff8a80;--soft:#232c47;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);padding:24px max(16px,env(safe-area-inset-left,0px)) 56px max(16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
-header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding-bottom:4px}
-h1{font-size:22px;margin:0;font-weight:600;letter-spacing:-.01em}
-header .sub{color:var(--muted);font-size:13.5px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:14px;min-width:0}
-.card>h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0;font-weight:600;display:flex;align-items:center;gap:10px}
-.card>h2 .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:11px;letter-spacing:0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:620px){.grid{grid-template-columns:1fr}}
-label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);min-width:0}
-input[type=text],input[type=password],input[type=email],input[type=number],select,textarea{
-  width:100%;font:inherit;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:8px 10px;min-width:0}
-input:focus,select:focus,textarea:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-textarea{font-family:var(--mono);font-size:12px;min-height:150px;resize:vertical}
-.hint{font-size:12.5px;color:var(--muted);margin:0}
-.hint a{color:var(--accent)}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-button{font:inherit;font-weight:600;border-radius:7px;padding:9px 14px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);cursor:pointer}
-button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-button:disabled{opacity:.55;cursor:default}
-button.ghost{background:transparent}
-.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
-.check input{width:auto;margin:0}
-
-/* interruptor principal */
-.master{display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:9px;border:1px solid var(--line);background:var(--surface2)}
-.master.on{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
-.master.off{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
-.switch{position:relative;width:52px;height:30px;flex:none}
-.switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%;z-index:2}
-.switch .track{position:absolute;inset:0;border-radius:99px;background:var(--muted);transition:background .15s}
-.switch .thumb{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
-.switch input:checked~.track{background:var(--ok)}
-.switch input:checked~.thumb{transform:translateX(22px)}
-.switch input:focus-visible~.track{outline:2px solid var(--accent);outline-offset:2px}
-.master b{display:block;font-size:15px}
-.master span.d{font-size:13px;color:var(--muted)}
-
-/* activos */
-.mk{display:grid;grid-template-columns:1.4fr 1fr auto;gap:10px;align-items:start}
-.mk .warn{grid-column:1/-1;font-size:12.5px;color:var(--warn);margin-top:-4px}
-@media(max-width:520px){.mk{grid-template-columns:1fr 1fr}.mk button{grid-column:1/-1}}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{font:500 12px var(--mono);padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:var(--surface2);color:var(--muted)}
-.chip.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
-.chip.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
-.badge{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--warn-soft);color:var(--warn);margin-left:auto}
-details{border:1px solid var(--line);border-radius:8px;background:var(--surface2)}
-summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:14px}
-details .in{padding:2px 14px 14px;display:flex;flex-direction:column;gap:12px}
-.w{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
-
-/* estado y registro */
-.runs{display:flex;flex-direction:column;gap:6px;font-size:13.5px}
-.run{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
-.run:last-child{border-bottom:0}
-.run .ic{width:18px;text-align:center;font-weight:700}
-.run .ic.s{color:var(--ok)}.run .ic.f{color:var(--bad)}.run .ic.p{color:var(--warn)}
-.run a{color:var(--accent);margin-left:auto;font-size:12.5px}
-#log{font:12.5px var(--mono);display:flex;flex-direction:column;gap:3px;max-height:190px;overflow:auto;background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:10px 12px}
-#log div.ok{color:var(--ok)}#log div.bad{color:var(--bad)}#log div.warn{color:var(--warn)}#log:empty::before{content:"Acá vas a ver lo que va haciendo el panel.";color:var(--muted)}
-.note{font-size:12.5px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px}
-code{font-family:var(--mono);font-size:12.5px;background:var(--surface2);padding:1px 5px;border-radius:4px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+main{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1{font:700 34px/1.1 var(--display);margin:0;text-wrap:balance}
+h1 span{text-decoration:underline wavy var(--mark) 2px;text-underline-offset:7px}
+h2{font:600 19px var(--display);margin:0}
+p{margin:0}.muted{color:var(--muted);font-size:13px}
+section{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px}
+textarea,input[type=text],input[type=password],select{width:100%;font:400 15px/1.6 var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px}
+textarea{resize:vertical;min-height:130px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row input[type=text]{flex:1 1 200px;width:auto}
+button{font:600 14px var(--body);cursor:pointer;border-radius:8px;padding:10px 16px;border:1px solid var(--accent);background:var(--accent);color:var(--on)}
+button.sec{background:transparent;color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#resultado{min-height:200px}
+.idea{display:flex;gap:10px;border:1px solid var(--line);border-radius:8px;padding:11px 12px;cursor:pointer}
+.idea:has(input:checked){background:var(--soft);border-color:var(--accent)}
+.idea input{margin-top:5px;accent-color:var(--accent);flex:none}
+.idea div{min-width:0;overflow-wrap:anywhere}
+.idea b{display:block}
+#estado{color:var(--mark);font-weight:500}
+#estado:empty{display:none}
+body{margin:0}[hidden]{display:none!important}
 </style>
-<script>
-/* si el CDN principal falla, se prueba otro; si ambos fallan, el panel avisa y deja cargar los secretos a mano */
-function loadFallbackSodium(){var s=document.createElement('script');s.src='https://unpkg.com/libsodium-wrappers@0.7.13/dist/browsers/sodium.js';document.head.appendChild(s);}
-</script>
-<script src="https://cdn.jsdelivr.net/npm/libsodium-wrappers@0.7.13/dist/browsers/sodium.js" onerror="loadFallbackSodium()"></script>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>TSF · Panel de alertas</h1>
-    <span class="sub">Elegí el mail, el activo y si las alertas están activas. Los cambios los toma el bot en su próxima revisión.</span>
-  </header>
+<main>
+<header><h1>Escribilo como salga, <span>yo lo redacto</span></h1>
+<p class="muted" style="margin-top:14px">Pegá tu mensaje y te devuelvo una versión mejor, más cosas que le podés sumar.</p></header>
 
-  <section class="card" id="cConn">
-    <h2><span class="n">1</span>Conexión con tu GitHub</h2>
-    <div class="grid">
-      <label>Repositorio (usuario/nombre)
-        <input type="text" id="repo" placeholder="fede/tsf-bot" autocomplete="off" spellcheck="false">
-      </label>
-      <label>Token de acceso
-        <input type="password" id="token" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
-      </label>
-    </div>
-    <label class="check"><input type="checkbox" id="remember"> Recordar en este navegador (el token se guarda solo acá y se envía únicamente a api.github.com)</label>
-    <details>
-      <summary>¿Cómo creo el token? (1 minuto)</summary>
-      <div class="in">
-        <p class="hint">Entrá a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> y completá:</p>
-        <p class="hint">• <b>Repository access</b>: Only select repositories → elegí tu repositorio del bot.<br>
-        • <b>Permissions → Repository</b>, todos en <i>Read and write</i>: <b>Contents</b>, <b>Secrets</b> y <b>Actions</b>.<br>
-        • Vencimiento: el que prefieras (podés borrarlo cuando quieras).</p>
-        <p class="hint">Copiá el token que empieza con <code>github_pat_</code> y pegalo arriba.</p>
-      </div>
-    </details>
-    <div class="row">
-      <button class="primary" id="btnConnect">Conectar y cargar mi configuración</button>
-      <span id="connState" class="hint"></span>
-    </div>
-  </section>
+<section id="claveBox" hidden>
+<label class="f" for="clave">Tu clave de API de Anthropic
+<input type="password" id="clave" autocomplete="off" placeholder="sk-ant-..."></label>
+<p class="muted">Se guarda solo en este navegador. Se crea en console.anthropic.com y el uso se cobra aparte del plan de Claude. No la escribas dentro del código ni la subas a GitHub.</p>
+</section>
 
-  <section class="card" id="cCfg">
-    <h2><span class="n">2</span>Alertas <span class="badge" id="dirty" hidden>Cambios sin guardar</span></h2>
-
-    <div class="master on" id="master">
-      <div class="switch"><input type="checkbox" id="alertsOn" checked aria-label="Alertas activas"><span class="track"></span><span class="thumb"></span></div>
-      <div><b id="masterT">Alertas activas</b><span class="d" id="masterD">Te llega un mail cuando una vela cierra con compra o venta.</span></div>
-    </div>
-
-    <label>Mail donde querés recibir los avisos
-      <input type="email" id="emailTo" placeholder="tu@mail.com" autocomplete="email">
-      <span class="hint" id="emailHint">Se guarda cifrado como secreto en tu GitHub, no queda en el código. Dejalo vacío para no cambiarlo.</span>
-    </label>
-
-    <div>
-      <div class="hint" style="margin-bottom:8px"><b style="color:var(--ink)">Activos a vigilar</b> (símbolo de Binance y temporalidad)</div>
-      <div id="markets" style="display:flex;flex-direction:column;gap:10px"></div>
-      <div class="row" style="margin-top:10px"><button class="ghost" id="addMk" type="button">+ Agregar otro activo</button></div>
-      <datalist id="syms"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>DOGEUSDT</option><option>ADAUSDT</option></datalist>
-    </div>
-
-    <details>
-      <summary>Cuenta de envío (la primera vez)</summary>
-      <div class="in">
-        <p class="hint">El bot manda los mails desde un Gmail tuyo con una <b>contraseña de aplicación</b> (se crea en <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>; requiere la verificación en 2 pasos).</p>
-        <div class="grid">
-          <label>Gmail desde el que se envía
-            <input type="email" id="gUser" placeholder="tu@gmail.com" autocomplete="off">
-          </label>
-          <label>Contraseña de aplicación (16 caracteres)
-            <input type="password" id="gPass" placeholder="xxxx xxxx xxxx xxxx" autocomplete="off">
-          </label>
-        </div>
-        <div class="chips" id="secChips"></div>
-      </div>
-    </details>
-
-    <details>
-      <summary>Ajustes del indicador (avanzado)</summary>
-      <div class="in">
-        <div class="grid">
-          <label>Puntaje mínimo para señal<input type="number" id="minScore" step="0.5" min="0.5"></label>
-          <label>Puntaje "fuerte" (se marca ★ en el mail)<input type="number" id="strongScore" step="0.5" min="0.5"></label>
-        </div>
-        <label class="check"><input type="checkbox" id="trendFilter"> Filtro de tendencia: compras solo sobre la EMA lenta, ventas solo debajo</label>
-        <label class="check"><input type="checkbox" id="useVol"> Usar volumen</label>
-        <div class="hint">Peso de cada criterio en el puntaje</div>
-        <div class="w" id="weights"></div>
-      </div>
-    </details>
-
-    <div class="row">
-      <button class="primary" id="btnSave">Guardar cambios</button>
-      <button id="btnTest">Mandar mail de prueba</button>
-    </div>
-    <div id="log" aria-live="polite"></div>
-  </section>
-
-  <section class="card">
-    <h2><span class="n">3</span>Estado del bot</h2>
-    <div class="runs" id="runs"><span class="hint">Conectate para ver las últimas revisiones.</span></div>
-    <div class="row"><button class="ghost" id="btnRuns">Actualizar</button></div>
-  </section>
-
-  <section class="card">
-    <h2>Sin token (modo manual)</h2>
-    <p class="hint">Si preferís no usar un token, copiá esta configuración y pegala en el archivo <code>bot/config.json</code> de tu repositorio (lápiz de edición en GitHub). El mail y la cuenta de envío se cargan a mano en <i>Settings → Secrets and variables → Actions</i>.</p>
-    <textarea id="manualJson" readonly spellcheck="false"></textarea>
-    <div class="row"><button class="ghost" id="btnCopy">Copiar configuración</button></div>
-  </section>
-
-  <p class="note">Herramienta educativa. No es recomendación de inversión. El panel no guarda tu mail ni tus claves en ningún servidor: habla directamente con la API de GitHub desde tu navegador.</p>
+<section>
+<label class="f" for="original">Tu mensaje
+<textarea id="original" placeholder="Ej: hola te escribo por lo del presupuesto, avisame si te sirve asi arrancamos"></textarea></label>
+<div class="opts">
+<label class="f">Tono<select id="tono"><option>Natural y cordial</option><option>Profesional</option><option>Formal</option><option>Cercano e informal</option><option>Persuasivo</option><option>Firme pero respetuoso</option></select></label>
+<label class="f">Dónde va<select id="canal"><option>WhatsApp</option><option>Mail</option><option>LinkedIn</option><option>Redes sociales</option><option>Otro</option></select></label>
+<label class="f">Largo<select id="largo"><option>Parecido al original</option><option>Más corto</option><option>Más desarrollado</option></select></label>
 </div>
+<div class="row"><button id="redactar">Redactar mejor</button><button id="parar" class="sec" hidden>Cancelar</button></div>
+<p id="estado" role="status"></p>
+</section>
 
+<section id="salida">
+<h2>Versión mejorada</h2>
+<textarea id="resultado" aria-label="Versión mejorada (editable)" placeholder="Acá va a aparecer tu mensaje redactado. Lo podés editar antes de copiarlo."></textarea>
+<div class="row"><button id="copiar">Copiar</button><button id="deshacer" class="sec" disabled>Volver a la anterior</button></div>
+<div class="row"><input type="text" id="cambio" aria-label="Pedir un cambio" placeholder="Pedí un cambio: “sacale formalidad”, “en inglés”…"><button id="aplicar" class="sec">Aplicar cambio</button></div>
+</section>
+
+<section>
+<h2>Cosas que podés agregar</h2>
+<div id="ideas" style="display:flex;flex-direction:column;gap:8px"><p class="muted">Cuando redactes, vas a ver ideas para sumar. Marcás las que quieras y las integro al texto.</p></div>
+<div class="row"><button id="sumar" disabled>Sumar las marcadas</button></div>
+<p class="muted">Lo que aparezca entre [corchetes] son datos que tenés que completar vos.</p>
+</section>
+</main>
 <script>
-(function(){
-'use strict';
-var $ = function(id){ return document.getElementById(id); };
-var INTERVALS = ['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d'];
-var SHORT = {'1m':1,'3m':1,'5m':1,'15m':1,'30m':1,'1h':1,'2h':1};
-var WLABELS = {trend:'Tendencia EMA', rsi:'RSI', macd:'MACD', bb:'Bollinger', candle:'Vela de giro', sr:'Soporte/Resistencia', vol:'Volumen'};
-var DEFAULT_CFG = {alertas_activas:true, markets:[{symbol:'BTCUSDT',interval:'1h'}],
-  params:{emaF:20,emaM:50,emaS:200,rsiLen:14,rsiOB:70,rsiOS:30,mF:12,mS:26,mSig:9,bbLen:20,bbMult:2,pivLen:10,srTol:0.5,atrLen:14,
-          minScore:6,strongScore:7,useVol:true,trendFilter:false,weights:{trend:1,rsi:1,macd:3,bb:1,candle:2,sr:1,vol:1}}, ventana_velas:12};
-var WORKFLOW = 'tsf-alertas.yml';
-var S = {cfg:clone(DEFAULT_CFG), sha:null, branch:null, connected:false, secrets:null};
+const $=id=>document.getElementById(id);
+const botones=["redactar","aplicar","sumar"];
+let sample=null,ctl=null,ideas=[],historial=[];
+const estado=t=>$("estado").textContent=t;
+const guardar=()=>{try{localStorage.setItem("redactor",JSON.stringify({o:$("original").value,r:$("resultado").value,t:$("tono").value,c:$("canal").value,l:$("largo").value}))}catch(e){}};
+try{const g=JSON.parse(localStorage.getItem("redactor"));if(g){$("original").value=g.o||"";$("resultado").value=g.r||"";if(g.t)$("tono").value=g.t;if(g.c)$("canal").value=g.c;if(g.l)$("largo").value=g.l}}catch(e){}
+["original","resultado","tono","canal","largo"].forEach(i=>$(i).addEventListener("input",guardar));
 
-function clone(o){ return JSON.parse(JSON.stringify(o)); }
-function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
-function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
-
-/* ---------- registro ---------- */
-function log(msg, kind){
-  var d = document.createElement('div'); d.className = kind || '';
-  var t = new Date(); var hh = ('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2)+':'+('0'+t.getSeconds()).slice(-2);
-  d.textContent = hh+'  '+msg; var L = $('log'); L.appendChild(d); L.scrollTop = L.scrollHeight;
+function actualizar(){
+  const ocupado=!!ctl;
+  botones.forEach(i=>$(i).disabled=ocupado||!sample);
+  if(!document.querySelector("#ideas input:checked"))$("sumar").disabled=true;
+  $("deshacer").disabled=ocupado||!historial.length;
+  $("parar").hidden=!ocupado;
 }
-function busy(on){ ['btnConnect','btnSave','btnTest','btnRuns'].forEach(function(id){ $(id).disabled = on; }); }
-function markDirty(){ $('dirty').hidden = false; syncManual(); }
-
-/* ---------- GitHub ---------- */
-function repoName(){ return $('repo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/+$/,''); }
-function explain(status, data){
-  var m = data && data.message ? data.message : '';
-  if(status===401) return 'El token no es válido o venció. Creá uno nuevo.';
-  if(status===403) return 'El token no tiene permiso para esto. Revisá que Contents, Secrets y Actions estén en "Read and write". ('+m+')';
-  if(status===404) return 'No encontré eso. Revisá el nombre del repositorio y que el token tenga acceso a ese repositorio.';
-  if(status===409 || status===422) return 'Conflicto al guardar: '+m;
-  return 'GitHub respondió '+status+(m?': '+m:'');
-}
-function gh(path, opt){
-  opt = opt || {};
-  var token = $('token').value.trim();
-  var headers = {'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Authorization':'Bearer '+token};
-  if(opt.body) headers['Content-Type'] = 'application/json';
-  return fetch('https://api.github.com'+path, {method:opt.method||'GET', headers:headers, body:opt.body?JSON.stringify(opt.body):undefined}).then(function(r){
-    if(r.status===204) return {};
-    return r.json().catch(function(){ return null; }).then(function(data){
-      if(!r.ok){ var e = new Error(explain(r.status,data)); e.status = r.status; throw e; }
-      return data || {};
-    });
+function pintarIdeas(){
+  const c=$("ideas");c.textContent="";
+  if(!ideas.length){const p=document.createElement("p");p.className="muted";p.textContent="No hay más ideas para este mensaje.";c.append(p)}
+  ideas.forEach((x,n)=>{
+    const l=document.createElement("label");l.className="idea";
+    const ch=document.createElement("input");ch.type="checkbox";ch.value=n;ch.id="idea"+n;ch.onchange=actualizar;
+    const d=document.createElement("div"),b=document.createElement("b"),s=document.createElement("span");
+    b.textContent=x.titulo;s.textContent=x.texto;d.append(b,s);l.append(ch,d);c.append(l);
   });
 }
-function b64dec(b64){ var bin = atob(b64.replace(/\s/g,'')); var bytes = new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
-function b64enc(str){ var bytes = new TextEncoder().encode(str), s=''; for(var i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]); return btoa(s); }
-function mergeCfg(c){
-  var d = clone(DEFAULT_CFG), p = c.params || {};
-  var out = Object.assign({}, d, c);
-  out.params = Object.assign({}, d.params, p, {weights:Object.assign({}, d.params.weights, p.weights||{})});
-  if(!Array.isArray(out.markets) || !out.markets.length) out.markets = d.markets;
-  return out;
+const errores={sin_clave:"Pegá tu clave de API arriba para poder redactar.",clave_mala:"La clave no es válida. Revisala y probá de nuevo.",red:"No se pudo conectar. Revisá tu internet.",rate_limited:"Llegaste al límite de uso por ahora. Probá de nuevo en un rato.",not_granted:"No diste permiso para usar Claude. Recargá la página y aceptalo para redactar.",session_expired:"Se venció la sesión. Volvé a iniciar sesión.",refused:"No puedo redactar ese mensaje. Cambiá el contenido y probá otra vez.",prompt_too_large:"El mensaje es demasiado largo. Probá con una parte."};
+
+async function porApi(prompt,{signal}){
+  const clave=$("clave").value.trim();
+  if(!clave)throw{code:"sin_clave"};
+  const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal,
+    headers:{"content-type":"application/json","x-api-key":clave,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+    body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:8000,messages:[{role:"user",content:prompt}]})
+  }).catch(e=>{throw{code:e.name==="AbortError"?"cancelled":"red"}});
+  if(!res.ok)throw{code:res.status===401?"clave_mala":res.status===429?"rate_limited":"api_"+res.status};
+  const d=await res.json();
+  const t=d.content.filter(b=>b.type==="text").map(b=>b.text).join("");
+  return JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));
 }
 
-/* ---------- formulario ---------- */
-function renderMarkets(list){
-  var box = $('markets'); box.innerHTML = '';
-  list.forEach(function(m, i){
-    var row = document.createElement('div'); row.className = 'mk';
-    var opts = INTERVALS.map(function(v){ return '<option'+(v===m.interval?' selected':'')+'>'+v+'</option>'; }).join('');
-    row.innerHTML = '<input type="text" list="syms" class="sy" value="'+esc(m.symbol)+'" aria-label="Símbolo" placeholder="BTCUSDT" spellcheck="false" autocomplete="off">'+
-      '<select class="iv" aria-label="Temporalidad">'+opts+'</select>'+
-      '<button type="button" class="ghost rm" aria-label="Quitar">Quitar</button>'+
-      '<div class="warn" '+(SHORT[m.interval]?'':'hidden')+'>⚠ Con temporalidades menores a 4h las comisiones superan la ventaja del indicador (según los backtests de BTC).</div>';
-    row.querySelector('.rm').onclick = function(){ var cur = readMarkets(); cur.splice(i,1); renderMarkets(cur.length?cur:[{symbol:'BTCUSDT',interval:'1h'}]); markDirty(); };
-    row.querySelector('.iv').onchange = function(){ row.querySelector('.warn').hidden = !SHORT[this.value]; };
-    box.appendChild(row);
-  });
+async function pedir(tarea){
+  if(!sample||ctl)return;
+  ctl=new AbortController();actualizar();estado("Redactando… puede tardar unos segundos.");
+  const prompt=`Sos un redactor experto en español. Escribí en el mismo idioma y variante del mensaje original (si usa voseo argentino, mantenelo), salvo que se pida otro idioma.
+Tono: ${$("tono").value}. Canal: ${$("canal").value}. Largo: ${$("largo").value}.
+Mejorá claridad, ortografía, orden y fluidez sin cambiar la intención. No inventes datos (nombres, fechas, montos): si hace falta uno, ponelo entre [corchetes].
+${tarea}
+Respondé solo con JSON: {"mensaje":"texto final","ideas":[{"titulo":"nombre corto","texto":"frase lista para sumar al mensaje"}]}
+En "ideas" poné de 3 a 5 cosas útiles que todavía NO estén en el mensaje.`;
+  try{
+    const r=await sample.json(prompt,{signal:ctl.signal,cache:false});
+    if(!r||typeof r.mensaje!=="string")throw{code:"invalid_json"};
+    const previo=$("resultado").value;if(previo)historial.push(previo);
+    $("resultado").value=r.mensaje;
+    ideas=(Array.isArray(r.ideas)?r.ideas:[]).filter(x=>x&&x.texto).map(x=>({titulo:String(x.titulo||"Idea"),texto:String(x.texto)}));
+    pintarIdeas();guardar();estado("");
+    $("salida").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }catch(e){
+    estado(e.code==="cancelled"?"":errores[e.code]||"Algo falló al redactar. Probá de nuevo.");
+    if(["not_granted","sampling_disabled","not_declared"].includes(e.code))sample=null;
+  }finally{ctl=null;actualizar()}
 }
-function readMarkets(){
-  return Array.prototype.map.call($('markets').children, function(r){ return {symbol:r.querySelector('.sy').value.trim().toUpperCase(), interval:r.querySelector('.iv').value}; });
-}
-function renderWeights(w){
-  var box = $('weights'); box.innerHTML = '';
-  Object.keys(WLABELS).forEach(function(k){
-    var l = document.createElement('label'); l.innerHTML = WLABELS[k]+'<input type="number" step="0.5" min="0" data-w="'+k+'" value="'+w[k]+'">'; box.appendChild(l);
-  });
-}
-function paintMaster(){
-  var on = $('alertsOn').checked, m = $('master');
-  m.className = 'master '+(on?'on':'off');
-  $('masterT').textContent = on ? 'Alertas activas' : 'Alertas en pausa';
-  $('masterD').textContent = on ? 'Te llega un mail cuando una vela cierra con compra o venta.' : 'El bot sigue corriendo pero no manda mails. Al reactivar no te llegan avisos viejos.';
-}
-function fillForm(c){
-  $('alertsOn').checked = c.alertas_activas !== false; paintMaster();
-  renderMarkets(c.markets);
-  var p = c.params; $('minScore').value = p.minScore; $('strongScore').value = p.strongScore;
-  $('trendFilter').checked = !!p.trendFilter; $('useVol').checked = p.useVol !== false; renderWeights(p.weights);
-  syncManual();
-}
-function buildCfg(){
-  var errs = [], c = clone(S.cfg);
-  c.alertas_activas = $('alertsOn').checked;
-  var mk = readMarkets(), seen = {};
-  mk.forEach(function(m){
-    if(!/^[A-Z0-9]{5,20}$/.test(m.symbol)) errs.push('El símbolo "'+m.symbol+'" no parece válido (ejemplo: BTCUSDT).');
-    var k = m.symbol+'_'+m.interval; if(seen[k]) errs.push('Repetiste '+m.symbol+' en '+m.interval+'.'); seen[k] = 1;
-  });
-  c.markets = mk;
-  var ms = parseFloat($('minScore').value), ss = parseFloat($('strongScore').value);
-  if(!(ms>0)) errs.push('El puntaje mínimo tiene que ser mayor a 0.');
-  if(!(ss>0)) errs.push('El puntaje fuerte tiene que ser mayor a 0.');
-  c.params.minScore = ms; c.params.strongScore = ss;
-  c.params.trendFilter = $('trendFilter').checked; c.params.useVol = $('useVol').checked;
-  Array.prototype.forEach.call($('weights').querySelectorAll('input'), function(i){
-    var v = parseFloat(i.value); if(!(v>=0)) errs.push('El peso de '+WLABELS[i.dataset.w]+' no es válido.'); c.params.weights[i.dataset.w] = v;
-  });
-  return {cfg:c, errs:errs};
-}
-function syncManual(){ try{ $('manualJson').value = JSON.stringify(buildCfg().cfg, null, 2); }catch(e){} }
-
-/* ---------- acciones ---------- */
-function needConn(){
-  if(!S.connected){ log('Primero conectá tu repositorio (paso 1).','warn'); return false; } return true;
-}
-function connect(){
-  var repo = repoName(), token = $('token').value.trim();
-  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ log('Escribí el repositorio así: usuario/nombre.','bad'); return Promise.resolve(); }
-  if(!token){ log('Falta el token de acceso.','bad'); return Promise.resolve(); }
-  busy(true); log('Conectando con '+repo+'…');
-  return gh('/repos/'+repo).then(function(info){
-    S.branch = info.default_branch;
-    return gh('/repos/'+repo+'/contents/bot/config.json?ref='+encodeURIComponent(S.branch)).then(function(f){
-      S.sha = f.sha; S.cfg = mergeCfg(JSON.parse(b64dec(f.content))); log('Configuración cargada desde bot/config.json.','ok');
-    }, function(e){
-      if(e.status===404){ S.sha = null; log('No encontré bot/config.json en el repositorio: ¿subiste los archivos del zip? Uso la configuración por defecto.','warn'); }
-      else throw e;
-    });
-  }).then(function(){
-    S.connected = true; $('connState').textContent = '✔ Conectado a '+repo; fillForm(S.cfg); $('dirty').hidden = true;
-    if($('remember').checked){ lsSet('tsf_repo',repo); lsSet('tsf_token',token); lsSet('tsf_rem','1'); } else { lsDel('tsf_token'); lsDel('tsf_rem'); lsSet('tsf_repo',repo); }
-    return Promise.all([refreshSecrets(), refreshRuns()]);
-  }).catch(function(e){ S.connected = false; $('connState').textContent = ''; log(e.message,'bad'); }).then(function(){ busy(false); });
-}
-function refreshSecrets(){
-  var repo = repoName();
-  return gh('/repos/'+repo+'/actions/secrets?per_page=100').then(function(d){
-    var names = (d.secrets||[]).map(function(s){ return s.name; }); S.secrets = names;
-    var need = [['GMAIL_USER','Gmail de envío'],['GMAIL_APP_PASSWORD','Contraseña de aplicación'],['EMAIL_TO','Mail de destino']];
-    $('secChips').innerHTML = need.map(function(n){ var ok = names.indexOf(n[0])>=0; return '<span class="chip '+(ok?'ok':'bad')+'">'+(ok?'✔':'✘')+' '+n[1]+'</span>'; }).join('');
-    $('emailHint').textContent = names.indexOf('EMAIL_TO')>=0 ? 'Ya hay un mail guardado. Escribí uno nuevo solo si querés cambiarlo.' : 'Se guarda cifrado como secreto en tu GitHub, no queda en el código.';
-  }).catch(function(e){ log('No pude leer los secretos: '+e.message,'warn'); });
-}
-function ago(iso){
-  var s = Math.max(0,(Date.now()-new Date(iso).getTime())/1000);
-  if(s<90) return 'hace instantes'; if(s<5400) return 'hace '+Math.round(s/60)+' min'; if(s<129600) return 'hace '+Math.round(s/3600)+' h'; return 'hace '+Math.round(s/86400)+' días';
-}
-function refreshRuns(){
-  var repo = repoName();
-  return gh('/repos/'+repo+'/actions/workflows/'+WORKFLOW+'/runs?per_page=6').then(function(d){
-    var rs = d.workflow_runs||[];
-    if(!rs.length){ $('runs').innerHTML = '<span class="hint">Todavía no hubo revisiones. Podés lanzar una con "Mandar mail de prueba".</span>'; return; }
-    $('runs').innerHTML = rs.map(function(r){
-      var st = r.status!=='completed' ? ['p','⏳','en curso'] : (r.conclusion==='success' ? ['s','✔','sin problemas'] : ['f','✘','con error']);
-      return '<div class="run"><span class="ic '+st[0]+'">'+st[1]+'</span><span>'+st[2]+' · '+(r.event==='schedule'?'revisión automática':'lanzada a mano')+' · '+ago(r.created_at)+'</span><a href="'+esc(r.html_url)+'" target="_blank" rel="noopener">ver</a></div>';
-    }).join('');
-  }).catch(function(e){ $('runs').innerHTML = '<span class="hint">No pude leer el estado: '+esc(e.message)+'</span>'; });
-}
-function putConfig(cfg){
-  var repo = repoName(), path = '/repos/'+repo+'/contents/bot/config.json';
-  var body = {message:'Panel: actualizar configuración', content:b64enc(JSON.stringify(cfg,null,2)+'\n'), branch:S.branch};
-  if(S.sha) body.sha = S.sha;
-  return gh(path,{method:'PUT',body:body}).catch(function(e){
-    if(e.status!==409 && e.status!==422) throw e;
-    return gh(path+'?ref='+encodeURIComponent(S.branch)).then(function(f){ body.sha = f.sha; }, function(){ delete body.sha; }).then(function(){ return gh(path,{method:'PUT',body:body}); });
-  }).then(function(res){ S.sha = res.content && res.content.sha; S.cfg = cfg; });
-}
-function setSecret(name, value){
-  var repo = repoName();
-  if(!window.sodium) return Promise.reject(new Error('No se pudo cargar la librería de cifrado (necesita internet). Cargá "'+name+'" a mano en GitHub: Settings → Secrets and variables → Actions.'));
-  return window.sodium.ready.then(function(){
-    return gh('/repos/'+repo+'/actions/secrets/public-key').then(function(pk){
-      var sod = window.sodium, key = sod.from_base64(pk.key, sod.base64_variants.ORIGINAL);
-      var enc = sod.crypto_box_seal(sod.from_string(value), key);
-      return gh('/repos/'+repo+'/actions/secrets/'+name,{method:'PUT', body:{encrypted_value:sod.to_base64(enc, sod.base64_variants.ORIGINAL), key_id:pk.key_id}});
-    });
-  });
-}
-function save(){
-  if(!needConn()) return;
-  var r = buildCfg(); if(r.errs.length){ r.errs.forEach(function(m){ log(m,'bad'); }); return; }
-  var email = $('emailTo').value.trim(), gu = $('gUser').value.trim(), gp = $('gPass').value.replace(/\s/g,'');
-  if(email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ log('El mail de destino no parece válido.','bad'); return; }
-  if(gu && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(gu)){ log('El Gmail de envío no parece válido.','bad'); return; }
-  busy(true); log('Guardando…');
-  var chain = putConfig(r.cfg).then(function(){ log('Configuración guardada ('+(r.cfg.alertas_activas?'alertas activas':'alertas en pausa')+', '+r.cfg.markets.map(function(m){return m.symbol+' '+m.interval;}).join(', ')+').','ok'); });
-  [['EMAIL_TO',email,'Mail de destino'],['GMAIL_USER',gu,'Gmail de envío'],['GMAIL_APP_PASSWORD',gp,'Contraseña de aplicación']].forEach(function(s){
-    if(!s[1]) return;
-    chain = chain.then(function(){ return setSecret(s[0], s[1]).then(function(){ log(s[2]+' guardado como secreto cifrado.','ok'); }); });
-  });
-  chain.then(function(){ $('dirty').hidden = true; $('gPass').value = ''; return refreshSecrets(); })
-    .catch(function(e){ log(e.message,'bad'); }).then(function(){ busy(false); });
-}
-function sendTest(){
-  if(!needConn()) return; busy(true); log('Pidiendo un mail de prueba…');
-  gh('/repos/'+repoName()+'/actions/workflows/'+WORKFLOW+'/dispatches',{method:'POST', body:{ref:S.branch, inputs:{test:'true'}}}).then(function(){
-    log('Listo: en 1 o 2 minutos debería llegarte un mail con "PRUEBA" en el asunto. Mirá el estado abajo.','ok');
-    return new Promise(function(res){ setTimeout(res, 4000); }).then(refreshRuns);
-  }).catch(function(e){ log(e.status===404 ? 'No encuentro el workflow '+WORKFLOW+'. ¿Subiste la carpeta .github/workflows del zip?' : e.message,'bad'); }).then(function(){ busy(false); });
-}
-
-/* ---------- eventos ---------- */
-$('btnConnect').onclick = connect;
-$('btnSave').onclick = save;
-$('btnTest').onclick = sendTest;
-$('btnRuns').onclick = function(){ if(needConn()){ busy(true); refreshRuns().then(function(){ busy(false); }); } };
-$('addMk').onclick = function(){ var c = readMarkets(); c.push({symbol:'ETHUSDT',interval:'1h'}); renderMarkets(c); markDirty(); };
-$('alertsOn').onchange = function(){ paintMaster(); markDirty(); };
-['emailTo','gUser','gPass','minScore','strongScore','trendFilter','useVol'].forEach(function(id){ $(id).addEventListener('input', markDirty); });
-$('weights').addEventListener('input', markDirty);
-$('markets').addEventListener('input', markDirty);
-$('btnCopy').onclick = function(){
-  var ta = $('manualJson'); ta.select();
-  var done = function(){ log('Configuración copiada.','ok'); };
-  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(ta.value).then(done, function(){ try{ document.execCommand('copy'); done(); }catch(e){ log('Seleccioné el texto: copialo con Ctrl+C.','warn'); } }); }
-  else { try{ document.execCommand('copy'); done(); }catch(e){ log('Seleccioné el texto: copialo con Ctrl+C.','warn'); } }
+$("redactar").onclick=()=>{
+  const o=$("original").value.trim();
+  if(!o){estado("Primero escribí o pegá tu mensaje.");$("original").focus();return}
+  pedir("Redactá mucho mejor este mensaje:\n<mensaje>\n"+o+"\n</mensaje>");
 };
-
-/* ---------- inicio ---------- */
-var r0 = lsGet('tsf_repo'); if(r0) $('repo').value = r0;
-if(lsGet('tsf_rem')==='1'){ $('remember').checked = true; var t0 = lsGet('tsf_token'); if(t0) $('token').value = t0; }
-fillForm(S.cfg);
-if($('repo').value && $('token').value) connect();
+const actual=()=>$("resultado").value.trim()||$("original").value.trim();
+$("aplicar").onclick=()=>{
+  const c=$("cambio").value.trim();
+  if(!c||!actual()){estado("Escribí el mensaje y el cambio que querés.");return}
+  pedir("Aplicá este cambio (tiene prioridad sobre tono y largo): "+c+"\n<mensaje>\n"+actual()+"\n</mensaje>");
+};
+$("cambio").onkeydown=e=>{if(e.key==="Enter")$("aplicar").click()};
+$("sumar").onclick=()=>{
+  const m=[...document.querySelectorAll("#ideas input:checked")].map(i=>"- "+ideas[i.value].texto);
+  if(m.length)pedir("Integrá de forma natural estos agregados al mensaje:\n"+m.join("\n")+"\n<mensaje>\n"+actual()+"\n</mensaje>");
+};
+$("parar").onclick=()=>ctl&&ctl.abort();
+$("deshacer").onclick=()=>{if(historial.length){$("resultado").value=historial.pop();guardar();actualizar()}};
+$("copiar").onclick=async()=>{
+  const t=$("resultado");if(!t.value)return;
+  try{await navigator.clipboard.writeText(t.value);$("copiar").textContent="Copiado"}
+  catch(e){t.select();$("copiar").textContent="Seleccionado, copialo"}
+  setTimeout(()=>$("copiar").textContent="Copiar",2000);
+};
+actualizar();
+(async()=>{
+  sample=window.claude?await window.claude.use("sample"):null;
+  if(!sample){
+    $("claveBox").hidden=false;
+    try{$("clave").value=localStorage.getItem("redactor-clave")||""}catch(e){}
+    $("clave").oninput=()=>{try{localStorage.setItem("redactor-clave",$("clave").value.trim())}catch(e){}};
+    sample={json:porApi};
+  }
+  actualizar();
 })();
 </script>
 </body>
