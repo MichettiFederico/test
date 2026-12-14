@@ -7,20 +7,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-:root{--ink:#fdf6ea;--mut:#c9b9a3;--glass:rgba(30,22,17,.74);--line:rgba(255,236,206,.16);--gold:#ffc966;--mint:#8fe3b8;--rose:#ff8a8a;--sky:#7dd3fc}
+:root{--ink:#fdf6ea;--mut:#c9b9a3;--glass:rgba(30,22,17,.72);--line:rgba(255,236,206,.16);--gold:#ffc966;--mint:#8fe3b8;--rose:#ff8a8a}
 html,body{width:100%;height:100%;overflow:hidden;background:#15100c;color:var(--ink);font:700 14px/1.35 Nunito,system-ui,sans-serif;touch-action:none}
 #gl{position:fixed;inset:0;cursor:grab}#gl.drag{cursor:grabbing}#gl canvas{display:block}
 .hide{display:none!important}
-.panel{background:var(--glass);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 32px rgba(0,0,0,.42)}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 32px rgba(0,0,0,.4)}
 button{font:inherit;color:var(--ink);background:rgba(255,236,206,.08);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;transition:transform .1s,background .15s}
 button:hover{background:rgba(255,236,206,.18)}button:active{transform:scale(.95)}
 button.on{background:rgba(255,201,102,.25);border-color:var(--gold)}
 button.main{background:var(--gold);color:#2a1a08;border-color:transparent;font-weight:900}
-button.pulse-rescue{background:rgba(125,211,252,.22);border-color:var(--sky);color:#e0f2fe}
-button:disabled{opacity:.42;cursor:default}
+button:disabled{opacity:.4;cursor:default}
 #top{position:fixed;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start;pointer-events:none;z-index:4}
 #top>*{pointer-events:auto}
-#info{padding:10px 14px;min-width:225px}
+#info{padding:10px 14px;min-width:210px}
 h1{font:800 19px Fraunces,serif;letter-spacing:.2px}
 .small{font-size:12px;color:var(--mut)}
 #xpbar,#pbar{height:6px;border-radius:9px;background:rgba(0,0,0,.45);overflow:hidden;margin-top:5px}
@@ -31,17 +30,16 @@ h1{font:800 19px Fraunces,serif;letter-spacing:.2px}
 @media(min-width:700px){#goal{left:10px;transform:none;top:92px;text-align:left}}
 #goal .stars{letter-spacing:2px;color:var(--gold)}
 #bottom{position:fixed;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;z-index:3;pointer-events:none}
-#bottom>*{pointer-events:auto}
-#power{padding:10px 14px;width:min(330px,54vw)}
+#power{padding:10px 14px;width:min(330px,56vw)}
 #pbar{height:14px;position:relative;margin:6px 0 4px}
 #pfill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#8fe3b8,#ffc966,#ff8a8a);background-size:300px 100%}
 #plast{position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 6px #fff}
-#stats{padding:10px 16px;display:flex;gap:16px;text-align:center;align-items:center}
+#stats{padding:10px 16px;display:flex;gap:18px;text-align:center}
 #stats b{display:block;font:800 19px Fraunces,serif}
-#toast{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%) scale(.7);font:800 28px Fraunces,serif;text-align:center;text-shadow:0 4px 18px #000;opacity:0;pointer-events:none;z-index:6;transition:.22s cubic-bezier(.2,1.8,.4,1);width:92%}
+#toast{position:fixed;left:50%;top:27%;transform:translate(-50%,-50%) scale(.7);font:800 30px Fraunces,serif;text-align:center;text-shadow:0 4px 18px #000;opacity:0;pointer-events:none;z-index:6;transition:.22s cubic-bezier(.2,1.8,.4,1);width:92%}
 #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-#hint{position:fixed;left:50%;top:38%;transform:translateX(-50%);padding:10px 16px;text-align:center;width:min(395px,92vw);z-index:3;pointer-events:none}
-#result{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(410px,94vw);padding:16px;text-align:center;z-index:7;animation:up .35s cubic-bezier(.2,1.4,.4,1)}
+#hint{position:fixed;left:50%;top:38%;transform:translateX(-50%);padding:10px 16px;text-align:center;width:min(380px,92vw);z-index:3;pointer-events:none}
+#result{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(390px,94vw);padding:16px;text-align:center;z-index:7;animation:up .35s cubic-bezier(.2,1.4,.4,1)}
 @keyframes up{from{transform:translate(-50%,40px);opacity:0}}
 #result h2{font:800 24px Fraunces,serif}
 #rstars{font-size:38px;letter-spacing:6px;margin:2px 0}
@@ -50,16 +48,45 @@ h1{font:800 19px Fraunces,serif;letter-spacing:.2px}
 #rpts{font:800 34px Fraunces,serif;color:var(--gold)}
 #rlines{font-size:12px;color:var(--mut);margin:4px 0 12px}
 .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-#modal{position:fixed;inset:0;background:rgba(8,5,3,.65);display:flex;align-items:center;justify-content:center;z-index:9;padding:12px}
-#sheet{width:min(760px,100%);max-height:100%;overflow:auto;padding:18px;touch-action:pan-y}
+#modal{position:fixed;inset:0;background:rgba(8,5,3,.6);display:flex;align-items:center;justify-content:center;z-index:9;padding:12px}
+#sheet{width:min(720px,100%);max-height:100%;background:rgba(30,22,17,.92);overflow:auto;padding:18px;touch-action:pan-y}
 #sheet h2{font:800 22px Fraunces,serif;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
 #sheet h3{font:800 14px Fraunces,serif;margin:14px 0 8px;color:var(--gold)}
-.grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .card{text-align:left;padding:10px}
 .card b{display:block}.card small{color:var(--mut);display:block}
 #vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 140px 40px rgba(255,60,60,.75);opacity:0;transition:opacity .35s;z-index:2}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#15100c;z-index:20;font:800 22px Fraunces,serif;text-align:center;padding:20px}
-@media(max-width:600px){#info{min-width:0;padding:8px 10px}h1{font-size:15px}#actions{max-width:190px}#actions button{padding:6px 9px;font-size:12px}#stats{padding:8px 10px;gap:10px}#stats b{font-size:15px}#goal{top:154px;font-size:12px;white-space:normal;width:92%}}
+@media(max-width:600px){#info{min-width:0;padding:8px 10px}h1{font-size:15px}#actions{max-width:170px}#actions button{padding:6px 9px;font-size:12px}#stats{padding:8px 10px;gap:10px}#stats b{font-size:15px}#goal{top:154px;font-size:12px;white-space:normal;width:92%}}
+#walletbox{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:17px}
+.coin,.fly{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff1b8,#ffc233 55%,#a96d00);display:inline-block}
+.fly{position:fixed;left:0;top:0;z-index:12;pointer-events:none;box-shadow:0 0 10px #ffc966}
+.conf{position:fixed;left:0;top:0;width:8px;height:13px;z-index:11;pointer-events:none;border-radius:2px}
+#bcont{display:flex;align-items:center;gap:7px}#bcont i,.sw{width:12px;height:12px;border-radius:50%;border:1px solid #fff8;display:inline-block}
+.sw{margin-right:7px}
+#rcoins{color:var(--gold);margin:-4px 0 10px}#rcoins:empty{display:none}
+.mini{height:7px;background:#0007;border-radius:9px;overflow:hidden;margin:5px 30px 3px}.mini i{display:block;height:100%;background:var(--gold)}
+.grid.big{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.big .card{padding:18px 14px}.big .card b{font:800 19px Fraunces,serif;margin-bottom:4px}
+.card img{width:100%;border-radius:8px;display:block;margin-bottom:6px;background:#0004}
+.card.locked img{filter:grayscale(.85) brightness(.6)}
+.tabs{justify-content:flex-start;margin-bottom:10px}#sheet p{margin:0 0 10px}
+.hr{display:flex;gap:8px;align-items:center}.chip{font:800 15px Nunito;color:var(--gold)}
+#trick{position:fixed;right:14px;top:34%;text-align:right;font:800 20px Fraunces,serif;text-shadow:0 3px 12px #000;opacity:0;pointer-events:none;z-index:5}
+#trick b{color:var(--gold);font-size:28px}#trick em{color:var(--mint);font-style:normal;font-size:26px}#trick small{display:block;font:800 13px Nunito;color:var(--mut)}
+#trick.on{animation:trk 1.8s forwards}@keyframes trk{0%{opacity:0;transform:translateX(40px) scale(1.4)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+#missions{position:fixed;left:10px;top:188px;width:250px;padding:10px 12px;z-index:3;font-size:12px;pointer-events:none}
+#missions .mh{font:800 13px Fraunces,serif;color:var(--gold);margin-bottom:4px}
+#missions .m{display:grid;grid-template-columns:1fr auto;gap:0 8px;margin-top:5px}#missions .m b{color:var(--gold)}#missions .mini{grid-column:1/3;margin:3px 0 0;height:4px}
+#chestbar{position:fixed;right:10px;bottom:84px;padding:5px 12px;z-index:3;color:var(--gold);letter-spacing:2px}
+.banner{position:fixed;left:50%;top:15%;transform:translateX(-50%);padding:11px 20px;z-index:12;font:800 17px Fraunces,serif;color:var(--gold);white-space:nowrap;pointer-events:none;animation:bn 2.6s forwards}
+@keyframes bn{0%{opacity:0;margin-top:-20px}10%,85%{opacity:1;margin-top:0}100%{opacity:0}}
+#chest{position:fixed;inset:0;z-index:10;background:#0b0704d9;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;gap:6px}
+#chest h2{font:800 30px Fraunces,serif;color:var(--gold)}#chest .box{font-size:96px;animation:wob 1s infinite}#chest .prize{font:800 90px Fraunces,serif;color:var(--gold);animation:pop .5s}
+@keyframes wob{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) scale(1.08)}}
+body.fire #stats{box-shadow:0 0 0 2px #ff7a2f,0 0 28px #ff7a2f}
+@media(max-width:900px){#missions{pointer-events:auto;cursor:pointer;top:auto;bottom:122px;width:auto;max-width:220px;font-size:11px;padding:7px 11px}#missions .m{display:none}#missions.open .m{display:grid}#missions .mh{margin:0}#missions .mh::after{content:' ▴'}#missions.open .mh::after{content:' ▾'}#chestbar{font-size:11px}}
+@media(max-height:560px){#missions{display:none}}
+@media(min-width:901px) and (max-height:640px){#missions{top:180px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -69,43 +96,22 @@ h1{font:800 19px Fraunces,serif;letter-spacing:.2px}
 <div id="top">
   <div id="info" class="panel"><h1>Pulso Fino</h1><div class="small" id="rank"></div><div id="xpbar"><i></i></div></div>
   <div id="actions">
-    <button data-open="levels">Niveles</button>
-    <button data-open="modes">Modos y Desbloqueos</button>
-    <button id="bchaos" title="Combinación aleatoria en Práctica Libre">Caos</button>
-    <button data-open="shop">Tienda</button>
-    <button data-open="ach">Logros</button>
-    <button id="bsnd">Sonido</button>
+    <div id="walletbox" class="panel"><span class="coin"></span><b id="wallet">0</b></div>
+    <button data-open="home">☰ Menú</button><button data-open="shop">🎁 Colección</button><button id="bsnd">🔊 Todo</button>
+    <button id="bcont" data-open="content"></button>
   </div>
 </div>
 <div id="goal" class="panel"></div>
-<div id="toast"></div>
-<div id="hint" class="panel">Botella horizontal lista. Tocá, <b>arrastrá hacia atrás</b> y soltá.<br><span class="small">Durante la caída tenés 1 toque de <b>Equilibrar (E)</b>. Ganá monedas fuera de Niveles para desbloquear casas, botellas y contenidos.</span></div>
+<div id="toast"></div><div id="trick"></div><div id="missions" class="panel hide"></div><div id="chestbar" class="panel hide"></div>
+<div id="hint" class="panel">Tocá, <b>arrastrá hacia atrás</b> y soltá.<br><span class="small">Cuanto más tirás, más fuerza. Hacia los costados, ángulo. La marca blanca recuerda tu último tiro.</span></div>
 <div id="bottom">
-  <div id="power" class="panel">
-    <div style="display:flex;justify-content:space-between"><span>Fuerza <b id="pval">0%</b></span><span>Ángulo <b id="aval">0°</b></span></div>
-    <div id="pbar"><div id="pfill"></div><div id="plast" class="hide"></div></div>
-    <div class="small" id="plasttxt">Sin tiro anterior</div>
-  </div>
-  <div id="stats" class="panel">
-    <div><span class="small">Escalón</span><b id="sstep">0/12</b></div>
-    <div><span class="small">Entera</span><b id="sint">100%</b></div>
-    <div><span class="small" id="s3l">Intento</span><b id="s3">1</b></div>
-    <button id="brescue" class="pulse-rescue hide" title="Micro-freno de equilibrio (E)">Equilibrar</button>
-  </div>
+  <div id="power" class="panel"><div style="display:flex;justify-content:space-between"><span>Fuerza <b id="pval">0%</b></span><span>Ángulo <b id="aval">0°</b></span></div>
+    <div id="pbar"><div id="pfill"></div><div id="plast" class="hide"></div></div><div class="small" id="plasttxt">Sin tiro anterior</div></div>
+  <div id="stats" class="panel"><div><span class="small">Escalón</span><b id="sstep">0/12</b></div><div><span class="small">Entera</span><b id="sint">100%</b></div><div><span class="small" id="s3l">Racha</span><b id="s3">0</b></div></div>
 </div>
-<div id="result" class="panel hide">
-  <h2 id="rtitle"></h2>
-  <div id="rstars"></div>
-  <div id="rpts"></div>
-  <div id="rlines"></div>
-  <div class="row">
-    <button id="rretry">Reintentar (R)</button>
-    <button id="rreplay">Repetición</button>
-    <button id="rnext" class="main">Siguiente ▶</button>
-  </div>
-</div>
+<div id="result" class="panel hide"><h2 id="rtitle"></h2><div id="rstars"></div><div id="rpts"></div><div id="rlines"></div><div id="rcoins"></div>
+  <div class="row"><button id="rretry">Reintentar (R)</button><button id="rreplay">Repetición</button><button id="rnext" class="main">Siguiente ▶</button></div></div>
 <div id="modal" class="hide"><div id="sheet" class="panel"></div></div>
-
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -115,58 +121,54 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-
 const HOUSES = {
-  carpet: { id:'carpet', name:'Residencia Alfombra', tex:'carpet',   cost:0,  friction:0.9,  restitution:0.08, roll:0.075, impact:0.74, bonus:80 },
-  cabin:  { id:'cabin',  name:'Cabaña de Roble',     tex:'oak',      cost:0,  friction:0.6,  restitution:0.22, roll:0.050, impact:0.93, bonus:120 },
-  beach:  { id:'beach',  name:'Villa de Playa',      tex:'beach',    cost:18, friction:0.65, restitution:0.20, roll:0.058, impact:0.88, bonus:150 },
-  loft:   { id:'loft',   name:'Loft Industrial',     tex:'concrete', cost:32, friction:0.55, restitution:0.28, roll:0.040, impact:1.02, bonus:190 },
-  marble: { id:'marble', name:'Mansión Mármol',      tex:'marble',   cost:50, friction:0.38, restitution:0.32, roll:0.026, impact:1.08, bonus:240 },
-  castle: { id:'castle', name:'Castillo de Piedra',  tex:'stone',    cost:75, friction:0.6,  restitution:0.28, roll:0.046, impact:1.08, bonus:280 }
+  carpet: { id:'carpet', name:'Residencia Alfombra', tex:'carpet', friction:0.9, restitution:0.08, roll:0.075, impact:0.74, bonus:80 },
+  cabin:  { id:'cabin',  name:'Cabaña de Roble',     tex:'oak',    friction:0.6, restitution:0.22, roll:0.050, impact:0.93, bonus:120 },
+  beach:  { id:'beach',  name:'Villa de Playa',      tex:'beach',  friction:0.65,restitution:0.20, roll:0.058, impact:0.88, bonus:150 },
+  loft:   { id:'loft',   name:'Loft Industrial',     tex:'concrete',friction:0.55,restitution:0.28,roll:0.040, impact:1.02, bonus:190 },
+  marble: { id:'marble', name:'Mansión Mármol',      tex:'marble', friction:0.38,restitution:0.32, roll:0.026, impact:1.08, bonus:240 },
+  dojo:   { id:'dojo',   name:'Casa Japonesa',       tex:'tatami',  friction:0.7, restitution:0.16, roll:0.052, impact:0.90, bonus:170 },
+  castle: { id:'castle', name:'Castillo de Piedra',  tex:'stone',  friction:0.6, restitution:0.28, roll:0.046, impact:1.08, bonus:280 }
 };
-
 const BOTTLES = {
-  kids:     { id:'kids',     name:'Botella Kids',      cost:0,  mass:0.42, r:0.145, len:0.60, brk:9.0 },
-  thermos:  { id:'thermos',  name:'Térmica de Acero',  cost:0,  mass:0.90, r:0.150, len:0.68, brk:9.5 },
-  wine:     { id:'wine',     name:'Vino Reserva',      cost:15, mass:1.08, r:0.155, len:0.78, brk:6.9 },
-  champagne:{ id:'champagne',name:'Champagne',         cost:28, mass:1.20, r:0.165, len:0.80, brk:7.0 },
-  thin:     { id:'thin',     name:'Vidrio Fino',       cost:42, mass:0.46, r:0.135, len:0.66, brk:6.2 },
-  perfume:  { id:'perfume',  name:'Frasco de Perfume', cost:60, mass:0.64, r:0.125, len:0.54, brk:6.1 }
+  kids:     { id:'kids',     name:'Botella Kids',    mass:0.42, r:0.145, len:0.60, brk:9.0 },
+  thermos:  { id:'thermos',  name:'Térmica de Acero',mass:0.90, r:0.150, len:0.68, brk:9.5 },
+  wine:     { id:'wine',     name:'Vino Reserva',    mass:1.08, r:0.155, len:0.78, brk:6.9 },
+  champagne:{ id:'champagne',name:'Champagne',       mass:1.20, r:0.165, len:0.80, brk:7.0 },
+  thin:     { id:'thin',     name:'Vidrio Fino',     mass:0.46, r:0.135, len:0.66, brk:6.2 },
+  beer:     { id:'beer',     name:'Porrón de Cerveza',mass:0.60,r:0.130, len:0.76, brk:6.6 },
+  perfume:  { id:'perfume',  name:'Frasco de Perfume',mass:0.64,r:0.125, len:0.54, brk:6.1 }
 };
-
+const PHYS = {
+  water: { vk:1.00, rest:1.00, roll:1.00, imp:1.00 },
+  fizz:  { vk:1.00, rest:1.08, roll:1.00, imp:1.07 },
+  milk:  { vk:0.97, rest:0.85, roll:1.15, imp:0.97 },
+  honey: { vk:0.93, rest:0.55, roll:1.60, imp:0.90 },
+  sand:  { vk:0.90, rest:0.45, roll:1.75, imp:1.04 },
+  empty: { vk:1.07, rest:1.30, roll:0.82, imp:0.86 }
+};
 const CONTENTS = {
-  original: { id:'original', name:'Original',          cost:0,  color:null,     fill:null, massMul:1.00, sloshDamp:3.5, brkMul:1.00, desc:'El contenido natural de cada botella' },
-  water:    { id:'water',    name:'Agua Cristalina',   cost:0,  color:0x60d5ff, fill:0.62, massMul:0.98, sloshDamp:2.8, brkMul:1.00, desc:'Fluido ligero con oleaje rápido' },
-  wine:     { id:'wine',     name:'Vino Tinto',        cost:10, color:0x6e0d25, fill:0.68, massMul:1.04, sloshDamp:3.4, brkMul:1.00, desc:'Cuerpo medio y tono rubí profundo' },
-  honey:    { id:'honey',    name:'Miel Densa',        cost:20, color:0xd97706, fill:0.72, massMul:1.22, sloshDamp:7.2, brkMul:1.10, desc:'Viscosa: amortigua el oleaje y absorbe golpes' },
-  nitro:    { id:'nitro',    name:'Nitro Espumante',   cost:30, color:0x34d399, fill:0.58, massMul:0.92, sloshDamp:2.2, brkMul:0.94, desc:'Ligero y nervioso: rueda con más soltura' },
-  mercury:  { id:'mercury',  name:'Mercurio Líquido',  cost:45, color:0xcbd5e1, fill:0.45, massMul:1.48, sloshDamp:5.5, brkMul:0.92, desc:'Ultra pesado: gran inercia en la bajada' },
-  empty:    { id:'empty',    name:'Vacía (Aire)',      cost:12, color:0,        fill:0.00, massMul:0.68, sloshDamp:3.5, brkMul:1.04, desc:'Sin líquido: súper liviana y saltarina' }
+  water: { name:'Agua',      phys:'water', color:0x9fd8ff, info:'Equilibrada' },
+  wine:  { name:'Vino',      phys:'water', color:0x5a0b1e, info:'Equilibrada' },
+  juice: { name:'Jugo',      phys:'water', color:0xf08a1c, info:'Equilibrada' },
+  soda:  { name:'Gaseosa',   phys:'fizz',  color:0x3a1608, info:'Con gas: rebota y es más delicada' },
+  milk:  { name:'Leche',     phys:'milk',  color:0xf7f2e6, info:'Rebota poco' },
+  honey: { name:'Miel',      phys:'honey', color:0xe09a12, info:'Lenta y amortiguada' },
+  sand:  { name:'Arena',     phys:'sand',  color:0xd9bd84, info:'Pesada: frena mucho' },
+  champ: { name:'Champagne', phys:'fizz',  color:0xe8c15a, info:'Con gas: rebota y es más delicada' },
+  lager: { name:'Cerveza',   phys:'fizz',  color:0xd98f12, info:'Con gas: rebota y es más delicada' },
+  scent: { name:'Perfume',   phys:'water', color:0xf06aa8, info:'Equilibrada' },
+  empty: { name:'Vacía',     phys:'empty', color:null,     info:'Liviana: rueda y rebota más' }
 };
 
-const CHAOS_MODS = [
-  { id:'normal', name:'Estándar',        gravMul:1.00, fricMul:1.00, boostMul:1.00, desc:'Física equilibrada' },
-  { id:'lunar',  name:'Brisa Ligera',    gravMul:0.80, fricMul:0.95, boostMul:0.96, desc:'Caída más flotante y suave' },
-  { id:'slick',  name:'Escalera Pulida', gravMul:1.04, fricMul:0.62, boostMul:1.04, desc:'Menos agarre en los peldaños' },
-  { id:'heavy',  name:'Inercia Alta',    gravMul:1.16, fricMul:1.12, boostMul:1.10, desc:'Descenso más rápido y exigente' }
-];
-
-// ===== FÍSICA PROPIA: rodado horizontal exacto sobre la escalera =====
+// ===== FÍSICA PROPIA: rodado exacto sobre la escalera, determinista =====
 const NUM_STEPS = 12, STEP_D = 0.62, STEP_H = 0.36, STAIR_W = 3.2;
-const LAND_D = 2.4, FLOOR_D = 4.4, BASE_GRAV = 16, DT = 1 / 480;
+const LAND_D = 2.4, FLOOR_D = 4.4, GRAV = 16, DT = 1 / 480;
 const BOTTOM_Z = NUM_STEPS * STEP_D, END_Z = BOTTOM_Z + FLOOR_D;
 const START_Z = -1.35;
-
-let activeMod = CHAOS_MODS[0];
-const currentGrav = () => BASE_GRAV * activeMod.gravMul;
-
-function effectiveBottle(bId, cId = 'original') {
-  const b = BOTTLES[bId];
-  const c = CONTENTS[cId] || CONTENTS.original;
-  if (bId === 'thermos' || c.id === 'original') return b;
-  return { ...b, mass: b.mass * c.massMul, brk: b.brk * c.brkMul };
-}
 
 function surfaceY(z) {
   if (z < 0) return 0;
@@ -174,8 +176,8 @@ function surfaceY(z) {
 }
 
 function newBody(b, power, angle) {
-  const speed = (1.9 + power * 3.4) * activeMod.boostMul;
-  const yaw = angle;
+  const speed = (1.9 + power * 3.4) * (b.vk || 1);          // power 0..1
+  const yaw = angle;                         // rad, + hacia +x
   const axis = [Math.cos(yaw), 0, -Math.sin(yaw)];
   const dir = [Math.sin(yaw), 0, Math.cos(yaw)];
   const half = yaw / 2;
@@ -206,45 +208,53 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 function gatherContacts(S, b) {
-  const a = axisOf(S.q), out = [];
-  const add = (pt, n, depth) => out.push({ r: [pt[0] - S.p[0], pt[1] - S.p[1], pt[2] - S.p[2]], n, depth });
-  const deep = (c, rad, n) => {
-    const d = dot(n, a);
-    let ux = n[0] - d * a[0], uy = n[1] - d * a[1], uz = n[2] - d * a[2];
-    const l = Math.hypot(ux, uy, uz);
-    if (l < 1e-5) return c.slice();
-    return [c[0] - rad * ux / l, c[1] - rad * uy / l, c[2] - rad * uz / l];
-  };
-  for (const [s, rad] of rings(b)) {
-    const c = [S.p[0] + a[0] * s, S.p[1] + a[1] * s, S.p[2] + a[2] * s];
-    const low = deep(c, rad, [0, 1, 0]);
-    if (low[2] > -LAND_D && low[2] < END_Z) {
-      const y = surfaceY(low[2]);
-      if (low[1] < y && low[1] > y - 0.2) add(low, [0, 1, 0], y - low[1]);
+  const a = axisOf(S.q), ax = a[0], ay = a[1], az = a[2], P = S.p, out = [];
+  const add = (x, y, z, nx, ny, nz, depth) => out.push({ r: [x - P[0], y - P[1], z - P[2]], n: [nx, ny, nz], depth });
+  // factores del punto más profundo de un aro contra cada eje
+  const lx = Math.sqrt(Math.max(0, 1 - ax * ax)), ly = Math.sqrt(Math.max(0, 1 - ay * ay)), lz = Math.sqrt(Math.max(0, 1 - az * az));
+  const R = rings(b);
+  for (let i = 0; i < R.length; i++) {
+    const s = R[i][0], rad = R[i][1];
+    const cx = P[0] + ax * s, cy = P[1] + ay * s, cz = P[2] + az * s;
+    // huellas
+    const ky = ly > 1e-5 ? rad / ly : 0;
+    const px = cx + ky * ay * ax, py = cy - ky * (1 - ay * ay), pz = cz + ky * ay * az;
+    if (pz > -LAND_D && pz < END_Z) {
+      const y = surfaceY(pz);
+      if (py < y && py > y - 0.2) add(px, py, pz, 0, 1, 0, y - py);
     }
-    const k0 = Math.floor(c[2] / STEP_D);
-    for (let k = Math.max(0, k0 - 1); k <= Math.min(NUM_STEPS - 1, k0 + 1); k++) {
+    // narices y contrahuellas cercanas
+    const k0 = Math.floor(cz / STEP_D);
+    for (let k = Math.max(0, k0 - 1), kMax = Math.min(NUM_STEPS - 1, k0 + 1); k <= kMax; k++) {
       const ez = k * STEP_D, ey = -k * STEP_H;
-      if (c[2] > ez && c[1] > ey) {
-        const d = [0, ey - c[1], ez - c[2]];
-        const da = dot(d, a);
-        const px = d[0] - da * a[0], py = d[1] - da * a[1], pz = d[2] - da * a[2];
-        const l = Math.hypot(px, py, pz);
-        if (l < rad && l > 1e-5) add([c[0] + px, c[1] + py, c[2] + pz], [-px / l, -py / l, -pz / l], rad - l);
+      if (cz > ez && cy > ey) {
+        const dy = ey - cy, dz = ez - cz, da = dy * ay + dz * az;
+        const qx = -da * ax, qy = dy - da * ay, qz = dz - da * az;
+        const l = Math.sqrt(qx * qx + qy * qy + qz * qz);
+        if (l < rad && l > 1e-5) add(cx + qx, cy + qy, cz + qz, -qx / l, -qy / l, -qz / l, rad - l);
       }
-      const back = deep(c, rad, [0, 0, 1]);
-      if (back[2] < ez && back[2] > ez - 0.16 && back[1] < ey && back[1] > ey - STEP_H)
-        add(back, [0, 0, 1], ez - back[2]);
+      if (cz - rad < ez && cz > ez - rad - 0.16) {
+        const kz = lz > 1e-5 ? rad / lz : 0;
+        const bx = cx + kz * az * ax, by = cy + kz * az * ay, bz = cz - kz * (1 - az * az);
+        if (bz < ez && bz > ez - 0.16 && by < ey && by > ey - STEP_H) add(bx, by, bz, 0, 0, 1, ez - bz);
+      }
     }
-    for (const [n, limit, i] of [[[1, 0, 0], -STAIR_W / 2, 0], [[-1, 0, 0], STAIR_W / 2, 0], [[0, 0, 1], -LAND_D, 2], [[0, 0, -1], END_Z, 2]]) {
-      const e = deep(c, rad, n);
-      const depth = (limit - e[i]) * n[i];
-      if (depth > 0) add(e, n, depth);
+    // paredes
+    if (Math.abs(cx) + rad > STAIR_W / 2) {
+      const sg = cx > 0 ? 1 : -1, ex = cx + sg * rad * lx;
+      const depth = sg * ex - STAIR_W / 2;
+      if (depth > 0) { const kx = lx > 1e-5 ? rad / lx : 0; add(ex, cy - sg * kx * ax * ay, cz - sg * kx * ax * az, -sg, 0, 0, depth); }
+    }
+    if (cz - rad < -LAND_D || cz + rad > END_Z) {
+      const sg = cz > 0 ? 1 : -1, ez2 = cz + sg * rad * lz;
+      const depth = sg > 0 ? ez2 - END_Z : -LAND_D - ez2;
+      if (depth > 0) { const kz = lz > 1e-5 ? rad / lz : 0; add(cx - sg * kz * az * ax, cy - sg * kz * az * ay, ez2, 0, 0, -sg, depth); }
     }
   }
   return out;
 }
 
+// invierte el tensor de inercia (simetría axial) aplicado a un vector
 function invI(S, b, a, v) {
   const Ia = 0.72 * b.mass * b.r * b.r;
   const It = b.mass * (b.r * b.r / 2 + b.len * b.len / 12);
@@ -256,12 +266,9 @@ function invI(S, b, a, v) {
   ];
 }
 
+// Avanza un paso DT. Devuelve la velocidad del golpe (0 si no hubo golpe nuevo)
 function physStep(S, b, h) {
-  const G = currentGrav();
-  const fric = h.friction * activeMod.fricMul;
-  const rollRes = h.roll * activeMod.fricMul;
-
-  S.v[1] -= G * DT;
+  S.v[1] -= GRAV * DT;
   const a = axisOf(S.q);
   const cs = gatherContacts(S, b);
   let impact = 0, hit = null;
@@ -277,1162 +284,4 @@ function physStep(S, b, h) {
     c.m = effMass(c.r, c.n);
     c.target = vn < -1.0 ? -vn * h.restitution : 0;
     c.jn = 0;
-    if (-vn > impact) { impact = -vn; hit = c; }
-  }
-  for (let it = 0; it < 10; it++) {
-    for (let i = 0; i < cs.length; i++) {
-      const c = cs[it & 1 ? cs.length - 1 - i : i];
-      let vn = dot(pointVel(c.r), c.n);
-      const jOld = c.jn;
-      c.jn = Math.max(0, c.jn + (c.target - vn) * c.m);
-      const dj = c.jn - jOld;
-      if (dj) impulse(c.r, [c.n[0] * dj, c.n[1] * dj, c.n[2] * dj]);
-      const pv = pointVel(c.r); vn = dot(pv, c.n);
-      const t = [pv[0] - vn * c.n[0], pv[1] - vn * c.n[1], pv[2] - vn * c.n[2]];
-      const tl = Math.hypot(t[0], t[1], t[2]);
-      if (tl > 1e-5 && c.jn > 0) {
-        const tn = [t[0] / tl, t[1] / tl, t[2] / tl];
-        const jt = Math.min(tl * effMass(c.r, tn), fric * c.jn) * 0.8;
-        impulse(c.r, [-tn[0] * jt, -tn[1] * jt, -tn[2] * jt]);
-      }
-    }
-  }
-  let cx = 0, cy = 0, cz = 0;
-  for (const c of cs) {
-    const d = Math.max(0, c.depth - 0.0015) * 0.3;
-    if (Math.abs(c.n[0] * d) > Math.abs(cx)) cx = c.n[0] * d;
-    if (Math.abs(c.n[1] * d) > Math.abs(cy)) cy = c.n[1] * d;
-    if (Math.abs(c.n[2] * d) > Math.abs(cz)) cz = c.n[2] * d;
-  }
-  S.p[0] += cx; S.p[1] += cy; S.p[2] += cz;
-  S.grounded = cs.length > 0;
-  if (S.grounded) {
-    const sp = Math.hypot(S.v[0], S.v[2]);
-    const dec = rollRes * G * DT * (S.p[2] > BOTTOM_Z ? 1.6 : 1);
-    const f = sp > dec ? (sp - dec) / sp : 0;
-    S.v[0] *= f; S.v[2] *= f;
-    S.w[0] *= f; S.w[1] *= 0.994; S.w[2] *= f;
-  }
-  S.p[0] += S.v[0] * DT; S.p[1] += S.v[1] * DT; S.p[2] += S.v[2] * DT;
-  const [wx, wy, wz] = S.w, [qx, qy, qz, qw] = S.q, k = DT / 2;
-  S.q[0] += k * (wx * qw + wy * qz - wz * qy);
-  S.q[1] += k * (wy * qw + wz * qx - wx * qz);
-  S.q[2] += k * (wz * qw + wx * qy - wy * qx);
-  S.q[3] += k * (-wx * qx - wy * qy - wz * qz);
-  const ql = Math.hypot(...S.q);
-  S.q[0] /= ql; S.q[1] /= ql; S.q[2] /= ql; S.q[3] /= ql;
-  S.t += DT;
-  S.maxStep = Math.max(S.maxStep, Math.min(NUM_STEPS, Math.max(0, Math.floor(S.p[2] / STEP_D) + (S.p[2] > 0 ? 1 : 0))));
-  const moving = Math.hypot(...S.v);
-  S.still = S.grounded && moving < 0.12 ? S.still + DT : 0;
-  S.hitNormal = hit ? hit.n : null;
-  S.hitOffset = hit ? hit.r : null;
-  return impact > 0.7 ? impact : 0;
-}
-
-function damageFor(eff, brk) {
-  const x = eff / brk;
-  return x < 0.68 ? 0 : Math.round((x - 0.68) * 130);
-}
-
-const REFS = {"carpet_kids":{"p":52,"coins":[[-0.017,-0.702,1.674],[-0.131,-2.047,3.93],[-0.316,-3.44,6.112]],"target":[-0.027,10.895],"win":57},"carpet_thermos":{"p":53,"coins":[[-0.003,-0.706,1.65],[-0.245,-2.075,4.053],[-0.976,-3.48,6.389]],"target":[-1.412,8.235],"win":57},"carpet_wine":{"p":47,"coins":[[-0.021,-0.613,1.429],[0.15,-1.714,3.684],[0.02,-3.112,6.169]],"target":[-1.434,11.282],"win":61},"carpet_champagne":{"p":56,"coins":[[-0.001,-0.674,1.64],[-0.054,-1.99,3.857],[-0.281,-3.438,6.319]],"target":[-1.279,9.026],"win":60},"carpet_thin":{"p":65,"coins":[[-0.013,-0.776,1.811],[-0.12,-2.114,4.1],[-0.447,-3.47,6.415]],"target":[-1.437,8.526],"win":55},"carpet_perfume":{"p":75,"coins":[[-0.019,-0.688,1.709],[-0.103,-2.055,3.979],[-0.207,-3.352,6.308]],"target":[-1.458,11.156],"win":48},"cabin_kids":{"p":43,"coins":[[-0.038,-0.826,1.549],[-0.324,-1.832,3.787],[-1.261,-3.147,6.264]],"target":[-1.289,9.501],"win":64},"cabin_thermos":{"p":39,"coins":[[-0.045,-0.913,1.703],[-0.088,-1.978,3.865],[-0.733,-3.367,6.187]],"target":[-1.37,7.924],"win":68},"cabin_wine":{"p":50,"coins":[[-0.024,-0.661,1.568],[-0.368,-1.927,3.829],[-0.78,-3.165,6.205]],"target":[-1.096,9.709],"win":54},"cabin_champagne":{"p":53,"coins":[[-0.023,-0.612,1.55],[-0.085,-1.948,3.706],[-0.262,-3.122,6.006]],"target":[-1.326,9.701],"win":65},"cabin_thin":{"p":68,"coins":[[-0.021,-0.618,1.732],[-0.1,-1.877,3.837],[-0.555,-3.206,6.129]],"target":[-1.353,9.951],"win":33},"cabin_perfume":{"p":67,"coins":[[-0.031,-0.682,1.834],[-0.155,-2.125,4.042],[-0.334,-3.458,6.385]],"target":[-1.249,9.824],"win":21},"beach_kids":{"p":44,"coins":[[-0.039,-0.926,1.641],[-0.149,-2.074,3.871],[-0.283,-3.143,6.175]],"target":[-1.277,10.74],"win":61},"beach_thermos":{"p":46,"coins":[[-0.008,-0.917,1.759],[-0.128,-2.14,3.997],[-0.499,-3.424,6.32]],"target":[-1.371,8.944],"win":61},"beach_wine":{"p":44,"coins":[[-0.024,-0.801,1.529],[-0.21,-1.986,3.652],[-0.489,-3.144,6.044]],"target":[-1.124,8.834],"win":65},"beach_champagne":{"p":58,"coins":[[-0.025,-0.657,1.669],[0.039,-2.016,3.832],[-0.195,-3.278,6.244]],"target":[-1.376,9.66],"win":63},"beach_thin":{"p":50,"coins":[[-0.03,-0.765,1.644],[-0.093,-2.057,3.904],[-0.246,-3.31,6.165]],"target":[-1.27,9.269],"win":58},"beach_perfume":{"p":52,"coins":[[-0.038,-0.951,1.932],[-0.208,-2.487,4.596],[-1.366,-3.592,6.95]],"target":[-1.387,7.9],"win":35},"loft_kids":{"p":33,"coins":[[-0.086,-0.878,1.963],[-1.281,-2.442,4.798],[-1.166,-3.591,6.553]],"target":[-1.441,7.857],"win":72},"loft_thermos":{"p":40,"coins":[[-0.041,-0.929,1.697],[0.025,-1.981,4.028],[-1.307,-3.439,6.788]],"target":[-1.315,8.523],"win":69},"loft_wine":{"p":36,"coins":[[-0.034,-0.826,1.558],[-0.41,-1.939,3.635],[-0.086,-3.019,5.992]],"target":[-1.33,9.68],"win":35},"loft_champagne":{"p":53,"coins":[[-0.025,-0.574,1.59],[-0.12,-1.739,3.55],[-0.576,-3.162,6.081]],"target":[-1.202,8.79],"win":41},"loft_thin":{"p":37,"coins":[[-0.034,-0.731,1.499],[0.007,-1.727,3.583],[0.06,-3.309,5.996]],"target":[-0.784,11.386],"win":22},"loft_perfume":{"p":17,"coins":[[-0.653,-1.289,2.543],[-1.332,-3.014,5.392],[-1.146,-3.829,6.672]],"target":[-0.925,7.836],"win":12},"marble_kids":{"p":31,"coins":[[-0.073,-0.861,1.92],[-0.447,-2.689,4.749],[-1.282,-4.135,7.42]],"target":[-1.283,7.558],"win":72},"marble_thermos":{"p":26,"coins":[[-0.121,-0.658,1.598],[-0.587,-1.948,3.993],[-1.175,-3.431,6.231]],"target":[-1.224,9.277],"win":82},"marble_wine":{"p":29,"coins":[[-0.037,-0.928,1.57],[-0.394,-1.952,3.54],[-0.477,-2.997,5.929]],"target":[-0.997,10.466],"win":28},"marble_champagne":{"p":33,"coins":[[-0.039,-0.885,1.626],[-0.675,-2.079,3.943],[-1.136,-3.355,6.236]],"target":[-1.289,9.227],"win":44},"marble_thin":{"p":18,"coins":[[-0.249,-0.761,1.678],[-1.219,-1.856,3.945],[-1.275,-3.52,6.412]],"target":[-1.42,8.091],"win":6},"marble_perfume":{"p":26,"coins":[[-0.099,-0.647,1.494],[-1.054,-1.972,3.933],[-1.247,-3.27,6.317]],"target":[-1.307,10.54],"win":17},"castle_kids":{"p":50,"coins":[[-0.042,-0.7,1.698],[-0.243,-1.982,3.892],[-0.379,-3.336,6.144]],"target":[-0.982,9.843],"win":66},"castle_thermos":{"p":40,"coins":[[-0.043,-0.84,1.607],[0.018,-1.906,3.794],[-0.343,-3.147,6.054]],"target":[-1.378,8.637],"win":72},"castle_wine":{"p":33,"coins":[[-0.35,-1.025,2.29],[-1.382,-2.714,5.261],[-0.446,-3.196,6.183]],"target":[-1.445,8.225],"win":27},"castle_champagne":{"p":35,"coins":[[-0.046,-0.883,1.67],[-0.407,-1.947,3.781],[-0.136,-3.001,6.131]],"target":[-1.318,10.116],"win":33},"castle_thin":{"p":23,"coins":[[-0.204,-0.667,1.599],[-0.872,-1.987,3.829],[-0.944,-3.386,6.301]],"target":[-1.41,8.134],"win":10},"castle_perfume":{"p":36,"coins":[[-0.057,-0.91,1.71],[-0.191,-2.197,4.228],[-1.403,-3.658,6.975]],"target":[-0.124,8.945],"win":12}};
-
-const $ = (id) => document.getElementById(id);
-const rand = (a, b) => a + Math.random() * (b - a);
-const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
-const MAX_ANGLE = 12 * Math.PI / 180;
-
-/* ---------- aspecto de casas y botellas ---------- */
-const LOOK = {
-  carpet:{wall:'#dccbb8',low:'#f3ead9',riser:'#efe6d6',trim:'#5a3522',sky:'#1b120f',sun:0xffd9ae,art:['#a4483f','#e4b363','#3f5e5a'],rev:1.0,hz:1800},
-  cabin: {wall:'#c8a983',low:'#8a5f3b',riser:'#e9dcc4',trim:'#4a2c17',sky:'#17100a',sun:0xffe0b0,art:['#4f6f52','#d9a066','#7a3e2b'],rev:1.4,hz:3200},
-  beach: {wall:'#cfe4e6',low:'#f8f4ea',riser:'#fbf8f0',trim:'#4d8fa8',sky:'#14202a',sun:0xfff2d6,art:['#2a9d8f','#e9c46a','#88c0d0'],rev:1.1,hz:4200},
-  loft:  {wall:'#9a5d48',low:'#4a4c52',riser:'#3a3c41',trim:'#222327',sky:'#101216',sun:0xffeede,art:['#e76f51','#264653','#f4a261'],rev:2.0,hz:5200,brick:true},
-  marble:{wall:'#e9e3da',low:'#f6f2ec',riser:'#f4f0ea',trim:'#b8933a',sky:'#14161c',sun:0xfff4e4,art:['#243b55','#d4af37','#8d99ae'],rev:2.4,hz:7000},
-  castle:{wall:'#8f877b',low:'#6d665d',riser:'#766f66',trim:'#3d2b1d',sky:'#110e0c',sun:0xffc98a,art:['#7f1d1d','#c9a227','#1f3b2d'],rev:3.0,hz:4500,brick:true}
-};
-const GLASS = {
-  kids:     {tint:0x7fd4ff, dist:1.2, liq:0x6fdc6a, fill:.55, cap:0xffd23f, label:['#fff4c2','#e4572e','KIDS POP','limonada'], f:[420,730,1100], dec:.09},
-  thermos:  {metal:true, tint:0xb9c4c9, cap:0x222428, label:['#24303a','#e8eef2','TERMO','acero 18/8'], f:[520,1430,2710], dec:.55},
-  wine:     {tint:0x2e6b3a, dist:.55, liq:0x5a0b1e, fill:.68, cap:0x7a1020, label:['#f3e6c8','#5a0b1e','Reserva','Malbec · Mendoza'], f:[920,1760,2890], dec:.35},
-  champagne:{tint:0x58a35c, dist:.8, liq:0xe8c15a, fill:.74, cap:0xd9ae3c, label:['#171410','#e5c36a','Brut','méthode traditionnelle'], f:[1280,2430,3770], dec:.4},
-  thin:     {tint:0xdffbf4, dist:4, liq:0xf08a1c, fill:.45, cap:0xb98a5a, label:['#fffaf0','#8a5a2b','Cristal','soplado a mano'], f:[2350,4180,6350], dec:.6},
-  perfume:  {tint:0xffd9e6, dist:2, liq:0xf06aa8, fill:.6, cap:0xd9b44a, label:['#fff1f5','#9d2f63','Lumière','eau de parfum'], f:[3100,5200,7400], dec:.65}
-};
-const SKINS = [
-  {id:'classic',name:'Clásica',cost:0,desc:'La etiqueta de siempre'},
-  {id:'gold',name:'Edición oro',cost:15,desc:'Etiqueta y tapa doradas',label:['#caa13c','#2a1a05'],cap:0xe2b93b},
-  {id:'night',name:'Medianoche',cost:30,desc:'Etiqueta azul noche',label:['#17213f','#a9c4ff'],cap:0x2b3a67},
-  {id:'candy',name:'Caramelo',cost:50,desc:'Rosa y menta',label:['#ffc2d9','#1f6f5c'],cap:0x7ee0c3},
-  {id:'tfire',name:'Estela de fuego',cost:25,desc:'Deja rastro naranja',trail:0xff7a2f},
-  {id:'taurora',name:'Estela aurora',cost:60,desc:'Deja rastro turquesa',trail:0x4ff0d0}
-];
-const LEVELS = [
-  ['Primer desliz','carpet','kids'],['Roble suave','cabin','thermos'],['Brisa marina','beach','kids'],['Bodega del abuelo','cabin','wine'],
-  ['Brindis urbano','loft','champagne'],['Cristal en la playa','beach','thin'],['Salón de mármol','marble','wine'],['Esencia frágil','loft','perfume'],
-  ['Muralla viva','castle','champagne'],['Carrara puro','marble','thin'],['Perfume real','marble','perfume'],['Maestro del pulso','castle','thin']
-].map(([name, house, bottle], i) => ({ id:i+1, name, house, bottle }));
-
-/* ---------- guardado ---------- */
-const KEY = 'pulso_fino_v5';
-const save = {
-  stars:{}, best:{}, bestStep:{}, unlocked:1, level:1,
-  coins:0, xp:0,
-  owned:['classic'], skin:'classic', trail:null,
-  unlockedHouses:['carpet','cabin'],
-  unlockedBottles:['kids','thermos'],
-  unlockedContents:['original','water'],
-  content:'original',
-  ach:[], wins:0, breaks:0, streak:0, bestRun:0, daily:{}, houses:[], seen:false
-};
-try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (_) {} };
-
-function resolvedLiquid(bottleId, contentId = save.content) {
-  const g = GLASS[bottleId];
-  if (g.metal) return { color: 0, fill: 0, damp: 3.5 };
-  const c = CONTENTS[contentId] || CONTENTS.original;
-  if (c.id === 'original') return { color: g.liq, fill: g.fill, damp: 3.5 };
-  return { color: c.color, fill: c.fill, damp: c.sloshDamp };
-}
-
-/* ---------- audio: síntesis modal + reverberación ---------- */
-const audio = {
-  on:true, ctx:null,
-  init() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
-    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-    const c = this.ctx = new C();
-    this.out = c.createDynamicsCompressor(); this.out.connect(c.destination);
-    this.verb = c.createConvolver(); this.wet = c.createGain(); this.wet.gain.value = .3;
-    this.verb.connect(this.wet); this.wet.connect(this.out);
-    this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
-    const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const src = c.createBufferSource(); src.buffer = this.noise; src.loop = true;
-    this.rf = c.createBiquadFilter(); this.rf.type = 'bandpass'; this.rf.Q.value = 1.4;
-    this.rg = c.createGain(); this.rg.gain.value = 0;
-    src.connect(this.rf); this.rf.connect(this.rg); this.rg.connect(this.out); src.start();
-    this.room(this.house || 'carpet');
-  },
-  room(id) {
-    this.house = id; if (!this.ctx) return;
-    const c = this.ctx, len = Math.floor(c.sampleRate * LOOK[id].rev * .7), b = c.createBuffer(2, len, c.sampleRate);
-    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
-    this.verb.buffer = b;
-  },
-  tone(f, t, dur, vol, type = 'sine', pan = 0, wet = true) {
-    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner();
-    o.type = type; o.frequency.value = f; p.pan.value = pan;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .003); g.gain.exponentialRampToValueAtTime(.0004, t + dur);
-    o.connect(g); g.connect(p); p.connect(this.out); if (wet) p.connect(this.verb);
-    o.start(t); o.stop(t + dur + .02);
-  },
-  burst(t, dur, vol, freq, type = 'lowpass', pan = 0) {
-    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner();
-    s.buffer = this.noise; f.type = type; f.frequency.value = freq; p.pan.value = pan;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + dur);
-    s.connect(f); f.connect(g); g.connect(p); p.connect(this.out); p.connect(this.verb);
-    s.start(t, Math.random()); s.stop(t + dur + .02);
-  },
-  hit(bottle, house, k, pan) {
-    if (!this.on || !this.ctx) return;
-    const t = this.ctx.currentTime, g = GLASS[bottle], v = clamp(k, .08, 1.1);
-    const liq = resolvedLiquid(bottle, cur.content);
-    const soft = house === 'carpet' ? .35 : 1;
-    g.f.forEach((f, i) => this.tone(f * rand(.985, 1.015), t, g.dec / (i + 1) * (.5 + v * .6), v * .2 * soft / (i + 1), 'sine', pan));
-    this.burst(t, .07 + (1 - soft) * .08, v * .55, house === 'carpet' ? 350 : LOOK[house].hz, 'lowpass', pan);
-    this.tone(95, t, .12, v * .3, 'sine', pan, false);
-    if (liq.color && liq.fill > 0 && v > .3) this.burst(t + .03, .18, v * .12, 700, 'bandpass', pan);
-  },
-  roll(speed, grounded, bottle, house) {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime, k = this.on && grounded ? Math.min(1, speed / 5) : 0;
-    this.rg.gain.setTargetAtTime(k * (house === 'carpet' ? .09 : .22), t, .03);
-    this.rf.frequency.setTargetAtTime((house === 'carpet' ? 180 : GLASS[bottle].metal ? 900 : 420) + speed * 90, t, .05);
-  },
-  shatter(bottle) {
-    if (!this.on || !this.ctx) return;
-    const t = this.ctx.currentTime;
-    const liq = resolvedLiquid(bottle, cur.content);
-    this.burst(t, .35, .8, 2500, 'highpass');
-    for (let i = 0; i < 42; i++) { const d = Math.pow(Math.random(), 2) * 1.1; this.tone(rand(2200, 9500), t + d, rand(.03, .22), .09 * (1 - d / 1.3), 'sine', rand(-.6, .6)); }
-    if (liq.color && liq.fill > 0) this.burst(t + .02, .4, .4, 900);
-  },
-  chime(notes, gap = .08, vol = .13) { if (!this.on || !this.ctx) return; const t = this.ctx.currentTime; notes.forEach((f, i) => this.tone(f, t + i * gap, .45, vol, 'triangle')); },
-  whoosh(p) { if (this.on && this.ctx) this.burst(this.ctx.currentTime, .22, .15 + p * .25, 700 + p * 900, 'bandpass'); }
-};
-
-/* ---------- renderer y escena (SIEMPRE CALIDAD ALTA Y CÁMARA NORMAL) ---------- */
-const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
-const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .96;
-renderer.localClippingEnabled = true;
-$('gl').appendChild(renderer.domElement);
-const ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
-const pm = new THREE.PMREMGenerator(renderer);
-scene.environment = pm.fromScene(new RoomEnvironment(), .03).texture;
-scene.environmentIntensity = .55;
-const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3b2a1e, .58); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffe0b0, 2.35);
-sun.position.set(2.6, 6.5, 6.5); sun.target.position.set(0, -2.2, 3.6);
-sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
-Object.assign(sun.shadow.camera, { left:-6, right:6, top:7, bottom:-7, near:.5, far:20 });
-sun.shadow.bias = -.0003; sun.shadow.normalBias = .015; sun.shadow.radius = 4;
-scene.add(sun, sun.target);
-
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
-ao.updateGtaoMaterial({ radius:.28, distanceExponent:1.5, thickness:1, scale:1.15, samples:mobile ? 10 : 16 });
-const hideAO = ao.overrideVisibility.bind(ao);
-ao.overrideVisibility = function () { hideAO(); this.scene.traverse((o) => { if (o.userData.noAO) o.visible = false; }); };
-composer.addPass(ao);
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .22, .45, .98);
-composer.addPass(bloom);
-composer.addPass(new OutputPass());
-
-/* ---------- texturas procedurales (color + relieve) ---------- */
-const perm = Array.from({ length:512 }, () => Math.random());
-function vnoise(x, y) {
-  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
-  const h = (a, b) => perm[((a & 31) * 17 + (b & 31) * 131) & 511];
-  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-  return lerp(lerp(h(xi, yi), h(xi + 1, yi), u), lerp(h(xi, yi + 1), h(xi + 1, yi + 1), u), v);
-}
-const fbm = (x, y) => vnoise(x, y) * .55 + vnoise(x * 2.7, y * 2.7) * .3 + vnoise(x * 7.1, y * 7.1) * .15;
-const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
-const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const texCache = {};
-function makeTex(kind) {
-  if (texCache[kind]) return texCache[kind];
-  const S = 512, col = new ImageData(S, S), hgt = new Float32Array(S * S);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const u = x / S, v = y / S; let c, h = .5;
-    if (kind === 'oak' || kind === 'beach') {
-      const plank = Math.floor(v * 5), off = perm[plank] * 7, joint = (v * 5) % 1;
-      const g = fbm(u * 3 + off, v * 60 + fbm(u * 4 + off, v * 9) * 5), ring = Math.abs(Math.sin((g * 7 + v * 26) * 3.14));
-      const pal = kind === 'oak' ? [hex('#b47a45'), hex('#6f431f')] : [hex('#e6d5b4'), hex('#b59a72')];
-      c = mix(pal[0], pal[1], clamp(g * 1.2 - .25 + ring * .18, 0, 1));
-      const tint = .86 + perm[plank + 40] * .26; c = c.map((q) => q * tint);
-      h = .5 + g * .12;
-      if (joint < .025 || Math.abs(u - perm[plank + 80]) < .002) { c = c.map((q) => q * .45); h = .2; }
-    } else if (kind === 'marble') {
-      const n = fbm(u * 3, v * 3), vein = Math.pow(1 - Math.abs(Math.sin(u * 7 + v * 4 + n * 9)), 9), fine = Math.pow(1 - Math.abs(Math.sin(u * 3 - v * 11 + fbm(u * 11, v * 11) * 7)), 16);
-      c = mix(mix(hex('#efece6'), hex('#d6d2cc'), n), hex('#6f6a68'), clamp(vein * .55 + fine * .25, 0, 1));
-    } else if (kind === 'carpet') {
-      const n = Math.random(), m = fbm(u * 24, v * 24);
-      c = mix(hex('#8d3b3b'), hex('#5a2226'), m); c = c.map((q) => q * (.8 + n * .4)); h = n;
-      if ((v > .07 && v < .11) || (v > .89 && v < .93)) c = mix(c, hex('#d9b36c'), .8);
-    } else if (kind === 'concrete') {
-      const n = fbm(u * 6, v * 6), s = Math.random();
-      c = mix(hex('#8d9096'), hex('#60636a'), n); h = .5 + n * .3;
-      if (s > .985) { c = c.map((q) => q * .6); h = .15; }
-    } else {
-      const row = Math.floor(v * 4), bx = (u * 3 + (row % 2) * .5), jx = bx % 1, jy = (v * 4) % 1, n = fbm(u * 14, v * 14);
-      const t = .8 + perm[(row * 7 + Math.floor(bx)) & 511] * .35;
-      c = mix(hex('#8b857b'), hex('#5e584f'), n).map((q) => q * t); h = .55 + n * .45;
-      if (jx < .02 || jy < .035) { c = hex('#3b362f'); h = .05; }
-      if (fbm(u * 5 + 9, v * 5) > .66) c = mix(c, hex('#4c6a2a'), .35);
-    }
-    const i = (y * S + x) * 4; col.data[i] = c[0]; col.data[i + 1] = c[1]; col.data[i + 2] = c[2]; col.data[i + 3] = 255;
-    hgt[y * S + x] = h;
-  }
-  const nrm = new ImageData(S, S), k = { carpet:2.5, stone:5, concrete:2, oak:2.5, beach:2.5, marble:0 }[kind];
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const H = (a, b) => hgt[((b + S) % S) * S + ((a + S) % S)];
-    const nx = (H(x - 1, y) - H(x + 1, y)) * k, ny = (H(x, y + 1) - H(x, y - 1)) * k, l = Math.hypot(nx, ny, 1), i = (y * S + x) * 4;
-    nrm.data[i] = (nx / l * .5 + .5) * 255; nrm.data[i + 1] = (ny / l * .5 + .5) * 255; nrm.data[i + 2] = (1 / l * .5 + .5) * 255; nrm.data[i + 3] = 255;
-  }
-  const tex = (data, srgb) => {
-    const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.getContext('2d').putImageData(data, 0, 0);
-    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO;
-    if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
-  };
-  return (texCache[kind] = { map:tex(col, true), normalMap:tex(nrm, false) });
-}
-function canvasTex(w, h, draw) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; return t;
-}
-function worldUV(geo, pos, scale = .7) {
-  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i) + pos.x, y = p.getY(i) + pos.y, z = p.getZ(i) + pos.z;
-    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
-    if (ay >= ax && ay >= az) uv.setXY(i, x * scale, z * scale); else if (ax >= az) uv.setXY(i, z * scale, y * scale); else uv.setXY(i, x * scale, y * scale);
-  }
-  return geo;
-}
-
-/* ---------- la casa y marca de récord personal ---------- */
-const houseGroup = new THREE.Group(); scene.add(houseGroup);
-let builtHouse = null;
-const std = (color, roughness = .7, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
-function mesh(geo, mat, x = 0, y = 0, z = 0, parent = houseGroup, cast = true) {
-  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m;
-}
-const box = (w, h, d, mat, x, y, z, parent, cast) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, cast);
-
-const recordMarker = new THREE.Mesh(
-  new THREE.PlaneGeometry(STAIR_W - 0.14, 0.032),
-  new THREE.MeshBasicMaterial({ color: 0xffc966, transparent: true, opacity: 0.65, depthWrite: false })
-);
-recordMarker.rotation.x = -Math.PI / 2;
-recordMarker.userData.noAO = true;
-recordMarker.visible = false;
-scene.add(recordMarker);
-
-function updateRecordMarker() {
-  const key = `${cur.house}_${cur.bottle}`;
-  const best = save.bestStep[key] || 0;
-  if (best > 0 && best < NUM_STEPS) {
-    const k = best - 1;
-    recordMarker.position.set(0, -(k + 1) * STEP_H + 0.004, k * STEP_D + STEP_D - 0.05);
-    recordMarker.visible = true;
-  } else {
-    recordMarker.visible = false;
-  }
-}
-
-function buildHouse(id) {
-  audio.room(id);
-  if (builtHouse === id) return; builtHouse = id;
-  houseGroup.traverse((o) => { o.geometry?.dispose(); if (o.material) o.material.dispose(); });
-  houseGroup.clear();
-  const L = LOOK[id], T = makeTex(HOUSES[id].tex);
-  scene.background = new THREE.Color(L.sky); scene.fog = new THREE.Fog(L.sky, 11, 24);
-  sun.color.set(L.sun); sun.intensity = id === 'marble' ? 1.75 : 2.35; hemi.intensity = id === 'marble' ? .42 : .58;
-  const rough = { carpet:1, oak:.42, beach:.6, concrete:.55, marble:.24, stone:.85 }[HOUSES[id].tex];
-  const tread = new THREE.MeshPhysicalMaterial({ color:id === 'marble' ? 0xb4b0aa : 0xffffff, map:T.map, normalMap:T.normalMap, roughness:rough, metalness:0, clearcoat:id === 'marble' ? .35 : id === 'cabin' ? .35 : 0, clearcoatRoughness:.15, envMapIntensity:.72 });
-  const riser = std(L.riser, .6), trim = std(L.trim, .35, id === 'marble' ? .8 : id === 'loft' ? .7 : .05);
-  const slab = (w, h, d, x, y, z, mat = tread, r = .012) => {
-    const g = new RoundedBoxGeometry(w, h, d, 2, r); const pos = new THREE.Vector3(x, y, z);
-    worldUV(g, pos); return mesh(g, mat, x, y, z);
-  };
-  const W = STAIR_W;
-  slab(W, .09, LAND_D, 0, -.045, -LAND_D / 2);
-  for (let k = 0; k < NUM_STEPS; k++) {
-    const top = -(k + 1) * STEP_H, z = k * STEP_D;
-    box(W, STEP_H - .085, .05, riser, 0, -k * STEP_H - .09 - (STEP_H - .09) / 2, z - .045);
-    slab(W, .09, STEP_D + .025, 0, top - .045, z + STEP_D / 2 - .0125);
-    box(W, .025, .03, trim, 0, -k * STEP_H - .097, z - .012);
-    if (id === 'carpet') mesh(new THREE.CylinderGeometry(.011, .011, W - .06, 10), std(0xd4af37, .25, .95), 0, top + .009, z + .012).rotation.z = Math.PI / 2;
-  }
-  const floorY = -NUM_STEPS * STEP_H;
-  slab(W, .2, FLOOR_D, 0, floorY - .1, BOTTOM_Z + FLOOR_D / 2);
-
-  const wallTex = canvasTex(512, 512, (c, w, h) => {
-    c.fillStyle = L.wall; c.fillRect(0, 0, w, h);
-    if (L.brick) for (let r = 0; r < 16; r++) for (let i = -1; i < 6; i++) {
-      c.fillStyle = `rgba(${Math.random() > .5 ? '255,235,215' : '30,15,10'},${rand(.04, .2)})`; c.fillRect(i * 102 + (r % 2) * 51 + 3, r * 32 + 3, 96, 26);
-    } else for (let x = 0; x < w; x += 64) { c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(x, 0, 26, h); }
-    for (let i = 0; i < 6000; i++) { c.fillStyle = `rgba(0,0,0,${Math.random() * .06})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-  });
-  wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
-  const wall = std('#ffffff', .9, 0, { map:wallTex }), low = std(L.low, .55);
-  const run = LAND_D + BOTTOM_Z + FLOOR_D, cz = -LAND_D + run / 2;
-  const slope = Math.atan2(STEP_H, STEP_D), railLen = Math.hypot(BOTTOM_Z, NUM_STEPS * STEP_H);
-  for (const s of [-1, 1]) {
-    const wg = new THREE.BoxGeometry(.3, 10, run); worldUV(wg, new THREE.Vector3(0, -2, cz), .5);
-    mesh(wg, wall, s * (W / 2 + .15), -2, cz, houseGroup, false);
-    const sh = new THREE.Shape(); sh.moveTo(-LAND_D, -8); sh.lineTo(-LAND_D, .5);
-    sh.lineTo(0, .5); sh.lineTo(BOTTOM_Z, floorY + .5); sh.lineTo(BOTTOM_Z + FLOOR_D, floorY + .5); sh.lineTo(BOTTOM_Z + FLOOR_D, -8);
-    const panel = mesh(new THREE.ShapeGeometry(sh), low, s * (W / 2 - .004), 0, 0, houseGroup, false);
-    panel.rotation.y = -Math.PI / 2; if (s < 0) panel.material = low.clone(), panel.material.side = THREE.BackSide; else panel.material.side = THREE.FrontSide;
-    box(.03, .045, railLen, trim, s * (W / 2 - .018), floorY / 2 + .52, BOTTOM_Z / 2).rotation.x = slope;
-    box(.03, .045, LAND_D, trim, s * (W / 2 - .018), .52, -LAND_D / 2);
-    box(.03, .045, FLOOR_D, trim, s * (W / 2 - .018), floorY + .52, BOTTOM_Z + FLOOR_D / 2);
-    const rail = mesh(new THREE.CylinderGeometry(.038, .038, railLen, 16), trim, s * (W / 2 - .11), floorY / 2 + 1.05, BOTTOM_Z / 2);
-    rail.rotation.x = Math.PI / 2 + slope;
-    for (let k = 1; k < NUM_STEPS; k += 3) box(.09, .025, .05, trim, s * (W / 2 - .05), -k * STEP_H + 1.02, k * STEP_D);
-  }
-  [[-1, 1.4], [1, 3.0], [-1, 4.7], [1, 6.2], [-1, 9]].forEach(([s, z], i) => {
-    const y = -Math.min(z, BOTTOM_Z) * STEP_H / STEP_D + 1.55, w = .55 + (i % 3) * .14, h = .72;
-    const art = canvasTex(256, 320, (c) => {
-      c.fillStyle = '#efe6d5'; c.fillRect(0, 0, 256, 320);
-      for (let n = 0; n < 7; n++) { c.fillStyle = L.art[n % 3]; c.globalAlpha = rand(.5, .95); c.beginPath(); if (n % 2) c.arc(rand(50, 200), rand(70, 260), rand(20, 70), 0, 7); else c.rect(rand(30, 140), rand(40, 220), rand(40, 110), rand(20, 90)); c.fill(); }
-    });
-    box(.05, h + .1, w + .1, trim, s * (W / 2 - .025), y, z);
-    const p = mesh(new THREE.PlaneGeometry(w, h), std(0xffffff, .5, 0, { map:art }), s * (W / 2 - .052), y, z, houseGroup, false);
-    p.rotation.y = -s * Math.PI / 2;
-  });
-  [[-1, 2.2], [1, 7.6]].forEach(([s, z]) => {
-    const y = -Math.min(z, BOTTOM_Z) * STEP_H / STEP_D + 1.5;
-    mesh(new THREE.CylinderGeometry(.07, .12, .2, 18, 1, true), std(0xfff0d0, .6, 0, { emissive:0xffb45c, emissiveIntensity:2.2, side:THREE.DoubleSide }), s * (W / 2 - .14), y, z, houseGroup, false);
-    const pl = new THREE.PointLight(0xffb366, 1.6, 4.5, 1.6); pl.position.set(s * (W / 2 - .28), y, z); houseGroup.add(pl);
-  });
-  const ez = END_Z + .15;
-  box(W, 6, .3, wall, 0, floorY + 3, ez, houseGroup, false);
-  const view = canvasTex(512, 512, (c) => {
-    const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, id === 'castle' || id === 'loft' ? '#2b3560' : '#8fd0f0'); g.addColorStop(.65, '#ffd9a0'); g.addColorStop(1, '#ff9d6c');
-    c.fillStyle = g; c.fillRect(0, 0, 512, 512); c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(360, 290, 44, 0, 7); c.fill();
-    c.fillStyle = id === 'beach' ? '#2b8ca8' : id === 'loft' ? '#242038' : '#3c5a43'; c.beginPath(); c.moveTo(0, 512);
-    for (let x = 0; x <= 512; x += 16) c.lineTo(x, id === 'loft' ? 300 + perm[x % 511] * 130 : id === 'beach' ? 390 : 370 + Math.sin(x * .02) * 28 + perm[x % 511] * 14);
-    c.lineTo(512, 512); c.fill();
-  });
-  const win = mesh(new THREE.PlaneGeometry(1.9, 1.7), new THREE.MeshBasicMaterial({ map:view }), 0, floorY + 1.55, END_Z - .005, houseGroup, false);
-  win.rotation.y = Math.PI;
-  for (const x of [-.98, 0, .98]) box(.07, 1.82, .06, trim, x, floorY + 1.55, END_Z - .03);
-  for (const y of [.66, 1.55, 2.44]) box(2.03, .07, .06, trim, 0, floorY + y, END_Z - .03);
-  const wl = new THREE.PointLight(0xffc58a, id === 'marble' ? 1.4 : 3.5, 7, 1.5); wl.position.set(0, floorY + 1.5, END_Z - .7); houseGroup.add(wl);
-  const px = W / 2 - .24, pz = END_Z - .28;
-  mesh(new THREE.CylinderGeometry(.18, .13, .34, 24), std(0xb0603a, .75), px, floorY + .17, pz);
-  const leaf = std(0x3d7a52, .6, 0, { side:THREE.DoubleSide });
-  for (let i = 0; i < 26; i++) {
-    const a = i * 2.4, m = mesh(new THREE.SphereGeometry(.09, 10, 8), leaf, px + Math.cos(a) * rand(.03, .17), floorY + rand(.42, .9), pz + Math.sin(a) * rand(.03, .17));
-    m.scale.set(.6, .12, 1.3); m.rotation.set(rand(-.7, .7), a, rand(-.5, .5));
-  }
-}
-
-/* polvo en la luz */
-const dustGeo = new THREE.BufferGeometry();
-dustGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Array.from({ length:600 }, (_, i) => i % 3 === 0 ? rand(-1.5, 1.5) : i % 3 === 1 ? rand(-4, 1.5) : rand(-1, 11))), 3));
-const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color:0xffe9c0, size:.014, transparent:true, opacity:.55, depthWrite:false }));
-dust.userData.noAO = true; scene.add(dust);
-
-/* ---------- la botella (SIEMPRE HORIZONTAL Y CON CONTENIDO CONFIGURABLE) ---------- */
-function profile(id, L, r) {
-  const P = (x, y) => new THREE.Vector2(x * r, y * L);
-  const base = [P(.001, -.45), P(.55, -.47), P(.9, -.48), P(1, -.44)];
-  const mouth = [P(.36, .46), P(.44, .47), P(.44, .5), P(.001, .5)];
-  if (id === 'kids') return [...base, P(1, -.28), P(.9, -.23), P(1, -.18), P(1, -.06), P(.9, -.01), P(1, .04), P(1, .19), P(.86, .27), P(.55, .33), P(.5, .4), ...mouth];
-  if (id === 'thermos') return [...base, P(1, .24), P(.96, .27), P(.72, .34), P(.62, .36), P(.62, .46), P(.55, .5), P(.001, .5)];
-  if (id === 'champagne') return [...base, P(1, .02), P(.95, .09), P(.72, .19), P(.45, .29), P(.35, .39), ...mouth];
-  if (id === 'thin') return [...base, P(1, .08), P(.94, .15), P(.62, .23), P(.34, .28), P(.30, .43), ...mouth];
-  if (id === 'perfume') return [P(.001, -.45), P(.8, -.48), P(1, -.4), P(1, .12), P(.88, .22), P(.45, .27), P(.32, .3), P(.32, .39), ...mouth];
-  return [...base, P(1, .09), P(.96, .15), P(.75, .21), P(.44, .26), P(.34, .32), P(.33, .44), ...mouth];
-}
-const bottle = new THREE.Group(); scene.add(bottle);
-let liquid = null, glassMat = null, cracks = [], profPts = [];
-const liqPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
-
-function buildBottle(id, contentId = cur.content) {
-  bottle.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
-  bottle.clear(); cracks = []; liquid = null;
-  const b = BOTTLES[id], g = GLASS[id], skin = SKINS.find((s) => s.id === save.skin) || SKINS[0];
-  const liqCfg = resolvedLiquid(id, contentId);
-  const cObj = CONTENTS[contentId] || CONTENTS.original;
-
-  const pivot = new THREE.Group(); pivot.rotation.z = Math.PI / 2; bottle.add(pivot);
-  profPts = profile(id, b.len, b.r);
-  glassMat = g.metal
-    ? new THREE.MeshPhysicalMaterial({ color:g.tint, metalness:1, roughness:.27, clearcoat:.6, envMapIntensity:1.6 })
-    : new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.03, metalness:0, transmission:1, thickness:.08, ior:1.5, attenuationColor:new THREE.Color(g.tint), attenuationDistance:g.dist * .16, clearcoat:1, clearcoatRoughness:.03, envMapIntensity:1.5, specularIntensity:1 });
-  if (id === 'kids') { glassMat.roughness = .22; }
-  mesh(new THREE.LatheGeometry(profPts, 56), glassMat, 0, 0, 0, pivot);
-
-  if (liqCfg.color && liqCfg.fill > 0) {
-    const isMercury = contentId === 'mercury';
-    const inner = [new THREE.Vector2(.001, -b.len * .44), new THREE.Vector2(b.r * .9, -b.len * .445), ...profPts.filter((p) => p.y > -b.len * .43 && p.y < b.len * .3).map((p) => new THREE.Vector2(p.x * .9, p.y)), new THREE.Vector2(.001, b.len * .3)];
-    const geo = new THREE.LatheGeometry(inner, 40);
-    const front = std(liqCfg.color, isMercury ? .12 : .08, isMercury ? .95 : 0, { clippingPlanes:[liqPlane], emissive:liqCfg.color, emissiveIntensity:isMercury ? .05 : .12 });
-    const back = new THREE.MeshBasicMaterial({ color:new THREE.Color(liqCfg.color).lerp(new THREE.Color(0xffffff), .22), clippingPlanes:[liqPlane], side:THREE.BackSide });
-    liquid = new THREE.Group(); liquid.add(new THREE.Mesh(geo, front), new THREE.Mesh(geo, back)); pivot.add(liquid);
-  }
-
-  const [bg0, fg0, title, sub0] = g.label, [bg, fg] = skin.label || [bg0, fg0];
-  const sub = (!g.metal && cObj.id !== 'original') ? cObj.name.toUpperCase() : sub0;
-  const lab = canvasTex(1024, 384, (c, w, h) => {
-    c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = fg; c.lineWidth = 7; c.strokeRect(20, 20, w - 40, h - 40); c.lineWidth = 2; c.strokeRect(36, 36, w - 72, h - 72);
-    c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (const x of [w * .25, w * .75]) { c.font = '800 92px Fraunces, Georgia, serif'; c.fillText(title, x, h * .43); c.font = '700 30px Nunito, sans-serif'; c.fillText(sub, x, h * .7); }
-    for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(90,60,30,${Math.random() * .09})`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
-  });
-  const labLen = b.len * (id === 'perfume' ? .3 : .34);
-  mesh(new THREE.CylinderGeometry(b.r * 1.008, b.r * 1.008, labLen, 56, 1, true), std(0xffffff, .6, 0, { map:lab }), 0, -b.len * .16, 0, pivot);
-  const cap = std(skin.cap ?? g.cap, .32, id === 'kids' ? 0 : .75);
-  const cr = b.r * (id === 'thermos' ? .66 : .47), ch = b.len * (id === 'perfume' ? .15 : .08);
-  mesh(new THREE.CylinderGeometry(cr * .94, cr, ch, 32), cap, 0, b.len * .5 + ch * .3, 0, pivot);
-  if (id === 'champagne') mesh(new THREE.CylinderGeometry(b.r * .39, b.r * .45, b.len * .14, 32, 1, true), cap, 0, b.len * .42, 0, pivot);
-  if (id === 'thermos') for (const y of [-.4, .2]) mesh(new THREE.TorusGeometry(b.r * 1.005, .006, 8, 48), std(0x222428, .5), 0, y * b.len, 0, pivot).rotation.x = Math.PI / 2;
-}
-
-function addCrack() {
-  const b = BOTTLES[cur.bottle];
-  const x0 = rand(-.1, .3) * b.len, a0 = rand(0, 6.28), pts = [];
-  for (let br = 0; br < 6; br++) {
-    let x = x0, a = a0; const dir = br * 1.05 + rand(0, .5);
-    for (let i = 0; i < 6; i++) {
-      pts.push(new THREE.Vector3(x, Math.cos(a) * b.r * 1.015, Math.sin(a) * b.r * 1.015));
-      x += Math.cos(dir) * .018 + rand(-.008, .008); a += Math.sin(dir) * .13 + rand(-.05, .05);
-      pts.push(new THREE.Vector3(x, Math.cos(a) * b.r * 1.015, Math.sin(a) * b.r * 1.015));
-    }
-  }
-  const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color:0xffffff, transparent:true, opacity:.85 }));
-  bottle.add(l); cracks.push(l);
-}
-
-/* ---------- restos: astillas de la botella real, gotas y charco ---------- */
-let debris = [], drops = [], puddles = [];
-const fx = new THREE.Group(); scene.add(fx);
-function clearFx() { fx.traverse((o) => { if (o !== fx) { o.geometry?.dispose(); o.material?.dispose(); } }); fx.clear(); debris = []; drops = []; puddles = []; }
-function shatter() {
-  const g = GLASS[cur.bottle];
-  const liq = resolvedLiquid(cur.bottle, cur.content);
-  const mat = g.metal ? glassMat.clone() : new THREE.MeshStandardMaterial({ color:new THREE.Color(g.tint).multiplyScalar(.75), roughness:.22, metalness:.1, transparent:true, opacity:.6, envMapIntensity:.6 });
-  mat.side = THREE.DoubleSide; $('sint').textContent = '0%';
-  const toLocal = (p, a) => new THREE.Vector3(-p.y, p.x * Math.cos(a), p.x * Math.sin(a));
-  const pts = [];
-  for (let i = 0; i < profPts.length - 1; i++) { const a = profPts[i], c = profPts[i + 1], n = Math.max(1, Math.ceil(a.distanceTo(c) / .1)); for (let k = 0; k < n; k++) pts.push(a.clone().lerp(c, k / n)); }
-  pts.push(profPts[profPts.length - 1]);
-  const SEG = 9, jit = pts.map(() => Array.from({ length:SEG }, () => rand(-.22, .22)));
-  const bq = bottle.quaternion;
-  for (let i = 0; i < pts.length - 1; i++) for (let s = 0; s < SEG; s++) {
-    const step = Math.PI * 2 / SEG, ang = (row, k) => k * step + jit[row][k % SEG];
-    const v = [toLocal(pts[i], ang(i, s)), toLocal(pts[i], ang(i, s + 1)), toLocal(pts[i + 1], ang(i + 1, s + 1)), toLocal(pts[i + 1], ang(i + 1, s))];
-    for (const tri of [[0, 1, 2], [0, 2, 3]]) {
-      const t = tri.map((k) => v[k]);
-      const c = t[0].clone().add(t[1]).add(t[2]).divideScalar(3);
-      if (new THREE.Triangle(...t).getArea() < .0004) continue;
-      const geo = new THREE.BufferGeometry().setFromPoints(t.map((p) => p.clone().sub(c))); geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, mat); m.position.copy(c).applyQuaternion(bq).add(bottle.position); m.quaternion.copy(bq); m.castShadow = true; fx.add(m);
-      const out = new THREE.Vector3(0, c.y, c.z).applyQuaternion(bq).normalize();
-      debris.push({ m, v:new THREE.Vector3(S.v[0] * .5 + out.x * rand(.3, 1.8), Math.abs(S.v[1]) * .25 + out.y * 1.2 + rand(.3, 2), S.v[2] * .55 + out.z * rand(.3, 1.8)), w:new THREE.Vector3(rand(-14, 14), rand(-14, 14), rand(-14, 14)) });
-    }
-  }
-  if (liq.color && liq.fill > 0) {
-    const dm = std(liq.color, .1, cur.content === 'mercury' ? .9 : 0, { emissive:liq.color, emissiveIntensity:.15 }), dg = new THREE.SphereGeometry(.018, 8, 6);
-    for (let i = 0; i < 90; i++) { const m = new THREE.Mesh(dg, dm); m.position.copy(bottle.position); fx.add(m); drops.push({ m, v:new THREE.Vector3(S.v[0] * .4 + rand(-1.5, 1.5), rand(.2, 3), S.v[2] * .4 + rand(-1.5, 1.8)) }); }
-    addPuddle(bottle.position.x, bottle.position.z, liq.color, .3);
-  }
-  bottle.visible = false;
-}
-function addPuddle(x, z, color, size) {
-  const geo = new THREE.CircleGeometry(size, 40), p = geo.attributes.position;
-  for (let i = 1; i < p.count; i++) { const k = rand(.65, 1.3); p.setXY(i, p.getX(i) * k * 1.3, p.getY(i) * k * .8); }
-  const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color, roughness:.02, clearcoat:1, transparent:true, opacity:.82, depthWrite:false }));
-  const k = Math.floor(z / STEP_D), z0 = z < 0 ? -LAND_D : k * STEP_D, z1 = z < 0 ? 0 : k >= NUM_STEPS - 1 ? END_Z : (k + 1) * STEP_D;
-  m.material.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -z0), new THREE.Plane(new THREE.Vector3(0, 0, -1), z1)];
-  m.rotation.x = -Math.PI / 2; m.position.set(x, surfaceY(z) + .006, clamp(z, z0 + .08, z1 - .08)); m.scale.set(.2, .2, 1); m.userData.noAO = true; fx.add(m); puddles.push(m);
-}
-function updateFx(dt) {
-  const G = currentGrav();
-  for (const list of [debris, drops]) for (const d of list) {
-    if (d.rest) continue;
-    const p = d.m.position, py = p.y;
-    d.v.y -= G * dt; p.addScaledVector(d.v, dt);
-    const fy = surfaceY(p.z) + .008;
-    if (p.y < fy) {
-      if (py < fy - .12) { p.z -= d.v.z * dt; d.v.z *= -.3; }
-      else {
-        p.y = fy;
-        if (list === drops) { d.rest = true; d.m.scale.set(1.6, .25, 1.6); continue; }
-        if (d.v.y < -1.6 && Math.random() < .12) audio.ctx && audio.on && audio.tone(rand(3000, 8000), audio.ctx.currentTime, .06, .03);
-        d.v.y *= -.28; d.v.x *= .7; d.v.z *= .7; d.w.multiplyScalar(.6);
-        if (d.v.lengthSq() < .08) { d.rest = true; d.m.rotation.set(-Math.PI / 2, 0, d.m.rotation.z); d.m.updateMatrix(); const n = d.m.geometry.attributes.normal; d.m.quaternion.setFromUnitVectors(new THREE.Vector3(n.getX(0), n.getY(0), n.getZ(0)), new THREE.Vector3(0, 1, 0)); }
-      }
-    }
-    if (Math.abs(p.x) > STAIR_W / 2 - .02) { p.x = Math.sign(p.x) * (STAIR_W / 2 - .02); d.v.x *= -.4; }
-    if (list === debris && !d.rest) { d.m.rotation.x += d.w.x * dt; d.m.rotation.y += d.w.y * dt; d.m.rotation.z += d.w.z * dt; }
-  }
-  for (const m of puddles) { const s = lerp(m.scale.x, 1.5, 1 - Math.pow(.2, dt)); m.scale.set(s, s, 1); }
-}
-
-/* ---------- monedas, diana, estela y mano ---------- */
-const coinMat = std(0xffcc4d, .22, 1, { emissive:0xb87400, emissiveIntensity:.55 });
-const coins = [0, 1, 2].map(() => {
-  const g = new THREE.Group();
-  mesh(new THREE.TorusGeometry(.13, .025, 12, 32), coinMat, 0, 0, 0, g);
-  mesh(new THREE.CylinderGeometry(.075, .075, .025, 6), coinMat, 0, 0, 0, g).rotation.x = Math.PI / 2;
-  scene.add(g); return g;
-});
-const target = new THREE.Group(); scene.add(target);
-[[.5, .55, 0x8fe3b8], [.3, .34, 0xfff1cf], [.001, .18, 0xffc966]].forEach(([a, b, c], i) => {
-  const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 56), new THREE.MeshBasicMaterial({ color:c, transparent:true, opacity:.75, depthWrite:false }));
-  m.rotation.x = -Math.PI / 2; m.position.y = i * .001; m.userData.noAO = true; target.add(m);
-});
-const trailMat = new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:.3, depthWrite:false });
-const ghost = new THREE.InstancedMesh(new THREE.SphereGeometry(.018, 8, 6), trailMat, 400);
-ghost.count = 0; ghost.frustumCulled = false; ghost.userData.noAO = true; scene.add(ghost);
-const trail = new THREE.InstancedMesh(new THREE.SphereGeometry(.035, 8, 6), new THREE.MeshBasicMaterial({ color:0xff7a2f, transparent:true, opacity:.65, depthWrite:false, blending:THREE.AdditiveBlending }), 24);
-trail.frustumCulled = false; trail.userData.noAO = true; scene.add(trail);
-let trailPts = [];
-const M = new THREE.Matrix4();
-function setGhost(path) { ghost.count = Math.min(400, path.length); for (let i = 0; i < ghost.count; i++) ghost.setMatrixAt(i, M.makeTranslation(...path[i])); ghost.instanceMatrix.needsUpdate = true; }
-
-const aim = new THREE.Group(); scene.add(aim);
-const aimMat = new THREE.MeshBasicMaterial({ color:0x8fe3b8, transparent:true, opacity:.85, depthWrite:false });
-for (let i = 0; i < 9; i++) { const d = new THREE.Mesh(new THREE.ConeGeometry(.045 - i * .002, .09, 3), aimMat); d.rotation.x = Math.PI / 2; d.scale.z = .15; d.userData.noAO = true; aim.add(d); }
-
-const hand = new THREE.Group(); scene.add(hand);
-{
-  const skin = new THREE.MeshPhysicalMaterial({ color:0xd9a081, roughness:.55, sheen:.6, sheenColor:0xff9a80 });
-  const cloth = std(0x2f4a63, .9), cuff = std(0xf1ece2, .8);
-  const seg = (a, b, r, mat) => { const d = b.clone().sub(a), m = mesh(new THREE.CapsuleGeometry(r, d.length(), 6, 14), mat, 0, 0, 0, hand); m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m; };
-  const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const palm = mesh(new RoundedBoxGeometry(.21, .075, .19, 4, .035), skin, 0, .02, -.14, hand); palm.rotation.x = .3;
-  [-.075, -.025, .025, .075].forEach((x, i) => {
-    const l = [.9, 1, .97, .82][i];
-    const a = V(x, .04, -.07), b = V(x * 1.04, .025, -.07 + .08 * l), c = V(x * 1.06, -.035, -.07 + .12 * l);
-    seg(a, b, .025, skin); seg(b, c, .022, skin);
-  });
-  seg(V(-.09, 0, -.16), V(-.155, -.02, -.07), .032, skin); seg(V(-.155, -.02, -.07), V(-.15, -.05, -.005), .025, skin);
-  seg(V(0, .045, -.23), V(0, .12, -.4), .072, skin);
-  seg(V(0, .125, -.43), V(0, .3, -.95), .1, cloth);
-  const c = mesh(new THREE.CylinderGeometry(.088, .09, .07, 24), cuff, 0, .128, -.42, hand); c.rotation.x = 1.25;
-}
-
-/* ---------- estado ---------- */
-let S = null, state = 'aim', cur = { house:'carpet', bottle:'kids', content:'original' };
-let mode = 'level', levelIdx = clamp((save.level || 1) - 1, 0, 11), run = null;
-let power = 0, angle = 0, lastShot = null, integrity = 100, armed = 0, got = [false, false, false], attempts = 0;
-let timeScale = 1, slowT = 0, shake = 0, accum = 0, endT = 0, frames = [], replayT = -1, launchT = 0, drag = null, hiStep = 0;
-let rescueAvailable = false, spilledRatio = 0;
-
-const refOf = (h, b) => REFS[h + '_' + b];
-const today = () => new Date().toLocaleDateString('sv');
-const seedOf = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-const comboKeys = Object.keys(REFS).sort((a, b) => REFS[b].win - REFS[a].win);
-const rankNames = ['Aprendiz', 'Mano tibia', 'Pulso firme', 'Equilibrista', 'Sommelier de escaleras', 'Cristalero', 'Leyenda del pulso'];
-
-function toast(msg, color = '#fdf6ea') {
-  const t = $('toast'); t.textContent = msg; t.style.color = color; t.classList.add('on');
-  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1200);
-}
-function hud() {
-  const lv = Math.floor(Math.sqrt(save.xp / 250)) + 1, lo = 250 * (lv - 1) ** 2, hi = 250 * lv ** 2;
-  $('rank').textContent = `Nivel ${lv} · ${rankNames[Math.min(rankNames.length - 1, Math.floor((lv - 1) / 2))]} · 🪙 ${save.coins}`;
-  $('xpbar').firstElementChild.style.width = (save.xp - lo) / (hi - lo) * 100 + '%';
-  const cLabel = GLASS[cur.bottle].metal ? '' : ` (${CONTENTS[cur.content]?.name || 'Original'})`;
-  let html;
-  if (mode === 'level') {
-    const L = LEVELS[levelIdx], st = save.stars[L.id] || [0, 0, 0];
-    html = `<b>Nivel ${L.id}. ${L.name}</b> <span class="stars">${st.map((s) => s ? '★' : '☆').join('')}</span><div class="small">${BOTTLES[L.bottle].name}${cLabel} · ${HOUSES[L.house].name}</div><div class="small">★ llegar &nbsp; ★ 3 monedas &nbsp; ★ frenar en la diana</div>`;
-    $('s3l').textContent = 'Intento'; $('s3').textContent = attempts + 1;
-  } else {
-    const modTxt = activeMod.id !== 'normal' ? ` · ⚡ ${activeMod.name}` : '';
-    const names = `<div class="small">${BOTTLES[cur.bottle].name}${cLabel} · ${HOUSES[cur.house].name}${modTxt}</div>`;
-    if (mode === 'run') { html = `<b>Modo Racha</b> ${'♥'.repeat(run.lives)}${'♡'.repeat(3 - run.lives)}${names}<div class="small">${run.score} pts · récord ${save.bestRun} · +monedas por bajada</div>`; $('s3l').textContent = 'Racha'; $('s3').textContent = run.count; }
-    else if (mode === 'daily') { const d = save.daily[today()]; html = `<b>Desafío del día</b>${names}<div class="small">Mejor hoy: ${d.best} pts · +monedas</div>`; $('s3l').textContent = 'Tiros'; $('s3').textContent = 5 - d.used; }
-    else { html = `<b>Práctica Libre</b>${names}<div class="small">Ganá monedas bajando para desbloquear casas y botellas</div>`; $('s3l').textContent = 'Racha'; $('s3').textContent = save.streak; }
-  }
-  $('goal').innerHTML = html;
-}
-function powerUI() {
-  const p = Math.round(power * 100), a = +(angle * 180 / Math.PI).toFixed(1);
-  $('pval').textContent = p + '%'; $('aval').textContent = (a > 0 ? '+' : '') + a + '°'; $('pfill').style.width = p + '%';
-  $('plast').classList.toggle('hide', !lastShot);
-  if (lastShot) { $('plast').style.left = lastShot.p + '%'; $('plasttxt').textContent = `Tiro anterior: ${lastShot.p}% · ${lastShot.a}°`; } else $('plasttxt').textContent = 'Sin tiro anterior';
-}
-function setup(house, bottleId, contentId = save.content) {
-  if (house !== cur.house || bottleId !== cur.bottle || contentId !== cur.content) { lastShot = null; ghost.count = 0; attempts = 0; }
-  cur = { house, bottle:bottleId, content:contentId };
-  buildHouse(house);
-  updateRecordMarker();
-  reset();
-}
-function reset() {
-  if (mode === 'daily' && save.daily[today()].used >= 5) { toast('Volvé mañana por otro desafío', '#ffc966'); mode = 'level'; loadLevel(levelIdx); return; }
-  state = 'aim'; replayT = -1; integrity = 100; spilledRatio = 0; armed = 0; got = [false, false, false]; hiStep = 0;
-  timeScale = 1; slowT = 0; accum = 0; endT = 0; frames = []; trailPts = []; pending = null; drag = null; power = 0; angle = 0; launchT = 0;
-  rescueAvailable = false; $('brescue').classList.add('hide');
-  clearFx(); buildBottle(cur.bottle, cur.content); bottle.visible = true;
-  const effB = effectiveBottle(cur.bottle, cur.content);
-  S = newBody(effB, 0, 0); S.v = [0, 0, 0]; S.w = [0, 0, 0]; syncBottle();
-  const ref = refOf(cur.house, cur.bottle);
-  coins.forEach((c, i) => { c.visible = true; c.position.set(...ref.coins[i]); });
-  target.position.set(ref.target[0], surfaceY(ref.target[1]) + .012, ref.target[1]);
-  $('result').classList.add('hide'); $('bottom').classList.remove('hide'); $('sstep').textContent = '0/12'; $('sint').textContent = '100%';
-  powerUI(); hud();
-}
-function syncBottle() { bottle.position.set(...S.p); bottle.quaternion.set(...S.q); }
-function loadLevel(i) {
-  mode = 'level'; activeMod = CHAOS_MODS[0];
-  levelIdx = i; save.level = i + 1; persist(); attempts = 0;
-  const L = LEVELS[i];
-  setup(L.house, L.bottle, save.content);
-}
-function nextRun() {
-  const availH = save.unlockedHouses.length ? save.unlockedHouses : ['carpet'];
-  const availB = save.unlockedBottles.length ? save.unlockedBottles : ['kids'];
-  const h = availH[Math.floor(Math.random() * availH.length)];
-  const b = availB[Math.floor(Math.random() * availB.length)];
-  setup(h, b, save.content);
-}
-function startMode(m) {
-  mode = m; attempts = 0;
-  if (m === 'run') { activeMod = CHAOS_MODS[0]; run = { lives:3, count:0, score:0 }; nextRun(); }
-  else if (m === 'daily') {
-    activeMod = CHAOS_MODS[0];
-    save.daily = { [today()]:save.daily[today()] || { used:0, best:0 } }; persist();
-    const k = comboKeys[6 + seedOf(today()) % (comboKeys.length - 12)].split('_');
-    setup(k[0], k[1], save.content);
-  } else {
-    setup(cur.house, cur.bottle, save.content);
-  }
-}
-
-/* ---------- toque de salvataje en plena caída ---------- */
-function triggerRescue() {
-  if (state !== 'roll' || !rescueAvailable) return;
-  rescueAvailable = false;
-  $('brescue').classList.add('hide');
-  S.v[0] *= 0.65;
-  S.v[2] *= 0.62;
-  S.w[0] *= 0.65;
-  S.w[2] *= 0.65;
-  slowT = 0.28;
-  timeScale = 0.45;
-  audio.chime([659, 988], 0.04, 0.14);
-  toast('🪶 ¡Pulso estabilizado!', '#7dd3fc');
-}
-
-/* ---------- tiro ---------- */
-function shoot() {
-  if (state !== 'aim' || power < .005) return;
-  const p = Math.round(power * 100), deg = Math.round(angle * 360 / Math.PI) / 2;
-  power = p / 100; angle = deg * Math.PI / 180;
-  lastShot = { p, a:deg }; attempts++;
-  state = 'push'; launchT = 0; $('hint').classList.add('hide');
-  if (!save.seen) { save.seen = true; persist(); }
-  if (mode === 'daily') { save.daily[today()].used++; persist(); }
-  powerUI(); hud();
-}
-function launch() {
-  const effB = effectiveBottle(cur.bottle, cur.content);
-  S = newBody(effB, power, angle);
-  state = 'roll';
-  rescueAvailable = true;
-  $('brescue').classList.remove('hide');
-  audio.whoosh(power);
-}
-function simStep() {
-  const b = effectiveBottle(cur.bottle, cur.content), h = HOUSES[cur.house];
-  const imp = physStep(S, b, h);
-  if (imp && S.t > armed) {
-    armed = S.t + .05;
-    const eff = imp * h.impact, dmg = damageFor(eff, b.brk);
-    audio.hit(cur.bottle, cur.house, eff / b.brk, clamp(S.p[0] / 1.6, -1, 1));
-    shake = Math.max(shake, Math.max(0, eff / b.brk - .3) * .09);
-    if (eff >= b.brk || integrity - dmg <= 0) { integrity = 0; return finish('broke'); }
-    if (dmg > 0) {
-      integrity -= dmg;
-      if (!GLASS[cur.bottle].metal) {
-        addCrack();
-        const liq = resolvedLiquid(cur.bottle, cur.content);
-        if (liq.color && liq.fill > 0) {
-          spilledRatio = Math.min(0.42, spilledRatio + 0.12);
-          addPuddle(S.p[0], S.p[2], liq.color, 0.14);
-        }
-      }
-      flash(); slowT = .5; timeScale = .3;
-      toast(eff / b.brk > .85 ? '¡UFFF! Por un pelo' : 'Se rajó y derramó…', '#ffc966');
-    }
-    $('sint').textContent = integrity + '%';
-  }
-  coins.forEach((c, i) => {
-    if (c.visible && Math.hypot(S.p[0] - c.position.x, S.p[1] - c.position.y, S.p[2] - c.position.z) < .36) {
-      c.visible = false; got[i] = true;
-      const n = got.filter(Boolean).length; audio.chime([[988, 1319], [1175, 1568], [1319, 1760, 2093]][n - 1], .06);
-      toast(n === 3 ? '¡Las 3 monedas!' : `Moneda ${n}/3`, '#ffc966');
-    }
-  });
-  if (S.still > .45 || S.t > 14) finish(S.p[2] >= BOTTOM_Z ? 'win' : 'short');
-}
-function flash() { $('vig').style.opacity = 1; setTimeout(() => $('vig').style.opacity = 0, 180); navigator.vibrate?.(40); }
-
-const ACH = {
-  first:['Primera bajada', 'Llegá abajo una vez'], ten:['Con oficio', '10 bajadas'], perfect:['Ojo de halcón', 'Frená en el centro de la diana'],
-  coins:['Cazamonedas', 'Las 3 monedas en un tiro'], clean:['Guante de seda', 'Bajá Vidrio Fino al 100%'], streak5:['Encendido', 'Racha de 5'],
-  streak10:['Imparable', 'Racha de 10'], break25:['Cliente del vidriero', 'Rompé 25 botellas'], stars18:['Media escalera', '18 estrellas'],
-  stars36:['Pulso perfecto', 'Las 36 estrellas'], tour:['Trotamundos', 'Bajá en las 6 casas']
-};
-const totalStars = () => Object.values(save.stars).reduce((a, s) => a + s[0] + s[1] + s[2], 0);
-function checkAch(x) {
-  const c = { first:save.wins >= 1, ten:save.wins >= 10, perfect:x.perfect, coins:x.coins === 3, clean:x.win && cur.bottle === 'thin' && integrity === 100,
-    streak5:save.streak >= 5, streak10:save.streak >= 10, break25:save.breaks >= 25, stars18:totalStars() >= 18, stars36:totalStars() >= 36, tour:save.houses.length >= 6 };
-  return Object.keys(c).filter((k) => c[k] && !save.ach.includes(k)).map((k) => { save.ach.push(k); save.coins += 5; return ACH[k][0]; });
-}
-
-let pending = null;
-function finish(kind) {
-  if (state !== 'roll') return;
-  state = 'end'; endT = 0; rescueAvailable = false; $('brescue').classList.add('hide');
-  audio.roll(0, false, cur.bottle, cur.house);
-  if (frames.length) setGhost(frames.filter((_, i) => i % 3 === 0).map((f) => f.p));
-
-  const comboKey = `${cur.house}_${cur.bottle}`;
-  save.bestStep[comboKey] = Math.max(save.bestStep[comboKey] || 0, S.maxStep);
-  updateRecordMarker();
-
-  const win = kind === 'win', n = got.filter(Boolean).length;
-  const ref = refOf(cur.house, cur.bottle);
-  const dist = Math.hypot(S.p[0] - target.position.x, S.p[2] - target.position.z);
-  const inT = win && dist < .55, perfect = win && dist < .18;
-  if (kind === 'broke') { shatter(); audio.shatter(cur.bottle); flash(); shake = .12; slowT = .9; timeScale = .28; save.breaks++; }
-  let pts = 0, lines = [], stars = [0, 0, 0], title;
-  if (win) {
-    save.wins++; save.streak++;
-    if (!save.houses.includes(cur.house)) save.houses.push(cur.house);
-    const mult = 1 + Math.min(10, save.streak - 1) * .1, a = integrity * 5, hb = HOUSES[cur.house].bonus, cb = n * 150, tb = perfect ? 1000 : inT ? 500 : 0;
-    pts = Math.round((a + hb + cb + tb) * mult);
-
-    // Recompensa de monedas: base en modos libres + monedas recogidas
-    const modeCoinBonus = mode !== 'level' ? (4 + Math.floor(HOUSES[cur.house].bonus / 55) + (perfect ? 4 : inT ? 2 : 0)) : 0;
-    const earnedCoins = n + modeCoinBonus;
-    save.coins += earnedCoins;
-
-    lines = [
-      `Entera ${integrity}%: ${a}`,
-      `Casa: ${hb}`,
-      n ? `Monedas: ${cb}` : '',
-      tb ? `${perfect ? '¡Diana perfecta!' : 'Diana'}: ${tb}` : `Diana a ${dist.toFixed(1)} m`,
-      earnedCoins ? `+${earnedCoins} 🪙` : ''
-    ].filter(Boolean);
-    stars = [1, n === 3 ? 1 : 0, inT ? 1 : 0];
-    title = perfect ? '¡PERFECTO!' : inT ? '¡En la diana!' : integrity === 100 ? '¡Intacta!' : integrity < 30 ? '¡Sobrevivió de milagro!' : '¡Llegó!';
-    save.xp += Math.round(pts / 10);
-    audio.chime(perfect ? [523, 659, 784, 1047, 1319, 1568] : [523, 659, 784, 1047]);
-  } else {
-    save.streak = 0;
-    const left = NUM_STEPS - Math.min(NUM_STEPS, S.maxStep);
-    title = kind === 'broke' ? '¡Se hizo añicos!' : 'Se quedó corta';
-    lines = [left <= 0 ? 'Se rompió ya en la planta baja. ¡Casi!' : left <= 3 ? `¡A solo ${left} escalones de abajo!` : `Llegó al escalón ${S.maxStep} de 12`];
-    const d = lastShot.p - ref.p;
-    if (attempts >= 4) lines.push(Math.abs(d) <= 5 ? 'Estás muy cerca de la fuerza justa' : d > 0 ? 'Pista: probá con menos fuerza' : 'Pista: probá con más fuerza');
-  }
-  if (mode === 'level') {
-    const id = LEVELS[levelIdx].id;
-    if (win) {
-      const old = save.stars[id] || [0, 0, 0]; save.stars[id] = old.map((s, i) => s || stars[i]);
-      if (pts > (save.best[id] || 0)) { if (save.best[id]) lines.push('¡Nuevo récord del nivel!'); save.best[id] = pts; }
-      save.unlocked = Math.max(save.unlocked, Math.min(12, id + 1));
-    }
-  } else if (mode === 'run') {
-    if (win) { run.count++; run.score += pts; } else run.lives--;
-    if (run.score > save.bestRun) save.bestRun = run.score;
-    lines.push(run.lives ? `Total de la racha: ${run.score}` : `Fin de la racha: ${run.count} bajadas, ${run.score} pts`);
-  } else if (mode === 'daily') {
-    const d = save.daily[today()]; d.best = Math.max(d.best, pts); lines.push(`Te quedan ${5 - d.used} tiros · mejor: ${d.best}`);
-  }
-  const fresh = checkAch({ win, perfect, coins:n });
-  if (fresh.length) lines.push(`Logro: ${fresh.join(', ')} (+${fresh.length * 5} 🪙)`);
-  persist(); hud();
-  pending = { win, title, pts, lines, stars, delay:kind === 'broke' ? 1.1 : .35 };
-}
-function showResult() {
-  const r = pending; pending = null;
-  $('rtitle').textContent = r.title; $('rtitle').style.color = r.win ? '#8fe3b8' : '#ff8a8a';
-  $('rstars').innerHTML = r.win && mode === 'level' ? r.stars.map((s, i) => `<span class="${s ? 'got' : ''}" style="animation-delay:${i * .22}s">★</span>`).join('') : '';
-  $('rlines').innerHTML = r.lines.join(' · ');
-  const el = $('rpts'); el.textContent = '';
-  if (r.win) { const t0 = performance.now(); const tick = (t) => { const k = clamp((t - t0) / 700, 0, 1); el.textContent = '+' + Math.round(r.pts * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
-  const nx = $('rnext');
-  nx.classList.toggle('hide', !((mode === 'level' && save.unlocked > LEVELS[levelIdx].id) || mode === 'run'));
-  nx.textContent = mode === 'run' ? (run.lives ? 'Seguir ▶' : 'Nueva racha') : 'Siguiente Nivel ▶';
-  $('rretry').classList.toggle('hide', mode === 'run');
-  $('result').classList.remove('hide'); $('bottom').classList.add('hide');
-}
-function next() {
-  if (mode === 'level') { if (save.unlocked > LEVELS[levelIdx].id) loadLevel(levelIdx + 1); }
-  else if (mode === 'run') { if (run.lives) nextRun(); else startMode('run'); }
-  else reset();
-}
-function retry() { if (mode === 'run') { if (state === 'end') next(); return; } reset(); }
-
-/* ---------- menús: Niveles, Modos y Desbloqueo con Monedas ---------- */
-function openSheet(kind) {
-  if (state === 'roll' || state === 'push') return;
-  const sh = $('sheet'); sh.innerHTML = '';
-  const head = (t) => { const h = document.createElement('h2'); h.textContent = t; const x = document.createElement('button'); x.textContent = '✕'; x.onclick = close; h.appendChild(x); sh.appendChild(h); };
-  const sub = (t) => { const h = document.createElement('h3'); h.textContent = t; sh.appendChild(h); };
-  const grid = () => { const g = document.createElement('div'); g.className = 'grid'; sh.appendChild(g); return g; };
-  const card = (g, title, text, on, fn, dis) => { const b = document.createElement('button'); b.className = 'card' + (on ? ' on' : ''); b.innerHTML = `<b>${title}</b><small>${text}</small>`; b.disabled = !!dis; b.onclick = fn; g.appendChild(b); };
-  const close = () => $('modal').classList.add('hide');
-
-  if (kind === 'levels') {
-    head(`Niveles · ${totalStars()}/36 ★`); const g = grid();
-    LEVELS.forEach((L, i) => { const st = save.stars[L.id] || [0, 0, 0], open = L.id <= save.unlocked;
-      card(g, `${L.id}. ${L.name}`, open ? `${st.map((s) => s ? '★' : '☆').join('')} ${save.best[L.id] || ''}<br>${BOTTLES[L.bottle].name} · ${HOUSES[L.house].name}` : 'Bloqueado', mode === 'level' && i === levelIdx, () => { close(); loadLevel(i); }, !open); });
-  } else if (kind === 'modes') {
-    head(`Modos y Desbloqueos · 🪙 ${save.coins}`);
-    const g = grid();
-    card(g, 'Campaña (Niveles)', '12 niveles progresivos, 36 estrellas', mode === 'level', () => { close(); loadLevel(levelIdx); });
-    card(g, 'Modo Racha', `3 vidas + monedas por bajada. Récord ${save.bestRun}`, mode === 'run', () => { close(); startMode('run'); });
-    const d = save.daily[today()];
-    card(g, 'Desafío del día', d ? `${5 - d.used} tiros · mejor ${d.best}` : '5 tiros + monedas extra', mode === 'daily', () => { close(); startMode('daily'); }, d && d.used >= 5);
-    card(g, 'Práctica Libre', 'Combiná casas, botellas y contenidos y ganá monedas', mode === 'free', () => { mode = 'free'; setup(cur.house, cur.bottle, save.content); close(); });
-
-    sub('Casas (desbloqueá con monedas)');
-    const gh = grid();
-    Object.values(HOUSES).forEach((h) => {
-      const own = save.unlockedHouses.includes(h.id);
-      const on = mode === 'free' && cur.house === h.id;
-      card(
-        gh,
-        `${own ? '' : '🔒 '}${h.name}`,
-        own ? (on ? 'Seleccionada' : `Bonus +${h.bonus} pts`) : `Desbloquear: ${h.cost} 🪙`,
-        on,
-        () => {
-          if (!own) {
-            if (save.coins < h.cost) return;
-            save.coins -= h.cost;
-            save.unlockedHouses.push(h.id);
-            audio.chime([784, 1047, 1568]);
-            toast(`🏠 ¡${h.name} desbloqueada!`, '#8fe3b8');
-          }
-          mode = 'free';
-          persist();
-          setup(h.id, cur.bottle, save.content);
-          openSheet('modes');
-        },
-        !own && save.coins < h.cost
-      );
-    });
-
-    sub('Botellas (desbloqueá con monedas)');
-    const gb = grid();
-    Object.values(BOTTLES).forEach((b) => {
-      const own = save.unlockedBottles.includes(b.id);
-      const on = mode === 'free' && cur.bottle === b.id;
-      const tag = b.brk > 8 ? 'Resistente' : b.brk > 6.5 ? 'Delicada' : 'Muy frágil';
-      card(
-        gb,
-        `${own ? '' : '🔒 '}${b.name}`,
-        own ? (on ? `Seleccionada · ${tag}` : tag) : `${tag} · ${b.cost} 🪙`,
-        on,
-        () => {
-          if (!own) {
-            if (save.coins < b.cost) return;
-            save.coins -= b.cost;
-            save.unlockedBottles.push(b.id);
-            audio.chime([784, 1047, 1568]);
-            toast(`🍾 ¡${b.name} desbloqueada!`, '#8fe3b8');
-          }
-          mode = 'free';
-          persist();
-          setup(cur.house, b.id, save.content);
-          openSheet('modes');
-        },
-        !own && save.coins < b.cost
-      );
-    });
-
-    sub('Contenido de la Botella (cambia peso, líquido y física)');
-    const gc = grid();
-    const isMetal = GLASS[cur.bottle].metal;
-    Object.values(CONTENTS).forEach((c) => {
-      const own = save.unlockedContents.includes(c.id);
-      const on = save.content === c.id;
-      card(
-        gc,
-        `${own ? '' : '🔒 '}${c.name}`,
-        isMetal ? 'No visible en Térmica de Acero' : own ? c.desc : `Desbloquear: ${c.cost} 🪙`,
-        on,
-        () => {
-          if (!own) {
-            if (save.coins < c.cost) return;
-            save.coins -= c.cost;
-            save.unlockedContents.push(c.id);
-            audio.chime([784, 1047, 1568]);
-            toast(`🧪 ¡${c.name} desbloqueado!`, '#7dd3fc');
-          }
-          save.content = c.id;
-          persist();
-          setup(cur.house, cur.bottle, c.id);
-          openSheet('modes');
-        },
-        (!own && save.coins < c.cost) || (isMetal && c.id !== 'original')
-      );
-    });
-  } else if (kind === 'shop') {
-    head(`Tienda de Estilos · 🪙 ${save.coins}`); const g = grid();
-    SKINS.forEach((s) => { const own = save.owned.includes(s.id), on = s.trail ? save.trail === s.id : save.skin === s.id;
-      card(g, s.name, `${s.desc}<br>${on ? 'En uso' : own ? 'Usar' : s.cost + ' 🪙'}`, on, () => {
-        if (!own) { save.coins -= s.cost; save.owned.push(s.id); audio.chime([784, 1047, 1568]); }
-        if (s.trail) save.trail = on ? null : s.id; else save.skin = s.id;
-        persist(); hud(); if (state === 'aim') buildBottle(cur.bottle, cur.content); openSheet('shop');
-      }, !own && save.coins < s.cost); });
-  } else {
-    head(`Logros · ${save.ach.length}/${Object.keys(ACH).length}`); const g = grid();
-    Object.entries(ACH).forEach(([k, [t, d]]) => card(g, (save.ach.includes(k) ? '★ ' : '') + t, d, save.ach.includes(k), null));
-    const p = document.createElement('p'); p.className = 'small'; p.style.marginTop = '12px'; p.textContent = `Bajadas: ${save.wins} · Botellas rotas: ${save.breaks}`; sh.appendChild(p);
-  }
-  $('modal').classList.remove('hide');
-}
-document.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => { audio.init(); openSheet(b.dataset.open); });
-$('modal').onclick = (e) => { if (e.target === $('modal')) $('modal').classList.add('hide'); };
-$('bsnd').onclick = () => { audio.on = !audio.on; $('bsnd').textContent = audio.on ? 'Sonido' : 'Silencio'; };
-$('brescue').onclick = triggerRescue;
-
-$('bchaos').onclick = () => {
-  if (state === 'roll' || state === 'push') return;
-  audio.init();
-  mode = 'free';
-  const availH = save.unlockedHouses.length ? save.unlockedHouses : ['carpet'];
-  const availB = save.unlockedBottles.length ? save.unlockedBottles : ['kids'];
-  const availC = save.unlockedContents.length ? save.unlockedContents : ['original'];
-  const h = availH[Math.floor(Math.random() * availH.length)];
-  const b = availB[Math.floor(Math.random() * availB.length)];
-  const c = availC[Math.floor(Math.random() * availC.length)];
-  activeMod = CHAOS_MODS[Math.floor(Math.random() * CHAOS_MODS.length)];
-  save.content = c;
-  persist();
-  setup(h, b, c);
-  toast(`🎲 Caos: ${activeMod.name}`, '#ffc966');
-};
-
-$('rretry').onclick = retry;
-$('rnext').onclick = next;
-$('rreplay').onclick = () => { if (!frames.length) return; replayT = 0; $('result').classList.add('hide'); clearFx(); buildBottle(cur.bottle, cur.content); bottle.visible = true; };
-
-/* ---------- controles ---------- */
-const gl = $('gl');
-gl.addEventListener('pointerdown', (e) => {
-  audio.init();
-  if (replayT >= 0) { replayT = 1e9; return; }
-  if (state === 'end' && !pending && !$('result').classList.contains('hide') && $('rstars').innerHTML === '' && mode !== 'run') { reset(); return; }
-  if (state !== 'aim') return;
-  drag = { x:e.clientX, y:e.clientY }; gl.setPointerCapture(e.pointerId); gl.classList.add('drag');
-});
-gl.addEventListener('pointermove', (e) => {
-  if (!drag || state !== 'aim') return;
-  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  power = clamp((dy - 12) / Math.max(220, innerHeight * .4), 0, 1);
-  const ax = Math.sign(dx) * Math.max(0, Math.abs(dx) - 18);
-  angle = clamp(ax / 180 * MAX_ANGLE, -MAX_ANGLE, MAX_ANGLE);
-  powerUI();
-});
-const up = () => { gl.classList.remove('drag'); if (!drag) return; drag = null; if (power >= .02) shoot(); else { power = 0; powerUI(); } };
-gl.addEventListener('pointerup', up);
-gl.addEventListener('pointercancel', () => { drag = null; power = 0; powerUI(); gl.classList.remove('drag'); });
-addEventListener('keydown', (e) => {
-  audio.init();
-  const k = e.key.toLowerCase();
-  if (!$('modal').classList.contains('hide')) { if (k === 'escape') $('modal').classList.add('hide'); return; }
-  if (k === 'e' && state === 'roll') { e.preventDefault(); triggerRescue(); return; }
-  if (k === 'r' || (k === ' ' && state === 'end' && integrity === 0)) { e.preventDefault(); retry(); return; }
-  if (k === 'enter' && state === 'end') { e.preventDefault(); next(); }
-  if (state !== 'aim') return;
-  if (k.startsWith('arrow') || k === ' ') {
-    e.preventDefault();
-    if (power === 0 && lastShot) { power = lastShot.p / 100; angle = lastShot.a * Math.PI / 180; if (k !== ' ') { powerUI(); return; } }
-    if (k === 'arrowup') power = clamp(power + .01, 0, 1);
-    if (k === 'arrowdown') power = clamp(power - .01, 0, 1);
-    if (k === 'arrowleft') angle = clamp(angle + Math.PI / 360, -MAX_ANGLE, MAX_ANGLE);
-    if (k === 'arrowright') angle = clamp(angle - Math.PI / 360, -MAX_ANGLE, MAX_ANGLE);
-    powerUI(); if (k === ' ') shoot();
-  }
-});
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
-
-/* ---------- bucle (SOLO CÁMARA NORMAL Y CALIDAD ALTA) ---------- */
-const camPos = new THREE.Vector3(0, 2, -3.2), camLook = new THREE.Vector3(0, -.8, 1.5), wantP = new THREE.Vector3(), wantL = new THREE.Vector3();
-const slosh = { a:0, v:0, pz:0, av:0 };
-
-function updateCamera(dt) {
-  const p = bottle.position, portrait = camera.aspect < .8;
-  camera.fov = portrait ? 68 : 50;
-  const isReplay = replayT >= 0;
-
-  if (state === 'aim' || state === 'push') {
-    wantP.set(0, 2.55, -3.05); wantL.set(0, -1.35, 1.8);
-  } else if (state === 'end' && integrity === 0 && !isReplay) {
-    wantP.set(p.x * .4, p.y + 1.25, p.z - 1.35); wantL.set(p.x * .7, p.y - .3, p.z + .45);
-  } else if (!isReplay) {
-    wantP.set(p.x * .45, p.y + 1.55, p.z - 2.15); wantL.set(p.x * .7, p.y - .35, p.z + .8);
-  } else {
-    wantP.set(p.x > 0 ? -1.2 : 1.2, p.y + .65, p.z + 1.45); wantL.set(p.x, p.y, p.z);
-  }
-
-  const k = 1 - Math.pow(state === 'aim' ? .02 : .006, dt);
-  camPos.lerp(wantP, k); camLook.lerp(wantL, 1 - Math.pow(.001, dt));
-  camera.position.copy(camPos);
-  if (shake > .001) { camera.position.x += rand(-shake, shake); camera.position.y += rand(-shake, shake); shake *= Math.pow(.004, dt); }
-  camera.lookAt(camLook); camera.updateProjectionMatrix();
-}
-
-function updateLiquid(dt) {
-  if (!liquid) return;
-  const liq = resolvedLiquid(cur.bottle, cur.content);
-  const vz = replayT >= 0 ? 0 : S.v[2], acc = (vz - slosh.pz) / Math.max(dt, .001); slosh.pz = vz;
-  slosh.v += (-slosh.a * 90 - slosh.v * liq.damp + clamp(acc, -30, 30) * .28 + (state === 'roll' ? rand(-1, 1) * .3 : 0)) * dt;
-  slosh.a = clamp(slosh.a + slosh.v * dt, -.45, .45);
-  const b = BOTTLES[cur.bottle];
-  liqPlane.normal.set(0, -1, slosh.a).normalize();
-  const effectiveFill = Math.max(0.06, liq.fill * (1 - spilledRatio));
-  const level = bottle.position.y + b.r * (effectiveFill * 2 - 1) * .8;
-  liqPlane.constant = -liqPlane.normal.dot(new THREE.Vector3(bottle.position.x, level, bottle.position.z));
-}
-
-let last = performance.now(), clock = 0;
-function frame(now) {
-  requestAnimationFrame(frame);
-  const raw = Math.min((now - last) / 1000, .05); last = now; clock += raw;
-  if (slowT > 0) { slowT -= raw; if (slowT <= 0) timeScale = 1; }
-  const dt = raw * timeScale;
-
-  if (state === 'push') { launchT += raw; if (launchT > .13) launch(); }
-  if (state === 'roll') {
-    accum += dt;
-    while (accum >= DT && state === 'roll') { accum -= DT; simStep(); }
-    syncBottle();
-    frames.push({ t:S.t, p:S.p.slice(), q:S.q.slice() });
-    audio.roll(Math.hypot(...S.v), S.grounded, cur.bottle, cur.house);
-    $('sstep').textContent = Math.min(12, S.maxStep) + '/12';
-    if (S.maxStep > hiStep) {
-      hiStep = S.maxStep;
-      const key = `${cur.house}_${cur.bottle}`;
-      if ((save.bestStep[key] || 0) > 0 && hiStep === (save.bestStep[key] || 0) + 1 && hiStep < 12) {
-        toast('🔥 ¡Superaste tu marca!', '#ffc966');
-      }
-      if (hiStep === 12 && integrity > 0) {
-        slowT = .35; timeScale = .45; toast('¡Abajo!', '#8fe3b8');
-      }
-    }
-  }
-  if (replayT >= 0 && frames.length) {
-    replayT += raw * .45;
-    let i = frames.findIndex((f) => f.t >= replayT); if (i < 0) i = frames.length - 1;
-    bottle.position.set(...frames[i].p); bottle.quaternion.set(...frames[i].q);
-    if (replayT > frames[frames.length - 1].t + .5) { replayT = -1; $('result').classList.remove('hide'); }
-  }
-  if (state === 'end') { endT += raw; if (pending && endT > pending.delay) showResult(); }
-
-  updateFx(dt); updateLiquid(Math.max(dt, .001));
-  const b = BOTTLES[cur.bottle];
-  hand.visible = state === 'aim' || state === 'push' || (state === 'roll' && S.t < .3);
-  const back = state === 'aim' ? power * .5 : 0;
-  const reach = state === 'push' ? lerp(-power * .5, .12, (launchT / .13) ** 2) : state === 'roll' ? .12 - S.t * 1.2 : -back;
-  hand.position.set(-Math.sin(angle) * (b.r + .02 - reach), b.r + .04, START_Z - Math.cos(angle) * (b.r + .02 - reach));
-  hand.rotation.y = angle;
-  aim.visible = state === 'aim' && !!drag || (state === 'aim' && power > 0);
-  aim.position.set(0, .012, START_Z); aim.rotation.y = angle;
-  aimMat.color.setHSL(lerp(.4, 0, power), .8, .65);
-  aim.children.forEach((d, i) => { d.position.z = b.r + .12 + ((i + (clock * 2) % 1) * .1) * (.4 + power * .9); d.visible = i < 2 + power * 7; });
-  if (state === 'aim') bottle.quaternion.set(0, Math.sin(angle / 2), 0, Math.cos(angle / 2));
-
-  coins.forEach((c, i) => { c.rotation.y = clock * 2 + i; });
-  target.scale.setScalar(1 + Math.sin(clock * 3) * .03);
-  const sk = SKINS.find((s) => s.id === save.trail);
-  trail.visible = !!sk;
-  if (sk) {
-    trail.material.color.set(sk.trail);
-    if (state === 'roll') { trailPts.unshift(S.p.slice()); trailPts.length = Math.min(trailPts.length, 24); } else trailPts.pop();
-    trail.count = trailPts.length;
-    trailPts.forEach((p, i) => trail.setMatrixAt(i, M.makeScale(1 - i / 26, 1 - i / 26, 1 - i / 26).setPosition(...p)));
-    trail.instanceMatrix.needsUpdate = true;
-  }
-  const d = dustGeo.attributes.position;
-  for (let i = 0; i < d.count; i++) { let y = d.getY(i) + raw * .05; if (y > 1.5) y = -4; d.setY(i, y); d.setX(i, d.getX(i) + Math.sin(clock + i) * raw * .02); }
-  d.needsUpdate = true;
-
-  updateCamera(raw);
-  composer.render();
-}
-
-document.fonts?.ready.then(() => { if (state === 'aim') buildBottle(cur.bottle, cur.content); });
-loadLevel(levelIdx);
-if (save.seen) $('hint').classList.add('hide');
-$('loading').classList.add('hide');
-window.__game = { shot:(p, a = 0) => { power = p; angle = a; shoot(); }, ref:() => refOf(cur.house, cur.bottle), info:() => ({ state, integrity, got, end:S.p, step:S.maxStep }), level:loadLevel, sim:(k) => { for (let i = 0; i < k && state === 'roll'; i++) simStep(); syncBottle(); } };
-requestAnimationFrame(frame);
-</script>
-</body>
-</html>
+    if (-vn > impact) { impac
