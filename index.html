@@ -1,2404 +1,1438 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Pulso Fino — Botellas en la Escalera 3D</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <style>
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: #120e0b;
-      color: #f6f2ec;
-      touch-action: none;
-    }
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100dvh;
-      cursor: grab;
-      touch-action: none;
-    }
-    #canvas-container.pushing {
-      cursor: grabbing;
-    }
-    .glass-panel {
-      background: rgba(20, 16, 13, 0.66);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 244, 228, 0.14);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
-    }
-    .pill-btn {
-      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-      border: 1px solid rgba(255, 244, 228, 0.12);
-    }
-    .pill-btn:hover {
-      background: rgba(255, 244, 228, 0.14);
-    }
-    .pill-btn:active {
-      transform: scale(0.96);
-    }
-    .pill-btn.active {
-      background: rgba(245, 196, 122, 0.24);
-      border-color: rgba(245, 196, 122, 0.72);
-      color: #fff0d6;
-      box-shadow: 0 0 18px rgba(245, 196, 122, 0.22);
-    }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    @keyframes pulseSoft {
-      0%, 100% { transform: scale(1); opacity: 0.95; }
-      50% { transform: scale(1.04); opacity: 1; }
-    }
-    .pulse-soft {
-      animation: pulseSoft 0.7s ease-in-out infinite;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pulso Fino</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+:root{--ink:#fdf6ea;--mut:#c9b9a3;--glass:rgba(30,22,17,.74);--line:rgba(255,236,206,.16);--gold:#ffc966;--mint:#8fe3b8;--rose:#ff8a8a;--sky:#7dd3fc}
+html,body{width:100%;height:100%;overflow:hidden;background:#15100c;color:var(--ink);font:700 14px/1.35 Nunito,system-ui,sans-serif;touch-action:none}
+#gl{position:fixed;inset:0;cursor:grab}#gl.drag{cursor:grabbing}#gl canvas{display:block}
+.hide{display:none!important}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 32px rgba(0,0,0,.42)}
+button{font:inherit;color:var(--ink);background:rgba(255,236,206,.08);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;transition:transform .1s,background .15s}
+button:hover{background:rgba(255,236,206,.18)}button:active{transform:scale(.95)}
+button.on{background:rgba(255,201,102,.25);border-color:var(--gold)}
+button.main{background:var(--gold);color:#2a1a08;border-color:transparent;font-weight:900}
+button.pulse-rescue{background:rgba(125,211,252,.22);border-color:var(--sky);color:#e0f2fe}
+button:disabled{opacity:.42;cursor:default}
+#top{position:fixed;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start;pointer-events:none;z-index:4}
+#top>*{pointer-events:auto}
+#info{padding:10px 14px;min-width:225px}
+h1{font:800 19px Fraunces,serif;letter-spacing:.2px}
+.small{font-size:12px;color:var(--mut)}
+#xpbar,#pbar{height:6px;border-radius:9px;background:rgba(0,0,0,.45);overflow:hidden;margin-top:5px}
+#xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--mint),var(--gold));width:0}
+#actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#actions button{background:var(--glass)}
+#goal{position:fixed;left:50%;transform:translateX(-50%);top:112px;padding:8px 16px;text-align:center;z-index:3;white-space:nowrap;pointer-events:none}
+@media(min-width:700px){#goal{left:10px;transform:none;top:92px;text-align:left}}
+#goal .stars{letter-spacing:2px;color:var(--gold)}
+#bottom{position:fixed;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;z-index:3;pointer-events:none}
+#bottom>*{pointer-events:auto}
+#power{padding:10px 14px;width:min(330px,54vw)}
+#pbar{height:14px;position:relative;margin:6px 0 4px}
+#pfill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#8fe3b8,#ffc966,#ff8a8a);background-size:300px 100%}
+#plast{position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 6px #fff}
+#stats{padding:10px 16px;display:flex;gap:16px;text-align:center;align-items:center}
+#stats b{display:block;font:800 19px Fraunces,serif}
+#toast{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%) scale(.7);font:800 28px Fraunces,serif;text-align:center;text-shadow:0 4px 18px #000;opacity:0;pointer-events:none;z-index:6;transition:.22s cubic-bezier(.2,1.8,.4,1);width:92%}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#hint{position:fixed;left:50%;top:38%;transform:translateX(-50%);padding:10px 16px;text-align:center;width:min(395px,92vw);z-index:3;pointer-events:none}
+#result{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(410px,94vw);padding:16px;text-align:center;z-index:7;animation:up .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes up{from{transform:translate(-50%,40px);opacity:0}}
+#result h2{font:800 24px Fraunces,serif}
+#rstars{font-size:38px;letter-spacing:6px;margin:2px 0}
+#rstars span{display:inline-block;color:#5b4a39}#rstars span.got{color:var(--gold);animation:pop .5s backwards}
+@keyframes pop{from{transform:scale(2.6) rotate(-40deg);opacity:0}}
+#rpts{font:800 34px Fraunces,serif;color:var(--gold)}
+#rlines{font-size:12px;color:var(--mut);margin:4px 0 12px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#modal{position:fixed;inset:0;background:rgba(8,5,3,.65);display:flex;align-items:center;justify-content:center;z-index:9;padding:12px}
+#sheet{width:min(760px,100%);max-height:100%;overflow:auto;padding:18px;touch-action:pan-y}
+#sheet h2{font:800 22px Fraunces,serif;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+#sheet h3{font:800 14px Fraunces,serif;margin:14px 0 8px;color:var(--gold)}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.card{text-align:left;padding:10px}
+.card b{display:block}.card small{color:var(--mut);display:block}
+#vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 140px 40px rgba(255,60,60,.75);opacity:0;transition:opacity .35s;z-index:2}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#15100c;z-index:20;font:800 22px Fraunces,serif;text-align:center;padding:20px}
+@media(max-width:600px){#info{min-width:0;padding:8px 10px}h1{font-size:15px}#actions{max-width:190px}#actions button{padding:6px 9px;font-size:12px}#stats{padding:8px 10px;gap:10px}#stats b{font-size:15px}#goal{top:154px;font-size:12px;white-space:normal;width:92%}}
+</style>
 </head>
 <body>
-  <!-- Contenedor principal del lienzo WebGL -->
-  <div id="canvas-container"></div>
-
-  <!-- HUD Principal Superpuesto (100dvh, adaptable a PC y Celular) -->
-  <div class="fixed inset-0 pointer-events-none flex flex-col justify-between p-2.5 sm:p-5 z-10">
-
-    <!-- ZONA SUPERIOR -->
-    <div class="flex flex-col gap-2">
-      <div class="flex items-center justify-between gap-2">
-        <!-- Marca, Puntos y Récord -->
-        <div class="glass-panel rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 pointer-events-auto flex items-center gap-3">
-          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-300/30 to-amber-600/20 border border-amber-300/40 flex items-center justify-center text-amber-200 font-extrabold text-xs sm:text-sm">
-            3D
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-stone-100">Pulso Fino</h1>
-              <span id="mode-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30">
-                MODO LIBRE
-              </span>
-            </div>
-            <div class="flex items-center gap-2.5 text-[11px] text-stone-300/90 mt-0.5">
-              <span>Pts: <strong id="hud-score" class="text-amber-300">0</strong></span>
-              <span>•</span>
-              <span>Récord: <strong id="hud-best" class="text-emerald-300">0</strong></span>
-              <span>•</span>
-              <span>Racha: <strong id="hud-streak" class="text-cyan-300">0</strong></span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Acciones rápidas -->
-        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
-          <button id="btn-drawer" class="pill-btn glass-panel rounded-2xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5 text-amber-100">
-            <span>🏠 Casas y Botellas</span>
-            <span id="drawer-chevron" class="text-[10px] opacity-80">▼</span>
-          </button>
-
-          <button id="btn-mode-toggle" class="pill-btn glass-panel rounded-2xl px-3 py-2 text-xs font-semibold hidden sm:flex items-center gap-1.5 text-stone-100">
-            <span>🎯 Desafíos</span>
-          </button>
-
-          <button id="btn-camera" class="pill-btn glass-panel rounded-2xl px-2.5 py-2 text-xs font-semibold text-stone-100" title="Cambiar cámara (C)">
-            <span id="camera-label" class="text-amber-200">Cenital</span>
-          </button>
-
-          <button id="btn-sound" class="pill-btn glass-panel rounded-2xl px-2.5 py-2 text-xs font-semibold text-stone-100" title="Activar/Silenciar audio">
-            🔊
-          </button>
-
-          <button id="btn-reset" class="pill-btn rounded-2xl px-3 py-2 text-xs font-bold bg-amber-400 text-stone-950 border-none shadow-md" title="Reiniciar ya (R)">
-            R
-          </button>
-        </div>
-      </div>
-
-      <!-- Cajón desplegable de Casas, Botellas y Modos/Desafíos -->
-      <div id="custom-drawer" class="hidden glass-panel rounded-2xl p-3 sm:p-4 pointer-events-auto max-w-4xl w-full self-end space-y-3">
-        <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
-          <div class="flex items-center gap-1.5">
-            <button id="tab-free" class="pill-btn active rounded-xl px-3 py-1 text-xs font-semibold">Modo Libre</button>
-            <button id="tab-challenges" class="pill-btn rounded-xl px-3 py-1 text-xs font-semibold">10 Desafíos</button>
-          </div>
-          <span class="text-[11px] text-stone-400">Auto-reinicio en 1.0s • Tecla R instantánea</span>
-        </div>
-
-        <div id="panel-free" class="space-y-3">
-          <div>
-            <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">6 Casas Arquitectónicas (PBR 1024×1024)</div>
-            <div id="house-list" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-          </div>
-
-          <div>
-            <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">6 Botellas Horizontales</div>
-            <div id="bottle-list" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-          </div>
-        </div>
-
-        <div id="panel-challenges" class="hidden">
-          <div id="challenge-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2 max-h-56 overflow-y-auto pr-1"></div>
-        </div>
-      </div>
-
-      <!-- Banner de Desafío activo -->
-      <div id="challenge-banner" class="hidden self-center glass-panel rounded-full px-4 py-1.5 text-xs font-semibold text-amber-200 border-amber-300/40">
-        <span id="challenge-title">Nivel 1</span> — <span id="challenge-goal" class="text-stone-200 font-normal">Llevá la botella abajo</span>
-      </div>
-    </div>
-
-    <!-- ZONA CENTRAL: Avisos flotantes, tensión y temporizador de 1.0 segundo -->
-    <div class="flex flex-col items-center justify-center gap-2.5 my-auto">
-      <div id="floating-toast" class="hidden glass-panel rounded-full px-4 py-1.5 text-xs sm:text-sm font-bold text-amber-200 border-amber-300/50 pulse-soft"></div>
-
-      <div id="tutorial-hint" class="glass-panel rounded-2xl px-4 py-2.5 text-center max-w-sm border-amber-300/30">
-        <p class="text-xs sm:text-sm font-semibold text-stone-100">
-          Tocá o mantené clic y deslizá hacia adelante
-        </p>
-        <p class="text-[11px] text-stone-300/85 mt-0.5">
-          La mano se acomoda sola detrás de la botella horizontal • ¡Armá combos escalón a escalón!
-        </p>
-      </div>
-
-      <!-- Tarjeta compacta de estado final + Cuenta regresiva de 1.0 segundo -->
-      <div id="end-countdown-card" class="hidden glass-panel rounded-2xl px-5 py-4 w-full max-w-xs sm:max-w-sm text-center pointer-events-auto border border-white/20">
-        <div id="end-badge" class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1.5"></div>
-        <h2 id="end-title" class="text-lg sm:text-xl font-extrabold text-stone-100"></h2>
-        <p id="end-sub" class="text-xs text-stone-300 mt-0.5 mb-3"></p>
-
-        <div class="flex items-center justify-between text-[11px] text-amber-200 font-bold mb-1">
-          <span>Reinicio automático</span>
-          <span id="countdown-seconds">1.0s</span>
-        </div>
-        <div class="w-full h-2 bg-black/65 rounded-full overflow-hidden mb-3 border border-white/10">
-          <div id="countdown-bar" class="h-full bg-gradient-to-r from-amber-300 via-emerald-300 to-cyan-300" style="width: 100%;"></div>
-        </div>
-
-        <div class="flex items-center justify-center gap-2">
-          <button id="btn-pause-auto" class="pill-btn rounded-xl px-3 py-1.5 text-xs font-semibold text-stone-200">
-            ⏸ Pausar
-          </button>
-          <button id="btn-instant-next" class="pill-btn rounded-xl px-4 py-1.5 text-xs font-extrabold bg-amber-400 text-stone-950 border-none">
-            ▶ Reiniciar (R)
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ZONA INFERIOR: Medidor de Delicadeza + Combo, Escalón e Integridad -->
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-2">
-      <div class="glass-panel rounded-2xl px-3.5 py-2.5 w-full sm:w-72 pointer-events-auto">
-        <div class="flex items-center justify-between text-[11px] mb-1.5">
-          <span class="text-stone-300 font-semibold">Pulso / Empuje</span>
-          <span id="force-text" class="font-bold text-emerald-300">Listo</span>
-        </div>
-        <div class="relative w-full h-2.5 bg-black/60 rounded-full overflow-hidden border border-white/10">
-          <!-- Zona dulce amplia para empuje divertido y controlado -->
-          <div class="absolute inset-y-0 left-[10%] w-[52%] bg-emerald-400/20 border-x border-emerald-300/40 pointer-events-none"></div>
-          <div id="force-bar" class="h-full rounded-full transition-all duration-75 bg-gradient-to-r from-emerald-400 via-amber-300 to-rose-500" style="width: 0%;"></div>
-        </div>
-      </div>
-
-      <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex items-center justify-between sm:justify-end gap-4 sm:gap-5 pointer-events-auto">
-        <div>
-          <div class="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Combo</div>
-          <div id="combo-counter" class="text-sm sm:text-base font-extrabold text-cyan-300">x1</div>
-        </div>
-        <div class="h-7 w-px bg-white/10"></div>
-        <div>
-          <div class="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Escalón</div>
-          <div class="text-sm sm:text-base font-extrabold text-stone-100">
-            <span id="step-counter" class="text-amber-300">0</span> <span class="text-xs font-normal text-stone-400">/ 12</span>
-          </div>
-        </div>
-        <div class="h-7 w-px bg-white/10"></div>
-        <div>
-          <div class="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Integridad</div>
-          <div class="flex items-center gap-2">
-            <div class="w-20 sm:w-24 h-2 bg-black/60 rounded-full overflow-hidden border border-white/10">
-              <div id="integrity-bar" class="h-full bg-emerald-400 transition-all duration-150" style="width: 100%;"></div>
-            </div>
-            <span id="integrity-text" class="text-xs sm:text-sm font-extrabold text-emerald-300">100%</span>
-          </div>
-        </div>
-      </div>
-    </div>
+<div id="gl"></div>
+<div id="vig"></div>
+<div id="loading">Armando la escalera…</div>
+<div id="top">
+  <div id="info" class="panel"><h1>Pulso Fino</h1><div class="small" id="rank"></div><div id="xpbar"><i></i></div></div>
+  <div id="actions">
+    <button data-open="levels">Niveles</button>
+    <button data-open="modes">Modos y Desbloqueos</button>
+    <button id="bchaos" title="Combinación aleatoria en Práctica Libre">Caos</button>
+    <button data-open="shop">Tienda</button>
+    <button data-open="ach">Logros</button>
+    <button id="bsnd">Sonido</button>
   </div>
+</div>
+<div id="goal" class="panel"></div>
+<div id="toast"></div>
+<div id="hint" class="panel">Botella horizontal lista. Tocá, <b>arrastrá hacia atrás</b> y soltá.<br><span class="small">Durante la caída tenés 1 toque de <b>Equilibrar (E)</b>. Ganá monedas fuera de Niveles para desbloquear casas, botellas y contenidos.</span></div>
+<div id="bottom">
+  <div id="power" class="panel">
+    <div style="display:flex;justify-content:space-between"><span>Fuerza <b id="pval">0%</b></span><span>Ángulo <b id="aval">0°</b></span></div>
+    <div id="pbar"><div id="pfill"></div><div id="plast" class="hide"></div></div>
+    <div class="small" id="plasttxt">Sin tiro anterior</div>
+  </div>
+  <div id="stats" class="panel">
+    <div><span class="small">Escalón</span><b id="sstep">0/12</b></div>
+    <div><span class="small">Entera</span><b id="sint">100%</b></div>
+    <div><span class="small" id="s3l">Intento</span><b id="s3">1</b></div>
+    <button id="brescue" class="pulse-rescue hide" title="Micro-freno de equilibrio (E)">Equilibrar</button>
+  </div>
+</div>
+<div id="result" class="panel hide">
+  <h2 id="rtitle"></h2>
+  <div id="rstars"></div>
+  <div id="rpts"></div>
+  <div id="rlines"></div>
+  <div class="row">
+    <button id="rretry">Reintentar (R)</button>
+    <button id="rreplay">Repetición</button>
+    <button id="rnext" class="main">Siguiente ▶</button>
+  </div>
+</div>
+<div id="modal" class="hide"><div id="sheet" class="panel"></div></div>
 
-  <!-- Import Map para Three.js (incluyendo post-procesado y RoomEnvironment) y Cannon-es -->
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/",
-        "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const HOUSES = {
+  carpet: { id:'carpet', name:'Residencia Alfombra', tex:'carpet',   cost:0,  friction:0.9,  restitution:0.08, roll:0.075, impact:0.74, bonus:80 },
+  cabin:  { id:'cabin',  name:'Cabaña de Roble',     tex:'oak',      cost:0,  friction:0.6,  restitution:0.22, roll:0.050, impact:0.93, bonus:120 },
+  beach:  { id:'beach',  name:'Villa de Playa',      tex:'beach',    cost:18, friction:0.65, restitution:0.20, roll:0.058, impact:0.88, bonus:150 },
+  loft:   { id:'loft',   name:'Loft Industrial',     tex:'concrete', cost:32, friction:0.55, restitution:0.28, roll:0.040, impact:1.02, bonus:190 },
+  marble: { id:'marble', name:'Mansión Mármol',      tex:'marble',   cost:50, friction:0.38, restitution:0.32, roll:0.026, impact:1.08, bonus:240 },
+  castle: { id:'castle', name:'Castillo de Piedra',  tex:'stone',    cost:75, friction:0.6,  restitution:0.28, roll:0.046, impact:1.08, bonus:280 }
+};
+
+const BOTTLES = {
+  kids:     { id:'kids',     name:'Botella Kids',      cost:0,  mass:0.42, r:0.145, len:0.60, brk:9.0 },
+  thermos:  { id:'thermos',  name:'Térmica de Acero',  cost:0,  mass:0.90, r:0.150, len:0.68, brk:9.5 },
+  wine:     { id:'wine',     name:'Vino Reserva',      cost:15, mass:1.08, r:0.155, len:0.78, brk:6.9 },
+  champagne:{ id:'champagne',name:'Champagne',         cost:28, mass:1.20, r:0.165, len:0.80, brk:7.0 },
+  thin:     { id:'thin',     name:'Vidrio Fino',       cost:42, mass:0.46, r:0.135, len:0.66, brk:6.2 },
+  perfume:  { id:'perfume',  name:'Frasco de Perfume', cost:60, mass:0.64, r:0.125, len:0.54, brk:6.1 }
+};
+
+const CONTENTS = {
+  original: { id:'original', name:'Original',          cost:0,  color:null,     fill:null, massMul:1.00, sloshDamp:3.5, brkMul:1.00, desc:'El contenido natural de cada botella' },
+  water:    { id:'water',    name:'Agua Cristalina',   cost:0,  color:0x60d5ff, fill:0.62, massMul:0.98, sloshDamp:2.8, brkMul:1.00, desc:'Fluido ligero con oleaje rápido' },
+  wine:     { id:'wine',     name:'Vino Tinto',        cost:10, color:0x6e0d25, fill:0.68, massMul:1.04, sloshDamp:3.4, brkMul:1.00, desc:'Cuerpo medio y tono rubí profundo' },
+  honey:    { id:'honey',    name:'Miel Densa',        cost:20, color:0xd97706, fill:0.72, massMul:1.22, sloshDamp:7.2, brkMul:1.10, desc:'Viscosa: amortigua el oleaje y absorbe golpes' },
+  nitro:    { id:'nitro',    name:'Nitro Espumante',   cost:30, color:0x34d399, fill:0.58, massMul:0.92, sloshDamp:2.2, brkMul:0.94, desc:'Ligero y nervioso: rueda con más soltura' },
+  mercury:  { id:'mercury',  name:'Mercurio Líquido',  cost:45, color:0xcbd5e1, fill:0.45, massMul:1.48, sloshDamp:5.5, brkMul:0.92, desc:'Ultra pesado: gran inercia en la bajada' },
+  empty:    { id:'empty',    name:'Vacía (Aire)',      cost:12, color:0,        fill:0.00, massMul:0.68, sloshDamp:3.5, brkMul:1.04, desc:'Sin líquido: súper liviana y saltarina' }
+};
+
+const CHAOS_MODS = [
+  { id:'normal', name:'Estándar',        gravMul:1.00, fricMul:1.00, boostMul:1.00, desc:'Física equilibrada' },
+  { id:'lunar',  name:'Brisa Ligera',    gravMul:0.80, fricMul:0.95, boostMul:0.96, desc:'Caída más flotante y suave' },
+  { id:'slick',  name:'Escalera Pulida', gravMul:1.04, fricMul:0.62, boostMul:1.04, desc:'Menos agarre en los peldaños' },
+  { id:'heavy',  name:'Inercia Alta',    gravMul:1.16, fricMul:1.12, boostMul:1.10, desc:'Descenso más rápido y exigente' }
+];
+
+// ===== FÍSICA PROPIA: rodado horizontal exacto sobre la escalera =====
+const NUM_STEPS = 12, STEP_D = 0.62, STEP_H = 0.36, STAIR_W = 3.2;
+const LAND_D = 2.4, FLOOR_D = 4.4, BASE_GRAV = 16, DT = 1 / 480;
+const BOTTOM_Z = NUM_STEPS * STEP_D, END_Z = BOTTOM_Z + FLOOR_D;
+const START_Z = -1.35;
+
+let activeMod = CHAOS_MODS[0];
+const currentGrav = () => BASE_GRAV * activeMod.gravMul;
+
+function effectiveBottle(bId, cId = 'original') {
+  const b = BOTTLES[bId];
+  const c = CONTENTS[cId] || CONTENTS.original;
+  if (bId === 'thermos' || c.id === 'original') return b;
+  return { ...b, mass: b.mass * c.massMul, brk: b.brk * c.brkMul };
+}
+
+function surfaceY(z) {
+  if (z < 0) return 0;
+  return -Math.min(NUM_STEPS, Math.floor(z / STEP_D) + 1) * STEP_H;
+}
+
+function newBody(b, power, angle) {
+  const speed = (1.9 + power * 3.4) * activeMod.boostMul;
+  const yaw = angle;
+  const axis = [Math.cos(yaw), 0, -Math.sin(yaw)];
+  const dir = [Math.sin(yaw), 0, Math.cos(yaw)];
+  const half = yaw / 2;
+  return {
+    p: [0, b.r + 0.001, START_Z],
+    q: [0, Math.sin(half), 0, Math.cos(half)],
+    v: [dir[0] * speed, 0, dir[2] * speed],
+    w: [axis[0] * speed / b.r, 0, axis[2] * speed / b.r],
+    t: 0, still: 0, air: false, grounded: true, maxStep: 0, path: null
+  };
+}
+
+function rings(b) {
+  if (b._rings) return b._rings;
+  const L = b.len, r = b.r;
+  return (b._rings = [
+    [0.47 * L, r * 0.93], [0.42 * L, r], [0.22 * L, r], [0.0, r], [-0.13 * L, r],
+    [-0.24 * L, r * 0.68], [-0.36 * L, r * 0.40], [-0.52 * L, r * 0.44]
+  ]);
+}
+
+function axisOf(q) {
+  const [x, y, z, w] = q;
+  return [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)];
+}
+
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+function gatherContacts(S, b) {
+  const a = axisOf(S.q), out = [];
+  const add = (pt, n, depth) => out.push({ r: [pt[0] - S.p[0], pt[1] - S.p[1], pt[2] - S.p[2]], n, depth });
+  const deep = (c, rad, n) => {
+    const d = dot(n, a);
+    let ux = n[0] - d * a[0], uy = n[1] - d * a[1], uz = n[2] - d * a[2];
+    const l = Math.hypot(ux, uy, uz);
+    if (l < 1e-5) return c.slice();
+    return [c[0] - rad * ux / l, c[1] - rad * uy / l, c[2] - rad * uz / l];
+  };
+  for (const [s, rad] of rings(b)) {
+    const c = [S.p[0] + a[0] * s, S.p[1] + a[1] * s, S.p[2] + a[2] * s];
+    const low = deep(c, rad, [0, 1, 0]);
+    if (low[2] > -LAND_D && low[2] < END_Z) {
+      const y = surfaceY(low[2]);
+      if (low[1] < y && low[1] > y - 0.2) add(low, [0, 1, 0], y - low[1]);
+    }
+    const k0 = Math.floor(c[2] / STEP_D);
+    for (let k = Math.max(0, k0 - 1); k <= Math.min(NUM_STEPS - 1, k0 + 1); k++) {
+      const ez = k * STEP_D, ey = -k * STEP_H;
+      if (c[2] > ez && c[1] > ey) {
+        const d = [0, ey - c[1], ez - c[2]];
+        const da = dot(d, a);
+        const px = d[0] - da * a[0], py = d[1] - da * a[1], pz = d[2] - da * a[2];
+        const l = Math.hypot(px, py, pz);
+        if (l < rad && l > 1e-5) add([c[0] + px, c[1] + py, c[2] + pz], [-px / l, -py / l, -pz / l], rad - l);
+      }
+      const back = deep(c, rad, [0, 0, 1]);
+      if (back[2] < ez && back[2] > ez - 0.16 && back[1] < ey && back[1] > ey - STEP_H)
+        add(back, [0, 0, 1], ez - back[2]);
+    }
+    for (const [n, limit, i] of [[[1, 0, 0], -STAIR_W / 2, 0], [[-1, 0, 0], STAIR_W / 2, 0], [[0, 0, 1], -LAND_D, 2], [[0, 0, -1], END_Z, 2]]) {
+      const e = deep(c, rad, n);
+      const depth = (limit - e[i]) * n[i];
+      if (depth > 0) add(e, n, depth);
+    }
+  }
+  return out;
+}
+
+function invI(S, b, a, v) {
+  const Ia = 0.72 * b.mass * b.r * b.r;
+  const It = b.mass * (b.r * b.r / 2 + b.len * b.len / 12);
+  const d = dot(v, a);
+  return [
+    v[0] / It + a[0] * d * (1 / Ia - 1 / It),
+    v[1] / It + a[1] * d * (1 / Ia - 1 / It),
+    v[2] / It + a[2] * d * (1 / Ia - 1 / It)
+  ];
+}
+
+function physStep(S, b, h) {
+  const G = currentGrav();
+  const fric = h.friction * activeMod.fricMul;
+  const rollRes = h.roll * activeMod.fricMul;
+
+  S.v[1] -= G * DT;
+  const a = axisOf(S.q);
+  const cs = gatherContacts(S, b);
+  let impact = 0, hit = null;
+  const pointVel = (r) => { const t = cross(S.w, r); return [S.v[0] + t[0], S.v[1] + t[1], S.v[2] + t[2]]; };
+  const impulse = (r, J) => {
+    S.v[0] += J[0] / b.mass; S.v[1] += J[1] / b.mass; S.v[2] += J[2] / b.mass;
+    const dw = invI(S, b, a, cross(r, J));
+    S.w[0] += dw[0]; S.w[1] += dw[1]; S.w[2] += dw[2];
+  };
+  const effMass = (r, n) => 1 / (1 / b.mass + dot(cross(invI(S, b, a, cross(r, n)), r), n));
+  for (const c of cs) {
+    const vn = dot(pointVel(c.r), c.n);
+    c.m = effMass(c.r, c.n);
+    c.target = vn < -1.0 ? -vn * h.restitution : 0;
+    c.jn = 0;
+    if (-vn > impact) { impact = -vn; hit = c; }
+  }
+  for (let it = 0; it < 10; it++) {
+    for (let i = 0; i < cs.length; i++) {
+      const c = cs[it & 1 ? cs.length - 1 - i : i];
+      let vn = dot(pointVel(c.r), c.n);
+      const jOld = c.jn;
+      c.jn = Math.max(0, c.jn + (c.target - vn) * c.m);
+      const dj = c.jn - jOld;
+      if (dj) impulse(c.r, [c.n[0] * dj, c.n[1] * dj, c.n[2] * dj]);
+      const pv = pointVel(c.r); vn = dot(pv, c.n);
+      const t = [pv[0] - vn * c.n[0], pv[1] - vn * c.n[1], pv[2] - vn * c.n[2]];
+      const tl = Math.hypot(t[0], t[1], t[2]);
+      if (tl > 1e-5 && c.jn > 0) {
+        const tn = [t[0] / tl, t[1] / tl, t[2] / tl];
+        const jt = Math.min(tl * effMass(c.r, tn), fric * c.jn) * 0.8;
+        impulse(c.r, [-tn[0] * jt, -tn[1] * jt, -tn[2] * jt]);
       }
     }
-  </script>
+  }
+  let cx = 0, cy = 0, cz = 0;
+  for (const c of cs) {
+    const d = Math.max(0, c.depth - 0.0015) * 0.3;
+    if (Math.abs(c.n[0] * d) > Math.abs(cx)) cx = c.n[0] * d;
+    if (Math.abs(c.n[1] * d) > Math.abs(cy)) cy = c.n[1] * d;
+    if (Math.abs(c.n[2] * d) > Math.abs(cz)) cz = c.n[2] * d;
+  }
+  S.p[0] += cx; S.p[1] += cy; S.p[2] += cz;
+  S.grounded = cs.length > 0;
+  if (S.grounded) {
+    const sp = Math.hypot(S.v[0], S.v[2]);
+    const dec = rollRes * G * DT * (S.p[2] > BOTTOM_Z ? 1.6 : 1);
+    const f = sp > dec ? (sp - dec) / sp : 0;
+    S.v[0] *= f; S.v[2] *= f;
+    S.w[0] *= f; S.w[1] *= 0.994; S.w[2] *= f;
+  }
+  S.p[0] += S.v[0] * DT; S.p[1] += S.v[1] * DT; S.p[2] += S.v[2] * DT;
+  const [wx, wy, wz] = S.w, [qx, qy, qz, qw] = S.q, k = DT / 2;
+  S.q[0] += k * (wx * qw + wy * qz - wz * qy);
+  S.q[1] += k * (wy * qw + wz * qx - wx * qz);
+  S.q[2] += k * (wz * qw + wx * qy - wy * qx);
+  S.q[3] += k * (-wx * qx - wy * qy - wz * qz);
+  const ql = Math.hypot(...S.q);
+  S.q[0] /= ql; S.q[1] /= ql; S.q[2] /= ql; S.q[3] /= ql;
+  S.t += DT;
+  S.maxStep = Math.max(S.maxStep, Math.min(NUM_STEPS, Math.max(0, Math.floor(S.p[2] / STEP_D) + (S.p[2] > 0 ? 1 : 0))));
+  const moving = Math.hypot(...S.v);
+  S.still = S.grounded && moving < 0.12 ? S.still + DT : 0;
+  S.hitNormal = hit ? hit.n : null;
+  S.hitOffset = hit ? hit.r : null;
+  return impact > 0.7 ? impact : 0;
+}
 
-  <script type="module">
-    import * as THREE from 'three';
-    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-    import * as CANNON from 'cannon-es';
+function damageFor(eff, brk) {
+  const x = eff / brk;
+  return x < 0.68 ? 0 : Math.round((x - 0.68) * 130);
+}
 
-    // =========================================================================
-    // 1. CATÁLOGO DE 6 CASAS ARQUITECTÓNICAS, 6 BOTELLAS Y 10 DESAFÍOS
-    // =========================================================================
-    const HOUSES = {
-      cabin: {
-        id: 'cabin',
-        name: 'Cabaña de Roble',
-        icon: '🪵',
-        textureType: 'wood',
-        stepBase: '#8c5832',
-        stepGrain: '#5b3419',
-        wallColor: 0xdfd3c3,
-        trimColor: 0x5c361a,
-        rugColor: 0x9e3b2b,
-        ambientHex: 0x18110c,
-        lightHex: 0xffe4bd,
-        lightIntensity: 2.35,
-        roughness: 0.44,
-        metalness: 0.04,
-        friction: 0.50,
-        restitution: 0.25,
-        impactMult: 0.96,
-        reverbDelay: 0.08,
-        reverbDecay: 0.16,
-        bonusPts: 120
-      },
-      marble: {
-        id: 'marble',
-        name: 'Mansión Mármol',
-        icon: '🏛️',
-        textureType: 'marble',
-        stepBase: '#e7e4de',
-        stepGrain: '#9a9389',
-        wallColor: 0xf1eee9,
-        trimColor: 0xd4af37,
-        rugColor: 0x243b55,
-        ambientHex: 0x14171c,
-        lightHex: 0xfff6e8,
-        lightIntensity: 2.55,
-        roughness: 0.13,
-        metalness: 0.12,
-        friction: 0.20,
-        restitution: 0.45,
-        impactMult: 1.24,
-        reverbDelay: 0.18,
-        reverbDecay: 0.34,
-        bonusPts: 240
-      },
-      carpet: {
-        id: 'carpet',
-        name: 'Residencia Alfombra',
-        icon: '🧶',
-        textureType: 'carpet',
-        stepBase: '#6b3838',
-        stepGrain: '#441f1f',
-        wallColor: 0xe6ddd0,
-        trimColor: 0xc5a059,
-        rugColor: 0x7c4444,
-        ambientHex: 0x161010,
-        lightHex: 0xffdfb8,
-        lightIntensity: 2.15,
-        roughness: 0.92,
-        metalness: 0.0,
-        friction: 0.82,
-        restitution: 0.08,
-        impactMult: 0.64,
-        reverbDelay: 0.04,
-        reverbDecay: 0.08,
-        bonusPts: 80
-      },
-      loft: {
-        id: 'loft',
-        name: 'Loft Industrial',
-        icon: '🏙️',
-        textureType: 'concrete',
-        stepBase: '#6e7278',
-        stepGrain: '#474a4f',
-        wallColor: 0x8b6252,
-        trimColor: 0x25282c,
-        rugColor: 0x374151,
-        ambientHex: 0x101318,
-        lightHex: 0xf7efe4,
-        lightIntensity: 2.3,
-        roughness: 0.56,
-        metalness: 0.14,
-        friction: 0.38,
-        restitution: 0.34,
-        impactMult: 1.12,
-        reverbDelay: 0.22,
-        reverbDecay: 0.38,
-        bonusPts: 190
-      },
-      beach: {
-        id: 'beach',
-        name: 'Villa de Playa',
-        icon: '🏖️',
-        textureType: 'beachwood',
-        stepBase: '#cfb997',
-        stepGrain: '#9c8360',
-        wallColor: 0xf7f3eb,
-        trimColor: 0x3b82f6,
-        rugColor: 0x0ea5e9,
-        ambientHex: 0x111921,
-        lightHex: 0xfff8e7,
-        lightIntensity: 2.65,
-        roughness: 0.62,
-        metalness: 0.02,
-        friction: 0.54,
-        restitution: 0.22,
-        impactMult: 0.88,
-        reverbDelay: 0.12,
-        reverbDecay: 0.22,
-        bonusPts: 150
-      },
-      castle: {
-        id: 'castle',
-        name: 'Castillo de Piedra',
-        icon: '🏰',
-        textureType: 'stone',
-        stepBase: '#7c7872',
-        stepGrain: '#4d4a46',
-        wallColor: 0x9e978e,
-        trimColor: 0x57534e,
-        rugColor: 0x7f1d1d,
-        ambientHex: 0x141210,
-        lightHex: 0xffd79e,
-        lightIntensity: 2.2,
-        roughness: 0.78,
-        metalness: 0.06,
-        friction: 0.44,
-        restitution: 0.30,
-        impactMult: 1.18,
-        reverbDelay: 0.26,
-        reverbDecay: 0.45,
-        bonusPts: 280
-      }
-    };
+const REFS = {"carpet_kids":{"p":52,"coins":[[-0.017,-0.702,1.674],[-0.131,-2.047,3.93],[-0.316,-3.44,6.112]],"target":[-0.027,10.895],"win":57},"carpet_thermos":{"p":53,"coins":[[-0.003,-0.706,1.65],[-0.245,-2.075,4.053],[-0.976,-3.48,6.389]],"target":[-1.412,8.235],"win":57},"carpet_wine":{"p":47,"coins":[[-0.021,-0.613,1.429],[0.15,-1.714,3.684],[0.02,-3.112,6.169]],"target":[-1.434,11.282],"win":61},"carpet_champagne":{"p":56,"coins":[[-0.001,-0.674,1.64],[-0.054,-1.99,3.857],[-0.281,-3.438,6.319]],"target":[-1.279,9.026],"win":60},"carpet_thin":{"p":65,"coins":[[-0.013,-0.776,1.811],[-0.12,-2.114,4.1],[-0.447,-3.47,6.415]],"target":[-1.437,8.526],"win":55},"carpet_perfume":{"p":75,"coins":[[-0.019,-0.688,1.709],[-0.103,-2.055,3.979],[-0.207,-3.352,6.308]],"target":[-1.458,11.156],"win":48},"cabin_kids":{"p":43,"coins":[[-0.038,-0.826,1.549],[-0.324,-1.832,3.787],[-1.261,-3.147,6.264]],"target":[-1.289,9.501],"win":64},"cabin_thermos":{"p":39,"coins":[[-0.045,-0.913,1.703],[-0.088,-1.978,3.865],[-0.733,-3.367,6.187]],"target":[-1.37,7.924],"win":68},"cabin_wine":{"p":50,"coins":[[-0.024,-0.661,1.568],[-0.368,-1.927,3.829],[-0.78,-3.165,6.205]],"target":[-1.096,9.709],"win":54},"cabin_champagne":{"p":53,"coins":[[-0.023,-0.612,1.55],[-0.085,-1.948,3.706],[-0.262,-3.122,6.006]],"target":[-1.326,9.701],"win":65},"cabin_thin":{"p":68,"coins":[[-0.021,-0.618,1.732],[-0.1,-1.877,3.837],[-0.555,-3.206,6.129]],"target":[-1.353,9.951],"win":33},"cabin_perfume":{"p":67,"coins":[[-0.031,-0.682,1.834],[-0.155,-2.125,4.042],[-0.334,-3.458,6.385]],"target":[-1.249,9.824],"win":21},"beach_kids":{"p":44,"coins":[[-0.039,-0.926,1.641],[-0.149,-2.074,3.871],[-0.283,-3.143,6.175]],"target":[-1.277,10.74],"win":61},"beach_thermos":{"p":46,"coins":[[-0.008,-0.917,1.759],[-0.128,-2.14,3.997],[-0.499,-3.424,6.32]],"target":[-1.371,8.944],"win":61},"beach_wine":{"p":44,"coins":[[-0.024,-0.801,1.529],[-0.21,-1.986,3.652],[-0.489,-3.144,6.044]],"target":[-1.124,8.834],"win":65},"beach_champagne":{"p":58,"coins":[[-0.025,-0.657,1.669],[0.039,-2.016,3.832],[-0.195,-3.278,6.244]],"target":[-1.376,9.66],"win":63},"beach_thin":{"p":50,"coins":[[-0.03,-0.765,1.644],[-0.093,-2.057,3.904],[-0.246,-3.31,6.165]],"target":[-1.27,9.269],"win":58},"beach_perfume":{"p":52,"coins":[[-0.038,-0.951,1.932],[-0.208,-2.487,4.596],[-1.366,-3.592,6.95]],"target":[-1.387,7.9],"win":35},"loft_kids":{"p":33,"coins":[[-0.086,-0.878,1.963],[-1.281,-2.442,4.798],[-1.166,-3.591,6.553]],"target":[-1.441,7.857],"win":72},"loft_thermos":{"p":40,"coins":[[-0.041,-0.929,1.697],[0.025,-1.981,4.028],[-1.307,-3.439,6.788]],"target":[-1.315,8.523],"win":69},"loft_wine":{"p":36,"coins":[[-0.034,-0.826,1.558],[-0.41,-1.939,3.635],[-0.086,-3.019,5.992]],"target":[-1.33,9.68],"win":35},"loft_champagne":{"p":53,"coins":[[-0.025,-0.574,1.59],[-0.12,-1.739,3.55],[-0.576,-3.162,6.081]],"target":[-1.202,8.79],"win":41},"loft_thin":{"p":37,"coins":[[-0.034,-0.731,1.499],[0.007,-1.727,3.583],[0.06,-3.309,5.996]],"target":[-0.784,11.386],"win":22},"loft_perfume":{"p":17,"coins":[[-0.653,-1.289,2.543],[-1.332,-3.014,5.392],[-1.146,-3.829,6.672]],"target":[-0.925,7.836],"win":12},"marble_kids":{"p":31,"coins":[[-0.073,-0.861,1.92],[-0.447,-2.689,4.749],[-1.282,-4.135,7.42]],"target":[-1.283,7.558],"win":72},"marble_thermos":{"p":26,"coins":[[-0.121,-0.658,1.598],[-0.587,-1.948,3.993],[-1.175,-3.431,6.231]],"target":[-1.224,9.277],"win":82},"marble_wine":{"p":29,"coins":[[-0.037,-0.928,1.57],[-0.394,-1.952,3.54],[-0.477,-2.997,5.929]],"target":[-0.997,10.466],"win":28},"marble_champagne":{"p":33,"coins":[[-0.039,-0.885,1.626],[-0.675,-2.079,3.943],[-1.136,-3.355,6.236]],"target":[-1.289,9.227],"win":44},"marble_thin":{"p":18,"coins":[[-0.249,-0.761,1.678],[-1.219,-1.856,3.945],[-1.275,-3.52,6.412]],"target":[-1.42,8.091],"win":6},"marble_perfume":{"p":26,"coins":[[-0.099,-0.647,1.494],[-1.054,-1.972,3.933],[-1.247,-3.27,6.317]],"target":[-1.307,10.54],"win":17},"castle_kids":{"p":50,"coins":[[-0.042,-0.7,1.698],[-0.243,-1.982,3.892],[-0.379,-3.336,6.144]],"target":[-0.982,9.843],"win":66},"castle_thermos":{"p":40,"coins":[[-0.043,-0.84,1.607],[0.018,-1.906,3.794],[-0.343,-3.147,6.054]],"target":[-1.378,8.637],"win":72},"castle_wine":{"p":33,"coins":[[-0.35,-1.025,2.29],[-1.382,-2.714,5.261],[-0.446,-3.196,6.183]],"target":[-1.445,8.225],"win":27},"castle_champagne":{"p":35,"coins":[[-0.046,-0.883,1.67],[-0.407,-1.947,3.781],[-0.136,-3.001,6.131]],"target":[-1.318,10.116],"win":33},"castle_thin":{"p":23,"coins":[[-0.204,-0.667,1.599],[-0.872,-1.987,3.829],[-0.944,-3.386,6.301]],"target":[-1.41,8.134],"win":10},"castle_perfume":{"p":36,"coins":[[-0.057,-0.91,1.71],[-0.191,-2.197,4.228],[-1.403,-3.658,6.975]],"target":[-0.124,8.945],"win":12}};
 
-    const BOTTLES = {
-      thin: {
-        id: 'thin',
-        name: 'Vidrio Fino',
-        icon: '🫙',
-        mass: 0.48,
-        radius: 0.14,
-        length: 0.66,
-        breakThreshold: 4.55,
-        glassColor: 0xb8f2e6,
-        transmission: 0.96,
-        roughness: 0.04,
-        metalness: 0.0,
-        ior: 1.52,
-        thickness: 0.28,
-        liquidColor: 0xf59e0b,
-        labelColor: '#fef3c7',
-        labelText: 'CRISTAL FINO',
-        isMetal: false,
-        bonusPts: 180
-      },
-      wine: {
-        id: 'wine',
-        name: 'Vino Reserva',
-        icon: '🍷',
-        mass: 1.05,
-        radius: 0.155,
-        length: 0.74,
-        breakThreshold: 5.55,
-        glassColor: 0x1f4d32,
-        transmission: 0.78,
-        roughness: 0.07,
-        metalness: 0.04,
-        ior: 1.54,
-        thickness: 0.34,
-        liquidColor: 0x6b142a,
-        labelColor: '#f5e6cc',
-        labelText: 'RESERVA 2021',
-        isMetal: false,
-        bonusPts: 140
-      },
-      champagne: {
-        id: 'champagne',
-        name: 'Champagne',
-        icon: '🥂',
-        mass: 1.15,
-        radius: 0.15,
-        length: 0.76,
-        breakThreshold: 6.1,
-        glassColor: 0x74c69d,
-        transmission: 0.85,
-        roughness: 0.05,
-        metalness: 0.06,
-        ior: 1.53,
-        thickness: 0.38,
-        liquidColor: 0xfde68a,
-        labelColor: '#fffbeb',
-        labelText: 'BRUT DORÉ',
-        isMetal: false,
-        bonusPts: 170
-      },
-      thermos: {
-        id: 'thermos',
-        name: 'Térmica Acero',
-        icon: '🥫',
-        mass: 0.88,
-        radius: 0.15,
-        length: 0.68,
-        breakThreshold: 9.8,
-        glassColor: 0xd6d3d1,
-        transmission: 0.0,
-        roughness: 0.22,
-        metalness: 0.88,
-        ior: 1.5,
-        thickness: 0.1,
-        liquidColor: 0x000000,
-        labelColor: '#1c1917',
-        labelText: 'THERMO PRO',
-        isMetal: true,
-        bonusPts: 70
-      },
-      perfume: {
-        id: 'perfume',
-        name: 'Perfume Cristal',
-        icon: '✨',
-        mass: 0.62,
-        radius: 0.135,
-        length: 0.56,
-        breakThreshold: 4.3,
-        glassColor: 0xfde2e4,
-        transmission: 0.94,
-        roughness: 0.05,
-        metalness: 0.08,
-        ior: 1.56,
-        thickness: 0.3,
-        liquidColor: 0xf472b6,
-        labelColor: '#fdf2f8',
-        labelText: 'LUMIÈRE',
-        isMetal: false,
-        bonusPts: 220
-      },
-      kids: {
-        id: 'kids',
-        name: 'Botella Kids',
-        icon: '🧸',
-        mass: 0.42,
-        radius: 0.145,
-        length: 0.58,
-        breakThreshold: 9.5,
-        glassColor: 0x38bdf8,
-        transmission: 0.55,
-        roughness: 0.25,
-        metalness: 0.0,
-        ior: 1.49,
-        thickness: 0.2,
-        liquidColor: 0x4ade80,
-        labelColor: '#f0f9ff',
-        labelText: 'KIDS POP',
-        isMetal: false,
-        bonusPts: 90
-      }
-    };
+const $ = (id) => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
+const MAX_ANGLE = 12 * Math.PI / 180;
 
-    const CHALLENGES = [
-      { id: 1, name: 'Primer Desliz', house: 'carpet', bottle: 'kids', goalText: 'Bajá la Botella Kids por la Alfombra', minIntegrity: 1 },
-      { id: 2, name: 'Roble Suave', house: 'cabin', bottle: 'thermos', goalText: 'Llegá abajo en la Cabaña de Roble', minIntegrity: 1 },
-      { id: 3, name: 'Brisa Marina', house: 'beach', bottle: 'thin', goalText: 'Salvà el Vidrio Fino en Villa de Playa', minIntegrity: 1 },
-      { id: 4, name: 'Bodega Real', house: 'cabin', bottle: 'wine', goalText: 'Descendé el Vino Reserva sin romperlo', minIntegrity: 1 },
-      { id: 5, name: 'Brindis Dorado', house: 'loft', bottle: 'champagne', goalText: 'Llevá el Champagne por el Loft', minIntegrity: 1 },
-      { id: 6, name: 'Carrara Puro', house: 'marble', bottle: 'thin', goalText: 'Domá el Mármol con Vidrio Fino', minIntegrity: 1 },
-      { id: 7, name: 'Esencia Frágil', house: 'beach', bottle: 'perfume', goalText: 'Cuidá el Perfume Cristal hasta el final', minIntegrity: 1 },
-      { id: 8, name: 'Muralla Viva', house: 'castle', bottle: 'wine', goalText: 'Cruzá los 12 escalones del Castillo', minIntegrity: 1 },
-      { id: 9, name: 'Casi Intacto', house: 'marble', bottle: 'champagne', goalText: 'Llegá con al menos 65% de integridad', minIntegrity: 65 },
-      { id: 10, name: 'Maestro del Pulso', house: 'castle', bottle: 'thin', goalText: 'Desafío final: Vidrio Fino en el Castillo', minIntegrity: 1 }
-    ];
+/* ---------- aspecto de casas y botellas ---------- */
+const LOOK = {
+  carpet:{wall:'#dccbb8',low:'#f3ead9',riser:'#efe6d6',trim:'#5a3522',sky:'#1b120f',sun:0xffd9ae,art:['#a4483f','#e4b363','#3f5e5a'],rev:1.0,hz:1800},
+  cabin: {wall:'#c8a983',low:'#8a5f3b',riser:'#e9dcc4',trim:'#4a2c17',sky:'#17100a',sun:0xffe0b0,art:['#4f6f52','#d9a066','#7a3e2b'],rev:1.4,hz:3200},
+  beach: {wall:'#cfe4e6',low:'#f8f4ea',riser:'#fbf8f0',trim:'#4d8fa8',sky:'#14202a',sun:0xfff2d6,art:['#2a9d8f','#e9c46a','#88c0d0'],rev:1.1,hz:4200},
+  loft:  {wall:'#9a5d48',low:'#4a4c52',riser:'#3a3c41',trim:'#222327',sky:'#101216',sun:0xffeede,art:['#e76f51','#264653','#f4a261'],rev:2.0,hz:5200,brick:true},
+  marble:{wall:'#e9e3da',low:'#f6f2ec',riser:'#f4f0ea',trim:'#b8933a',sky:'#14161c',sun:0xfff4e4,art:['#243b55','#d4af37','#8d99ae'],rev:2.4,hz:7000},
+  castle:{wall:'#8f877b',low:'#6d665d',riser:'#766f66',trim:'#3d2b1d',sky:'#110e0c',sun:0xffc98a,art:['#7f1d1d','#c9a227','#1f3b2d'],rev:3.0,hz:4500,brick:true}
+};
+const GLASS = {
+  kids:     {tint:0x7fd4ff, dist:1.2, liq:0x6fdc6a, fill:.55, cap:0xffd23f, label:['#fff4c2','#e4572e','KIDS POP','limonada'], f:[420,730,1100], dec:.09},
+  thermos:  {metal:true, tint:0xb9c4c9, cap:0x222428, label:['#24303a','#e8eef2','TERMO','acero 18/8'], f:[520,1430,2710], dec:.55},
+  wine:     {tint:0x2e6b3a, dist:.55, liq:0x5a0b1e, fill:.68, cap:0x7a1020, label:['#f3e6c8','#5a0b1e','Reserva','Malbec · Mendoza'], f:[920,1760,2890], dec:.35},
+  champagne:{tint:0x58a35c, dist:.8, liq:0xe8c15a, fill:.74, cap:0xd9ae3c, label:['#171410','#e5c36a','Brut','méthode traditionnelle'], f:[1280,2430,3770], dec:.4},
+  thin:     {tint:0xdffbf4, dist:4, liq:0xf08a1c, fill:.45, cap:0xb98a5a, label:['#fffaf0','#8a5a2b','Cristal','soplado a mano'], f:[2350,4180,6350], dec:.6},
+  perfume:  {tint:0xffd9e6, dist:2, liq:0xf06aa8, fill:.6, cap:0xd9b44a, label:['#fff1f5','#9d2f63','Lumière','eau de parfum'], f:[3100,5200,7400], dec:.65}
+};
+const SKINS = [
+  {id:'classic',name:'Clásica',cost:0,desc:'La etiqueta de siempre'},
+  {id:'gold',name:'Edición oro',cost:15,desc:'Etiqueta y tapa doradas',label:['#caa13c','#2a1a05'],cap:0xe2b93b},
+  {id:'night',name:'Medianoche',cost:30,desc:'Etiqueta azul noche',label:['#17213f','#a9c4ff'],cap:0x2b3a67},
+  {id:'candy',name:'Caramelo',cost:50,desc:'Rosa y menta',label:['#ffc2d9','#1f6f5c'],cap:0x7ee0c3},
+  {id:'tfire',name:'Estela de fuego',cost:25,desc:'Deja rastro naranja',trail:0xff7a2f},
+  {id:'taurora',name:'Estela aurora',cost:60,desc:'Deja rastro turquesa',trail:0x4ff0d0}
+];
+const LEVELS = [
+  ['Primer desliz','carpet','kids'],['Roble suave','cabin','thermos'],['Brisa marina','beach','kids'],['Bodega del abuelo','cabin','wine'],
+  ['Brindis urbano','loft','champagne'],['Cristal en la playa','beach','thin'],['Salón de mármol','marble','wine'],['Esencia frágil','loft','perfume'],
+  ['Muralla viva','castle','champagne'],['Carrara puro','marble','thin'],['Perfume real','marble','perfume'],['Maestro del pulso','castle','thin']
+].map(([name, house, bottle], i) => ({ id:i+1, name, house, bottle }));
 
-    // =========================================================================
-    // 2. PERSISTENCIA LOCAL (PUNTOS, RÉCORD, RACHA Y NIVELES COMPLETADOS)
-    // =========================================================================
-    const STORAGE_KEY = 'pulso_fino_3d_save_v1';
-    let savedStats = {
-      score: 0,
-      bestScore: 0,
-      streak: 0,
-      completedChallenges: []
-    };
+/* ---------- guardado ---------- */
+const KEY = 'pulso_fino_v5';
+const save = {
+  stars:{}, best:{}, bestStep:{}, unlocked:1, level:1,
+  coins:0, xp:0,
+  owned:['classic'], skin:'classic', trail:null,
+  unlockedHouses:['carpet','cabin'],
+  unlockedBottles:['kids','thermos'],
+  unlockedContents:['original','water'],
+  content:'original',
+  ach:[], wins:0, breaks:0, streak:0, bestRun:0, daily:{}, houses:[], seen:false
+};
+try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (_) {} };
 
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) savedStats = { ...savedStats, ...JSON.parse(raw) };
-    } catch (_) {}
+function resolvedLiquid(bottleId, contentId = save.content) {
+  const g = GLASS[bottleId];
+  if (g.metal) return { color: 0, fill: 0, damp: 3.5 };
+  const c = CONTENTS[contentId] || CONTENTS.original;
+  if (c.id === 'original') return { color: g.liq, fill: g.fill, damp: 3.5 };
+  return { color: c.color, fill: c.fill, damp: c.sloshDamp };
+}
 
-    function persistStats() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedStats));
-      } catch (_) {}
-      document.getElementById('hud-score').textContent = savedStats.score;
-      document.getElementById('hud-best').textContent = savedStats.bestScore;
-      document.getElementById('hud-streak').textContent = savedStats.streak;
+/* ---------- audio: síntesis modal + reverberación ---------- */
+const audio = {
+  on:true, ctx:null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    const c = this.ctx = new C();
+    this.out = c.createDynamicsCompressor(); this.out.connect(c.destination);
+    this.verb = c.createConvolver(); this.wet = c.createGain(); this.wet.gain.value = .3;
+    this.verb.connect(this.wet); this.wet.connect(this.out);
+    this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(); src.buffer = this.noise; src.loop = true;
+    this.rf = c.createBiquadFilter(); this.rf.type = 'bandpass'; this.rf.Q.value = 1.4;
+    this.rg = c.createGain(); this.rg.gain.value = 0;
+    src.connect(this.rf); this.rf.connect(this.rg); this.rg.connect(this.out); src.start();
+    this.room(this.house || 'carpet');
+  },
+  room(id) {
+    this.house = id; if (!this.ctx) return;
+    const c = this.ctx, len = Math.floor(c.sampleRate * LOOK[id].rev * .7), b = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+    this.verb.buffer = b;
+  },
+  tone(f, t, dur, vol, type = 'sine', pan = 0, wet = true) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner();
+    o.type = type; o.frequency.value = f; p.pan.value = pan;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .003); g.gain.exponentialRampToValueAtTime(.0004, t + dur);
+    o.connect(g); g.connect(p); p.connect(this.out); if (wet) p.connect(this.verb);
+    o.start(t); o.stop(t + dur + .02);
+  },
+  burst(t, dur, vol, freq, type = 'lowpass', pan = 0) {
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner();
+    s.buffer = this.noise; f.type = type; f.frequency.value = freq; p.pan.value = pan;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + dur);
+    s.connect(f); f.connect(g); g.connect(p); p.connect(this.out); p.connect(this.verb);
+    s.start(t, Math.random()); s.stop(t + dur + .02);
+  },
+  hit(bottle, house, k, pan) {
+    if (!this.on || !this.ctx) return;
+    const t = this.ctx.currentTime, g = GLASS[bottle], v = clamp(k, .08, 1.1);
+    const liq = resolvedLiquid(bottle, cur.content);
+    const soft = house === 'carpet' ? .35 : 1;
+    g.f.forEach((f, i) => this.tone(f * rand(.985, 1.015), t, g.dec / (i + 1) * (.5 + v * .6), v * .2 * soft / (i + 1), 'sine', pan));
+    this.burst(t, .07 + (1 - soft) * .08, v * .55, house === 'carpet' ? 350 : LOOK[house].hz, 'lowpass', pan);
+    this.tone(95, t, .12, v * .3, 'sine', pan, false);
+    if (liq.color && liq.fill > 0 && v > .3) this.burst(t + .03, .18, v * .12, 700, 'bandpass', pan);
+  },
+  roll(speed, grounded, bottle, house) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, k = this.on && grounded ? Math.min(1, speed / 5) : 0;
+    this.rg.gain.setTargetAtTime(k * (house === 'carpet' ? .09 : .22), t, .03);
+    this.rf.frequency.setTargetAtTime((house === 'carpet' ? 180 : GLASS[bottle].metal ? 900 : 420) + speed * 90, t, .05);
+  },
+  shatter(bottle) {
+    if (!this.on || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    const liq = resolvedLiquid(bottle, cur.content);
+    this.burst(t, .35, .8, 2500, 'highpass');
+    for (let i = 0; i < 42; i++) { const d = Math.pow(Math.random(), 2) * 1.1; this.tone(rand(2200, 9500), t + d, rand(.03, .22), .09 * (1 - d / 1.3), 'sine', rand(-.6, .6)); }
+    if (liq.color && liq.fill > 0) this.burst(t + .02, .4, .4, 900);
+  },
+  chime(notes, gap = .08, vol = .13) { if (!this.on || !this.ctx) return; const t = this.ctx.currentTime; notes.forEach((f, i) => this.tone(f, t + i * gap, .45, vol, 'triangle')); },
+  whoosh(p) { if (this.on && this.ctx) this.burst(this.ctx.currentTime, .22, .15 + p * .25, 700 + p * 900, 'bandpass'); }
+};
+
+/* ---------- renderer y escena (SIEMPRE CALIDAD ALTA Y CÁMARA NORMAL) ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .96;
+renderer.localClippingEnabled = true;
+$('gl').appendChild(renderer.domElement);
+const ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), .03).texture;
+scene.environmentIntensity = .55;
+const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3b2a1e, .58); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe0b0, 2.35);
+sun.position.set(2.6, 6.5, 6.5); sun.target.position.set(0, -2.2, 3.6);
+sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left:-6, right:6, top:7, bottom:-7, near:.5, far:20 });
+sun.shadow.bias = -.0003; sun.shadow.normalBias = .015; sun.shadow.radius = 4;
+scene.add(sun, sun.target);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+ao.updateGtaoMaterial({ radius:.28, distanceExponent:1.5, thickness:1, scale:1.15, samples:mobile ? 10 : 16 });
+const hideAO = ao.overrideVisibility.bind(ao);
+ao.overrideVisibility = function () { hideAO(); this.scene.traverse((o) => { if (o.userData.noAO) o.visible = false; }); };
+composer.addPass(ao);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .22, .45, .98);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+/* ---------- texturas procedurales (color + relieve) ---------- */
+const perm = Array.from({ length:512 }, () => Math.random());
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const h = (a, b) => perm[((a & 31) * 17 + (b & 31) * 131) & 511];
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  return lerp(lerp(h(xi, yi), h(xi + 1, yi), u), lerp(h(xi, yi + 1), h(xi + 1, yi + 1), u), v);
+}
+const fbm = (x, y) => vnoise(x, y) * .55 + vnoise(x * 2.7, y * 2.7) * .3 + vnoise(x * 7.1, y * 7.1) * .15;
+const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const texCache = {};
+function makeTex(kind) {
+  if (texCache[kind]) return texCache[kind];
+  const S = 512, col = new ImageData(S, S), hgt = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S; let c, h = .5;
+    if (kind === 'oak' || kind === 'beach') {
+      const plank = Math.floor(v * 5), off = perm[plank] * 7, joint = (v * 5) % 1;
+      const g = fbm(u * 3 + off, v * 60 + fbm(u * 4 + off, v * 9) * 5), ring = Math.abs(Math.sin((g * 7 + v * 26) * 3.14));
+      const pal = kind === 'oak' ? [hex('#b47a45'), hex('#6f431f')] : [hex('#e6d5b4'), hex('#b59a72')];
+      c = mix(pal[0], pal[1], clamp(g * 1.2 - .25 + ring * .18, 0, 1));
+      const tint = .86 + perm[plank + 40] * .26; c = c.map((q) => q * tint);
+      h = .5 + g * .12;
+      if (joint < .025 || Math.abs(u - perm[plank + 80]) < .002) { c = c.map((q) => q * .45); h = .2; }
+    } else if (kind === 'marble') {
+      const n = fbm(u * 3, v * 3), vein = Math.pow(1 - Math.abs(Math.sin(u * 7 + v * 4 + n * 9)), 9), fine = Math.pow(1 - Math.abs(Math.sin(u * 3 - v * 11 + fbm(u * 11, v * 11) * 7)), 16);
+      c = mix(mix(hex('#efece6'), hex('#d6d2cc'), n), hex('#6f6a68'), clamp(vein * .55 + fine * .25, 0, 1));
+    } else if (kind === 'carpet') {
+      const n = Math.random(), m = fbm(u * 24, v * 24);
+      c = mix(hex('#8d3b3b'), hex('#5a2226'), m); c = c.map((q) => q * (.8 + n * .4)); h = n;
+      if ((v > .07 && v < .11) || (v > .89 && v < .93)) c = mix(c, hex('#d9b36c'), .8);
+    } else if (kind === 'concrete') {
+      const n = fbm(u * 6, v * 6), s = Math.random();
+      c = mix(hex('#8d9096'), hex('#60636a'), n); h = .5 + n * .3;
+      if (s > .985) { c = c.map((q) => q * .6); h = .15; }
+    } else {
+      const row = Math.floor(v * 4), bx = (u * 3 + (row % 2) * .5), jx = bx % 1, jy = (v * 4) % 1, n = fbm(u * 14, v * 14);
+      const t = .8 + perm[(row * 7 + Math.floor(bx)) & 511] * .35;
+      c = mix(hex('#8b857b'), hex('#5e584f'), n).map((q) => q * t); h = .55 + n * .45;
+      if (jx < .02 || jy < .035) { c = hex('#3b362f'); h = .05; }
+      if (fbm(u * 5 + 9, v * 5) > .66) c = mix(c, hex('#4c6a2a'), .35);
     }
+    const i = (y * S + x) * 4; col.data[i] = c[0]; col.data[i + 1] = c[1]; col.data[i + 2] = c[2]; col.data[i + 3] = 255;
+    hgt[y * S + x] = h;
+  }
+  const nrm = new ImageData(S, S), k = { carpet:2.5, stone:5, concrete:2, oak:2.5, beach:2.5, marble:0 }[kind];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const H = (a, b) => hgt[((b + S) % S) * S + ((a + S) % S)];
+    const nx = (H(x - 1, y) - H(x + 1, y)) * k, ny = (H(x, y + 1) - H(x, y - 1)) * k, l = Math.hypot(nx, ny, 1), i = (y * S + x) * 4;
+    nrm.data[i] = (nx / l * .5 + .5) * 255; nrm.data[i + 1] = (ny / l * .5 + .5) * 255; nrm.data[i + 2] = (1 / l * .5 + .5) * 255; nrm.data[i + 3] = 255;
+  }
+  const tex = (data, srgb) => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.getContext('2d').putImageData(data, 0, 0);
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  return (texCache[kind] = { map:tex(col, true), normalMap:tex(nrm, false) });
+}
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; return t;
+}
+function worldUV(geo, pos, scale = .7) {
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) + pos.x, y = p.getY(i) + pos.y, z = p.getZ(i) + pos.z;
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    if (ay >= ax && ay >= az) uv.setXY(i, x * scale, z * scale); else if (ax >= az) uv.setXY(i, z * scale, y * scale); else uv.setXY(i, x * scale, y * scale);
+  }
+  return geo;
+}
 
-    // =========================================================================
-    // 3. MOTOR DE AUDIO PROCEDURAL CON REVERBERACIÓN Y RODADURA CONTINUA
-    // =========================================================================
-    class SoundEngine {
-      constructor() {
-        this.ctx = null;
-        this.masterGain = null;
-        this.reverbGain = null;
-        this.delayNode = null;
-        this.rollOsc = null;
-        this.rollGain = null;
-        this.enabled = true;
-        this.lastHitTime = 0;
+/* ---------- la casa y marca de récord personal ---------- */
+const houseGroup = new THREE.Group(); scene.add(houseGroup);
+let builtHouse = null;
+const std = (color, roughness = .7, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+function mesh(geo, mat, x = 0, y = 0, z = 0, parent = houseGroup, cast = true) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m;
+}
+const box = (w, h, d, mat, x, y, z, parent, cast) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, cast);
+
+const recordMarker = new THREE.Mesh(
+  new THREE.PlaneGeometry(STAIR_W - 0.14, 0.032),
+  new THREE.MeshBasicMaterial({ color: 0xffc966, transparent: true, opacity: 0.65, depthWrite: false })
+);
+recordMarker.rotation.x = -Math.PI / 2;
+recordMarker.userData.noAO = true;
+recordMarker.visible = false;
+scene.add(recordMarker);
+
+function updateRecordMarker() {
+  const key = `${cur.house}_${cur.bottle}`;
+  const best = save.bestStep[key] || 0;
+  if (best > 0 && best < NUM_STEPS) {
+    const k = best - 1;
+    recordMarker.position.set(0, -(k + 1) * STEP_H + 0.004, k * STEP_D + STEP_D - 0.05);
+    recordMarker.visible = true;
+  } else {
+    recordMarker.visible = false;
+  }
+}
+
+function buildHouse(id) {
+  audio.room(id);
+  if (builtHouse === id) return; builtHouse = id;
+  houseGroup.traverse((o) => { o.geometry?.dispose(); if (o.material) o.material.dispose(); });
+  houseGroup.clear();
+  const L = LOOK[id], T = makeTex(HOUSES[id].tex);
+  scene.background = new THREE.Color(L.sky); scene.fog = new THREE.Fog(L.sky, 11, 24);
+  sun.color.set(L.sun); sun.intensity = id === 'marble' ? 1.75 : 2.35; hemi.intensity = id === 'marble' ? .42 : .58;
+  const rough = { carpet:1, oak:.42, beach:.6, concrete:.55, marble:.24, stone:.85 }[HOUSES[id].tex];
+  const tread = new THREE.MeshPhysicalMaterial({ color:id === 'marble' ? 0xb4b0aa : 0xffffff, map:T.map, normalMap:T.normalMap, roughness:rough, metalness:0, clearcoat:id === 'marble' ? .35 : id === 'cabin' ? .35 : 0, clearcoatRoughness:.15, envMapIntensity:.72 });
+  const riser = std(L.riser, .6), trim = std(L.trim, .35, id === 'marble' ? .8 : id === 'loft' ? .7 : .05);
+  const slab = (w, h, d, x, y, z, mat = tread, r = .012) => {
+    const g = new RoundedBoxGeometry(w, h, d, 2, r); const pos = new THREE.Vector3(x, y, z);
+    worldUV(g, pos); return mesh(g, mat, x, y, z);
+  };
+  const W = STAIR_W;
+  slab(W, .09, LAND_D, 0, -.045, -LAND_D / 2);
+  for (let k = 0; k < NUM_STEPS; k++) {
+    const top = -(k + 1) * STEP_H, z = k * STEP_D;
+    box(W, STEP_H - .085, .05, riser, 0, -k * STEP_H - .09 - (STEP_H - .09) / 2, z - .045);
+    slab(W, .09, STEP_D + .025, 0, top - .045, z + STEP_D / 2 - .0125);
+    box(W, .025, .03, trim, 0, -k * STEP_H - .097, z - .012);
+    if (id === 'carpet') mesh(new THREE.CylinderGeometry(.011, .011, W - .06, 10), std(0xd4af37, .25, .95), 0, top + .009, z + .012).rotation.z = Math.PI / 2;
+  }
+  const floorY = -NUM_STEPS * STEP_H;
+  slab(W, .2, FLOOR_D, 0, floorY - .1, BOTTOM_Z + FLOOR_D / 2);
+
+  const wallTex = canvasTex(512, 512, (c, w, h) => {
+    c.fillStyle = L.wall; c.fillRect(0, 0, w, h);
+    if (L.brick) for (let r = 0; r < 16; r++) for (let i = -1; i < 6; i++) {
+      c.fillStyle = `rgba(${Math.random() > .5 ? '255,235,215' : '30,15,10'},${rand(.04, .2)})`; c.fillRect(i * 102 + (r % 2) * 51 + 3, r * 32 + 3, 96, 26);
+    } else for (let x = 0; x < w; x += 64) { c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(x, 0, 26, h); }
+    for (let i = 0; i < 6000; i++) { c.fillStyle = `rgba(0,0,0,${Math.random() * .06})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  });
+  wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
+  const wall = std('#ffffff', .9, 0, { map:wallTex }), low = std(L.low, .55);
+  const run = LAND_D + BOTTOM_Z + FLOOR_D, cz = -LAND_D + run / 2;
+  const slope = Math.atan2(STEP_H, STEP_D), railLen = Math.hypot(BOTTOM_Z, NUM_STEPS * STEP_H);
+  for (const s of [-1, 1]) {
+    const wg = new THREE.BoxGeometry(.3, 10, run); worldUV(wg, new THREE.Vector3(0, -2, cz), .5);
+    mesh(wg, wall, s * (W / 2 + .15), -2, cz, houseGroup, false);
+    const sh = new THREE.Shape(); sh.moveTo(-LAND_D, -8); sh.lineTo(-LAND_D, .5);
+    sh.lineTo(0, .5); sh.lineTo(BOTTOM_Z, floorY + .5); sh.lineTo(BOTTOM_Z + FLOOR_D, floorY + .5); sh.lineTo(BOTTOM_Z + FLOOR_D, -8);
+    const panel = mesh(new THREE.ShapeGeometry(sh), low, s * (W / 2 - .004), 0, 0, houseGroup, false);
+    panel.rotation.y = -Math.PI / 2; if (s < 0) panel.material = low.clone(), panel.material.side = THREE.BackSide; else panel.material.side = THREE.FrontSide;
+    box(.03, .045, railLen, trim, s * (W / 2 - .018), floorY / 2 + .52, BOTTOM_Z / 2).rotation.x = slope;
+    box(.03, .045, LAND_D, trim, s * (W / 2 - .018), .52, -LAND_D / 2);
+    box(.03, .045, FLOOR_D, trim, s * (W / 2 - .018), floorY + .52, BOTTOM_Z + FLOOR_D / 2);
+    const rail = mesh(new THREE.CylinderGeometry(.038, .038, railLen, 16), trim, s * (W / 2 - .11), floorY / 2 + 1.05, BOTTOM_Z / 2);
+    rail.rotation.x = Math.PI / 2 + slope;
+    for (let k = 1; k < NUM_STEPS; k += 3) box(.09, .025, .05, trim, s * (W / 2 - .05), -k * STEP_H + 1.02, k * STEP_D);
+  }
+  [[-1, 1.4], [1, 3.0], [-1, 4.7], [1, 6.2], [-1, 9]].forEach(([s, z], i) => {
+    const y = -Math.min(z, BOTTOM_Z) * STEP_H / STEP_D + 1.55, w = .55 + (i % 3) * .14, h = .72;
+    const art = canvasTex(256, 320, (c) => {
+      c.fillStyle = '#efe6d5'; c.fillRect(0, 0, 256, 320);
+      for (let n = 0; n < 7; n++) { c.fillStyle = L.art[n % 3]; c.globalAlpha = rand(.5, .95); c.beginPath(); if (n % 2) c.arc(rand(50, 200), rand(70, 260), rand(20, 70), 0, 7); else c.rect(rand(30, 140), rand(40, 220), rand(40, 110), rand(20, 90)); c.fill(); }
+    });
+    box(.05, h + .1, w + .1, trim, s * (W / 2 - .025), y, z);
+    const p = mesh(new THREE.PlaneGeometry(w, h), std(0xffffff, .5, 0, { map:art }), s * (W / 2 - .052), y, z, houseGroup, false);
+    p.rotation.y = -s * Math.PI / 2;
+  });
+  [[-1, 2.2], [1, 7.6]].forEach(([s, z]) => {
+    const y = -Math.min(z, BOTTOM_Z) * STEP_H / STEP_D + 1.5;
+    mesh(new THREE.CylinderGeometry(.07, .12, .2, 18, 1, true), std(0xfff0d0, .6, 0, { emissive:0xffb45c, emissiveIntensity:2.2, side:THREE.DoubleSide }), s * (W / 2 - .14), y, z, houseGroup, false);
+    const pl = new THREE.PointLight(0xffb366, 1.6, 4.5, 1.6); pl.position.set(s * (W / 2 - .28), y, z); houseGroup.add(pl);
+  });
+  const ez = END_Z + .15;
+  box(W, 6, .3, wall, 0, floorY + 3, ez, houseGroup, false);
+  const view = canvasTex(512, 512, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, id === 'castle' || id === 'loft' ? '#2b3560' : '#8fd0f0'); g.addColorStop(.65, '#ffd9a0'); g.addColorStop(1, '#ff9d6c');
+    c.fillStyle = g; c.fillRect(0, 0, 512, 512); c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(360, 290, 44, 0, 7); c.fill();
+    c.fillStyle = id === 'beach' ? '#2b8ca8' : id === 'loft' ? '#242038' : '#3c5a43'; c.beginPath(); c.moveTo(0, 512);
+    for (let x = 0; x <= 512; x += 16) c.lineTo(x, id === 'loft' ? 300 + perm[x % 511] * 130 : id === 'beach' ? 390 : 370 + Math.sin(x * .02) * 28 + perm[x % 511] * 14);
+    c.lineTo(512, 512); c.fill();
+  });
+  const win = mesh(new THREE.PlaneGeometry(1.9, 1.7), new THREE.MeshBasicMaterial({ map:view }), 0, floorY + 1.55, END_Z - .005, houseGroup, false);
+  win.rotation.y = Math.PI;
+  for (const x of [-.98, 0, .98]) box(.07, 1.82, .06, trim, x, floorY + 1.55, END_Z - .03);
+  for (const y of [.66, 1.55, 2.44]) box(2.03, .07, .06, trim, 0, floorY + y, END_Z - .03);
+  const wl = new THREE.PointLight(0xffc58a, id === 'marble' ? 1.4 : 3.5, 7, 1.5); wl.position.set(0, floorY + 1.5, END_Z - .7); houseGroup.add(wl);
+  const px = W / 2 - .24, pz = END_Z - .28;
+  mesh(new THREE.CylinderGeometry(.18, .13, .34, 24), std(0xb0603a, .75), px, floorY + .17, pz);
+  const leaf = std(0x3d7a52, .6, 0, { side:THREE.DoubleSide });
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.4, m = mesh(new THREE.SphereGeometry(.09, 10, 8), leaf, px + Math.cos(a) * rand(.03, .17), floorY + rand(.42, .9), pz + Math.sin(a) * rand(.03, .17));
+    m.scale.set(.6, .12, 1.3); m.rotation.set(rand(-.7, .7), a, rand(-.5, .5));
+  }
+}
+
+/* polvo en la luz */
+const dustGeo = new THREE.BufferGeometry();
+dustGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Array.from({ length:600 }, (_, i) => i % 3 === 0 ? rand(-1.5, 1.5) : i % 3 === 1 ? rand(-4, 1.5) : rand(-1, 11))), 3));
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color:0xffe9c0, size:.014, transparent:true, opacity:.55, depthWrite:false }));
+dust.userData.noAO = true; scene.add(dust);
+
+/* ---------- la botella (SIEMPRE HORIZONTAL Y CON CONTENIDO CONFIGURABLE) ---------- */
+function profile(id, L, r) {
+  const P = (x, y) => new THREE.Vector2(x * r, y * L);
+  const base = [P(.001, -.45), P(.55, -.47), P(.9, -.48), P(1, -.44)];
+  const mouth = [P(.36, .46), P(.44, .47), P(.44, .5), P(.001, .5)];
+  if (id === 'kids') return [...base, P(1, -.28), P(.9, -.23), P(1, -.18), P(1, -.06), P(.9, -.01), P(1, .04), P(1, .19), P(.86, .27), P(.55, .33), P(.5, .4), ...mouth];
+  if (id === 'thermos') return [...base, P(1, .24), P(.96, .27), P(.72, .34), P(.62, .36), P(.62, .46), P(.55, .5), P(.001, .5)];
+  if (id === 'champagne') return [...base, P(1, .02), P(.95, .09), P(.72, .19), P(.45, .29), P(.35, .39), ...mouth];
+  if (id === 'thin') return [...base, P(1, .08), P(.94, .15), P(.62, .23), P(.34, .28), P(.30, .43), ...mouth];
+  if (id === 'perfume') return [P(.001, -.45), P(.8, -.48), P(1, -.4), P(1, .12), P(.88, .22), P(.45, .27), P(.32, .3), P(.32, .39), ...mouth];
+  return [...base, P(1, .09), P(.96, .15), P(.75, .21), P(.44, .26), P(.34, .32), P(.33, .44), ...mouth];
+}
+const bottle = new THREE.Group(); scene.add(bottle);
+let liquid = null, glassMat = null, cracks = [], profPts = [];
+const liqPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+
+function buildBottle(id, contentId = cur.content) {
+  bottle.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+  bottle.clear(); cracks = []; liquid = null;
+  const b = BOTTLES[id], g = GLASS[id], skin = SKINS.find((s) => s.id === save.skin) || SKINS[0];
+  const liqCfg = resolvedLiquid(id, contentId);
+  const cObj = CONTENTS[contentId] || CONTENTS.original;
+
+  const pivot = new THREE.Group(); pivot.rotation.z = Math.PI / 2; bottle.add(pivot);
+  profPts = profile(id, b.len, b.r);
+  glassMat = g.metal
+    ? new THREE.MeshPhysicalMaterial({ color:g.tint, metalness:1, roughness:.27, clearcoat:.6, envMapIntensity:1.6 })
+    : new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.03, metalness:0, transmission:1, thickness:.08, ior:1.5, attenuationColor:new THREE.Color(g.tint), attenuationDistance:g.dist * .16, clearcoat:1, clearcoatRoughness:.03, envMapIntensity:1.5, specularIntensity:1 });
+  if (id === 'kids') { glassMat.roughness = .22; }
+  mesh(new THREE.LatheGeometry(profPts, 56), glassMat, 0, 0, 0, pivot);
+
+  if (liqCfg.color && liqCfg.fill > 0) {
+    const isMercury = contentId === 'mercury';
+    const inner = [new THREE.Vector2(.001, -b.len * .44), new THREE.Vector2(b.r * .9, -b.len * .445), ...profPts.filter((p) => p.y > -b.len * .43 && p.y < b.len * .3).map((p) => new THREE.Vector2(p.x * .9, p.y)), new THREE.Vector2(.001, b.len * .3)];
+    const geo = new THREE.LatheGeometry(inner, 40);
+    const front = std(liqCfg.color, isMercury ? .12 : .08, isMercury ? .95 : 0, { clippingPlanes:[liqPlane], emissive:liqCfg.color, emissiveIntensity:isMercury ? .05 : .12 });
+    const back = new THREE.MeshBasicMaterial({ color:new THREE.Color(liqCfg.color).lerp(new THREE.Color(0xffffff), .22), clippingPlanes:[liqPlane], side:THREE.BackSide });
+    liquid = new THREE.Group(); liquid.add(new THREE.Mesh(geo, front), new THREE.Mesh(geo, back)); pivot.add(liquid);
+  }
+
+  const [bg0, fg0, title, sub0] = g.label, [bg, fg] = skin.label || [bg0, fg0];
+  const sub = (!g.metal && cObj.id !== 'original') ? cObj.name.toUpperCase() : sub0;
+  const lab = canvasTex(1024, 384, (c, w, h) => {
+    c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = fg; c.lineWidth = 7; c.strokeRect(20, 20, w - 40, h - 40); c.lineWidth = 2; c.strokeRect(36, 36, w - 72, h - 72);
+    c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const x of [w * .25, w * .75]) { c.font = '800 92px Fraunces, Georgia, serif'; c.fillText(title, x, h * .43); c.font = '700 30px Nunito, sans-serif'; c.fillText(sub, x, h * .7); }
+    for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(90,60,30,${Math.random() * .09})`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
+  });
+  const labLen = b.len * (id === 'perfume' ? .3 : .34);
+  mesh(new THREE.CylinderGeometry(b.r * 1.008, b.r * 1.008, labLen, 56, 1, true), std(0xffffff, .6, 0, { map:lab }), 0, -b.len * .16, 0, pivot);
+  const cap = std(skin.cap ?? g.cap, .32, id === 'kids' ? 0 : .75);
+  const cr = b.r * (id === 'thermos' ? .66 : .47), ch = b.len * (id === 'perfume' ? .15 : .08);
+  mesh(new THREE.CylinderGeometry(cr * .94, cr, ch, 32), cap, 0, b.len * .5 + ch * .3, 0, pivot);
+  if (id === 'champagne') mesh(new THREE.CylinderGeometry(b.r * .39, b.r * .45, b.len * .14, 32, 1, true), cap, 0, b.len * .42, 0, pivot);
+  if (id === 'thermos') for (const y of [-.4, .2]) mesh(new THREE.TorusGeometry(b.r * 1.005, .006, 8, 48), std(0x222428, .5), 0, y * b.len, 0, pivot).rotation.x = Math.PI / 2;
+}
+
+function addCrack() {
+  const b = BOTTLES[cur.bottle];
+  const x0 = rand(-.1, .3) * b.len, a0 = rand(0, 6.28), pts = [];
+  for (let br = 0; br < 6; br++) {
+    let x = x0, a = a0; const dir = br * 1.05 + rand(0, .5);
+    for (let i = 0; i < 6; i++) {
+      pts.push(new THREE.Vector3(x, Math.cos(a) * b.r * 1.015, Math.sin(a) * b.r * 1.015));
+      x += Math.cos(dir) * .018 + rand(-.008, .008); a += Math.sin(dir) * .13 + rand(-.05, .05);
+      pts.push(new THREE.Vector3(x, Math.cos(a) * b.r * 1.015, Math.sin(a) * b.r * 1.015));
+    }
+  }
+  const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color:0xffffff, transparent:true, opacity:.85 }));
+  bottle.add(l); cracks.push(l);
+}
+
+/* ---------- restos: astillas de la botella real, gotas y charco ---------- */
+let debris = [], drops = [], puddles = [];
+const fx = new THREE.Group(); scene.add(fx);
+function clearFx() { fx.traverse((o) => { if (o !== fx) { o.geometry?.dispose(); o.material?.dispose(); } }); fx.clear(); debris = []; drops = []; puddles = []; }
+function shatter() {
+  const g = GLASS[cur.bottle];
+  const liq = resolvedLiquid(cur.bottle, cur.content);
+  const mat = g.metal ? glassMat.clone() : new THREE.MeshStandardMaterial({ color:new THREE.Color(g.tint).multiplyScalar(.75), roughness:.22, metalness:.1, transparent:true, opacity:.6, envMapIntensity:.6 });
+  mat.side = THREE.DoubleSide; $('sint').textContent = '0%';
+  const toLocal = (p, a) => new THREE.Vector3(-p.y, p.x * Math.cos(a), p.x * Math.sin(a));
+  const pts = [];
+  for (let i = 0; i < profPts.length - 1; i++) { const a = profPts[i], c = profPts[i + 1], n = Math.max(1, Math.ceil(a.distanceTo(c) / .1)); for (let k = 0; k < n; k++) pts.push(a.clone().lerp(c, k / n)); }
+  pts.push(profPts[profPts.length - 1]);
+  const SEG = 9, jit = pts.map(() => Array.from({ length:SEG }, () => rand(-.22, .22)));
+  const bq = bottle.quaternion;
+  for (let i = 0; i < pts.length - 1; i++) for (let s = 0; s < SEG; s++) {
+    const step = Math.PI * 2 / SEG, ang = (row, k) => k * step + jit[row][k % SEG];
+    const v = [toLocal(pts[i], ang(i, s)), toLocal(pts[i], ang(i, s + 1)), toLocal(pts[i + 1], ang(i + 1, s + 1)), toLocal(pts[i + 1], ang(i + 1, s))];
+    for (const tri of [[0, 1, 2], [0, 2, 3]]) {
+      const t = tri.map((k) => v[k]);
+      const c = t[0].clone().add(t[1]).add(t[2]).divideScalar(3);
+      if (new THREE.Triangle(...t).getArea() < .0004) continue;
+      const geo = new THREE.BufferGeometry().setFromPoints(t.map((p) => p.clone().sub(c))); geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat); m.position.copy(c).applyQuaternion(bq).add(bottle.position); m.quaternion.copy(bq); m.castShadow = true; fx.add(m);
+      const out = new THREE.Vector3(0, c.y, c.z).applyQuaternion(bq).normalize();
+      debris.push({ m, v:new THREE.Vector3(S.v[0] * .5 + out.x * rand(.3, 1.8), Math.abs(S.v[1]) * .25 + out.y * 1.2 + rand(.3, 2), S.v[2] * .55 + out.z * rand(.3, 1.8)), w:new THREE.Vector3(rand(-14, 14), rand(-14, 14), rand(-14, 14)) });
+    }
+  }
+  if (liq.color && liq.fill > 0) {
+    const dm = std(liq.color, .1, cur.content === 'mercury' ? .9 : 0, { emissive:liq.color, emissiveIntensity:.15 }), dg = new THREE.SphereGeometry(.018, 8, 6);
+    for (let i = 0; i < 90; i++) { const m = new THREE.Mesh(dg, dm); m.position.copy(bottle.position); fx.add(m); drops.push({ m, v:new THREE.Vector3(S.v[0] * .4 + rand(-1.5, 1.5), rand(.2, 3), S.v[2] * .4 + rand(-1.5, 1.8)) }); }
+    addPuddle(bottle.position.x, bottle.position.z, liq.color, .3);
+  }
+  bottle.visible = false;
+}
+function addPuddle(x, z, color, size) {
+  const geo = new THREE.CircleGeometry(size, 40), p = geo.attributes.position;
+  for (let i = 1; i < p.count; i++) { const k = rand(.65, 1.3); p.setXY(i, p.getX(i) * k * 1.3, p.getY(i) * k * .8); }
+  const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color, roughness:.02, clearcoat:1, transparent:true, opacity:.82, depthWrite:false }));
+  const k = Math.floor(z / STEP_D), z0 = z < 0 ? -LAND_D : k * STEP_D, z1 = z < 0 ? 0 : k >= NUM_STEPS - 1 ? END_Z : (k + 1) * STEP_D;
+  m.material.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -z0), new THREE.Plane(new THREE.Vector3(0, 0, -1), z1)];
+  m.rotation.x = -Math.PI / 2; m.position.set(x, surfaceY(z) + .006, clamp(z, z0 + .08, z1 - .08)); m.scale.set(.2, .2, 1); m.userData.noAO = true; fx.add(m); puddles.push(m);
+}
+function updateFx(dt) {
+  const G = currentGrav();
+  for (const list of [debris, drops]) for (const d of list) {
+    if (d.rest) continue;
+    const p = d.m.position, py = p.y;
+    d.v.y -= G * dt; p.addScaledVector(d.v, dt);
+    const fy = surfaceY(p.z) + .008;
+    if (p.y < fy) {
+      if (py < fy - .12) { p.z -= d.v.z * dt; d.v.z *= -.3; }
+      else {
+        p.y = fy;
+        if (list === drops) { d.rest = true; d.m.scale.set(1.6, .25, 1.6); continue; }
+        if (d.v.y < -1.6 && Math.random() < .12) audio.ctx && audio.on && audio.tone(rand(3000, 8000), audio.ctx.currentTime, .06, .03);
+        d.v.y *= -.28; d.v.x *= .7; d.v.z *= .7; d.w.multiplyScalar(.6);
+        if (d.v.lengthSq() < .08) { d.rest = true; d.m.rotation.set(-Math.PI / 2, 0, d.m.rotation.z); d.m.updateMatrix(); const n = d.m.geometry.attributes.normal; d.m.quaternion.setFromUnitVectors(new THREE.Vector3(n.getX(0), n.getY(0), n.getZ(0)), new THREE.Vector3(0, 1, 0)); }
       }
+    }
+    if (Math.abs(p.x) > STAIR_W / 2 - .02) { p.x = Math.sign(p.x) * (STAIR_W / 2 - .02); d.v.x *= -.4; }
+    if (list === debris && !d.rest) { d.m.rotation.x += d.w.x * dt; d.m.rotation.y += d.w.y * dt; d.m.rotation.z += d.w.z * dt; }
+  }
+  for (const m of puddles) { const s = lerp(m.scale.x, 1.5, 1 - Math.pow(.2, dt)); m.scale.set(s, s, 1); }
+}
 
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          this.ctx = new AudioCtx();
+/* ---------- monedas, diana, estela y mano ---------- */
+const coinMat = std(0xffcc4d, .22, 1, { emissive:0xb87400, emissiveIntensity:.55 });
+const coins = [0, 1, 2].map(() => {
+  const g = new THREE.Group();
+  mesh(new THREE.TorusGeometry(.13, .025, 12, 32), coinMat, 0, 0, 0, g);
+  mesh(new THREE.CylinderGeometry(.075, .075, .025, 6), coinMat, 0, 0, 0, g).rotation.x = Math.PI / 2;
+  scene.add(g); return g;
+});
+const target = new THREE.Group(); scene.add(target);
+[[.5, .55, 0x8fe3b8], [.3, .34, 0xfff1cf], [.001, .18, 0xffc966]].forEach(([a, b, c], i) => {
+  const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 56), new THREE.MeshBasicMaterial({ color:c, transparent:true, opacity:.75, depthWrite:false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = i * .001; m.userData.noAO = true; target.add(m);
+});
+const trailMat = new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:.3, depthWrite:false });
+const ghost = new THREE.InstancedMesh(new THREE.SphereGeometry(.018, 8, 6), trailMat, 400);
+ghost.count = 0; ghost.frustumCulled = false; ghost.userData.noAO = true; scene.add(ghost);
+const trail = new THREE.InstancedMesh(new THREE.SphereGeometry(.035, 8, 6), new THREE.MeshBasicMaterial({ color:0xff7a2f, transparent:true, opacity:.65, depthWrite:false, blending:THREE.AdditiveBlending }), 24);
+trail.frustumCulled = false; trail.userData.noAO = true; scene.add(trail);
+let trailPts = [];
+const M = new THREE.Matrix4();
+function setGhost(path) { ghost.count = Math.min(400, path.length); for (let i = 0; i < ghost.count; i++) ghost.setMatrixAt(i, M.makeTranslation(...path[i])); ghost.instanceMatrix.needsUpdate = true; }
 
-          this.masterGain = this.ctx.createGain();
-          this.masterGain.gain.value = 0.85;
-          this.masterGain.connect(this.ctx.destination);
+const aim = new THREE.Group(); scene.add(aim);
+const aimMat = new THREE.MeshBasicMaterial({ color:0x8fe3b8, transparent:true, opacity:.85, depthWrite:false });
+for (let i = 0; i < 9; i++) { const d = new THREE.Mesh(new THREE.ConeGeometry(.045 - i * .002, .09, 3), aimMat); d.rotation.x = Math.PI / 2; d.scale.z = .15; d.userData.noAO = true; aim.add(d); }
 
-          // Reverberación ambiental configurable por tipo de casa
-          this.delayNode = this.ctx.createDelay(0.6);
-          this.delayNode.delayTime.value = 0.12;
-          const feedback = this.ctx.createGain();
-          feedback.gain.value = 0.22;
-          this.reverbGain = this.ctx.createGain();
-          this.reverbGain.gain.value = 0.24;
+const hand = new THREE.Group(); scene.add(hand);
+{
+  const skin = new THREE.MeshPhysicalMaterial({ color:0xd9a081, roughness:.55, sheen:.6, sheenColor:0xff9a80 });
+  const cloth = std(0x2f4a63, .9), cuff = std(0xf1ece2, .8);
+  const seg = (a, b, r, mat) => { const d = b.clone().sub(a), m = mesh(new THREE.CapsuleGeometry(r, d.length(), 6, 14), mat, 0, 0, 0, hand); m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m; };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const palm = mesh(new RoundedBoxGeometry(.21, .075, .19, 4, .035), skin, 0, .02, -.14, hand); palm.rotation.x = .3;
+  [-.075, -.025, .025, .075].forEach((x, i) => {
+    const l = [.9, 1, .97, .82][i];
+    const a = V(x, .04, -.07), b = V(x * 1.04, .025, -.07 + .08 * l), c = V(x * 1.06, -.035, -.07 + .12 * l);
+    seg(a, b, .025, skin); seg(b, c, .022, skin);
+  });
+  seg(V(-.09, 0, -.16), V(-.155, -.02, -.07), .032, skin); seg(V(-.155, -.02, -.07), V(-.15, -.05, -.005), .025, skin);
+  seg(V(0, .045, -.23), V(0, .12, -.4), .072, skin);
+  seg(V(0, .125, -.43), V(0, .3, -.95), .1, cloth);
+  const c = mesh(new THREE.CylinderGeometry(.088, .09, .07, 24), cuff, 0, .128, -.42, hand); c.rotation.x = 1.25;
+}
 
-          this.delayNode.connect(feedback);
-          feedback.connect(this.delayNode);
-          this.delayNode.connect(this.reverbGain);
-          this.reverbGain.connect(this.masterGain);
+/* ---------- estado ---------- */
+let S = null, state = 'aim', cur = { house:'carpet', bottle:'kids', content:'original' };
+let mode = 'level', levelIdx = clamp((save.level || 1) - 1, 0, 11), run = null;
+let power = 0, angle = 0, lastShot = null, integrity = 100, armed = 0, got = [false, false, false], attempts = 0;
+let timeScale = 1, slowT = 0, shake = 0, accum = 0, endT = 0, frames = [], replayT = -1, launchT = 0, drag = null, hiStep = 0;
+let rescueAvailable = false, spilledRatio = 0;
 
-          // Canal continuo de rodadura suave
-          this.rollOsc = this.ctx.createOscillator();
-          this.rollOsc.type = 'triangle';
-          this.rollOsc.frequency.value = 110;
-          const rollFilter = this.ctx.createBiquadFilter();
-          rollFilter.type = 'lowpass';
-          rollFilter.frequency.value = 340;
-          this.rollGain = this.ctx.createGain();
-          this.rollGain.gain.value = 0.0001;
+const refOf = (h, b) => REFS[h + '_' + b];
+const today = () => new Date().toLocaleDateString('sv');
+const seedOf = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+const comboKeys = Object.keys(REFS).sort((a, b) => REFS[b].win - REFS[a].win);
+const rankNames = ['Aprendiz', 'Mano tibia', 'Pulso firme', 'Equilibrista', 'Sommelier de escaleras', 'Cristalero', 'Leyenda del pulso'];
 
-          this.rollOsc.connect(rollFilter);
-          rollFilter.connect(this.rollGain);
-          this.rollGain.connect(this.masterGain);
-          this.rollOsc.start();
+function toast(msg, color = '#fdf6ea') {
+  const t = $('toast'); t.textContent = msg; t.style.color = color; t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1200);
+}
+function hud() {
+  const lv = Math.floor(Math.sqrt(save.xp / 250)) + 1, lo = 250 * (lv - 1) ** 2, hi = 250 * lv ** 2;
+  $('rank').textContent = `Nivel ${lv} · ${rankNames[Math.min(rankNames.length - 1, Math.floor((lv - 1) / 2))]} · 🪙 ${save.coins}`;
+  $('xpbar').firstElementChild.style.width = (save.xp - lo) / (hi - lo) * 100 + '%';
+  const cLabel = GLASS[cur.bottle].metal ? '' : ` (${CONTENTS[cur.content]?.name || 'Original'})`;
+  let html;
+  if (mode === 'level') {
+    const L = LEVELS[levelIdx], st = save.stars[L.id] || [0, 0, 0];
+    html = `<b>Nivel ${L.id}. ${L.name}</b> <span class="stars">${st.map((s) => s ? '★' : '☆').join('')}</span><div class="small">${BOTTLES[L.bottle].name}${cLabel} · ${HOUSES[L.house].name}</div><div class="small">★ llegar &nbsp; ★ 3 monedas &nbsp; ★ frenar en la diana</div>`;
+    $('s3l').textContent = 'Intento'; $('s3').textContent = attempts + 1;
+  } else {
+    const modTxt = activeMod.id !== 'normal' ? ` · ⚡ ${activeMod.name}` : '';
+    const names = `<div class="small">${BOTTLES[cur.bottle].name}${cLabel} · ${HOUSES[cur.house].name}${modTxt}</div>`;
+    if (mode === 'run') { html = `<b>Modo Racha</b> ${'♥'.repeat(run.lives)}${'♡'.repeat(3 - run.lives)}${names}<div class="small">${run.score} pts · récord ${save.bestRun} · +monedas por bajada</div>`; $('s3l').textContent = 'Racha'; $('s3').textContent = run.count; }
+    else if (mode === 'daily') { const d = save.daily[today()]; html = `<b>Desafío del día</b>${names}<div class="small">Mejor hoy: ${d.best} pts · +monedas</div>`; $('s3l').textContent = 'Tiros'; $('s3').textContent = 5 - d.used; }
+    else { html = `<b>Práctica Libre</b>${names}<div class="small">Ganá monedas bajando para desbloquear casas y botellas</div>`; $('s3l').textContent = 'Racha'; $('s3').textContent = save.streak; }
+  }
+  $('goal').innerHTML = html;
+}
+function powerUI() {
+  const p = Math.round(power * 100), a = +(angle * 180 / Math.PI).toFixed(1);
+  $('pval').textContent = p + '%'; $('aval').textContent = (a > 0 ? '+' : '') + a + '°'; $('pfill').style.width = p + '%';
+  $('plast').classList.toggle('hide', !lastShot);
+  if (lastShot) { $('plast').style.left = lastShot.p + '%'; $('plasttxt').textContent = `Tiro anterior: ${lastShot.p}% · ${lastShot.a}°`; } else $('plasttxt').textContent = 'Sin tiro anterior';
+}
+function setup(house, bottleId, contentId = save.content) {
+  if (house !== cur.house || bottleId !== cur.bottle || contentId !== cur.content) { lastShot = null; ghost.count = 0; attempts = 0; }
+  cur = { house, bottle:bottleId, content:contentId };
+  buildHouse(house);
+  updateRecordMarker();
+  reset();
+}
+function reset() {
+  if (mode === 'daily' && save.daily[today()].used >= 5) { toast('Volvé mañana por otro desafío', '#ffc966'); mode = 'level'; loadLevel(levelIdx); return; }
+  state = 'aim'; replayT = -1; integrity = 100; spilledRatio = 0; armed = 0; got = [false, false, false]; hiStep = 0;
+  timeScale = 1; slowT = 0; accum = 0; endT = 0; frames = []; trailPts = []; pending = null; drag = null; power = 0; angle = 0; launchT = 0;
+  rescueAvailable = false; $('brescue').classList.add('hide');
+  clearFx(); buildBottle(cur.bottle, cur.content); bottle.visible = true;
+  const effB = effectiveBottle(cur.bottle, cur.content);
+  S = newBody(effB, 0, 0); S.v = [0, 0, 0]; S.w = [0, 0, 0]; syncBottle();
+  const ref = refOf(cur.house, cur.bottle);
+  coins.forEach((c, i) => { c.visible = true; c.position.set(...ref.coins[i]); });
+  target.position.set(ref.target[0], surfaceY(ref.target[1]) + .012, ref.target[1]);
+  $('result').classList.add('hide'); $('bottom').classList.remove('hide'); $('sstep').textContent = '0/12'; $('sint').textContent = '100%';
+  powerUI(); hud();
+}
+function syncBottle() { bottle.position.set(...S.p); bottle.quaternion.set(...S.q); }
+function loadLevel(i) {
+  mode = 'level'; activeMod = CHAOS_MODS[0];
+  levelIdx = i; save.level = i + 1; persist(); attempts = 0;
+  const L = LEVELS[i];
+  setup(L.house, L.bottle, save.content);
+}
+function nextRun() {
+  const availH = save.unlockedHouses.length ? save.unlockedHouses : ['carpet'];
+  const availB = save.unlockedBottles.length ? save.unlockedBottles : ['kids'];
+  const h = availH[Math.floor(Math.random() * availH.length)];
+  const b = availB[Math.floor(Math.random() * availB.length)];
+  setup(h, b, save.content);
+}
+function startMode(m) {
+  mode = m; attempts = 0;
+  if (m === 'run') { activeMod = CHAOS_MODS[0]; run = { lives:3, count:0, score:0 }; nextRun(); }
+  else if (m === 'daily') {
+    activeMod = CHAOS_MODS[0];
+    save.daily = { [today()]:save.daily[today()] || { used:0, best:0 } }; persist();
+    const k = comboKeys[6 + seedOf(today()) % (comboKeys.length - 12)].split('_');
+    setup(k[0], k[1], save.content);
+  } else {
+    setup(cur.house, cur.bottle, save.content);
+  }
+}
+
+/* ---------- toque de salvataje en plena caída ---------- */
+function triggerRescue() {
+  if (state !== 'roll' || !rescueAvailable) return;
+  rescueAvailable = false;
+  $('brescue').classList.add('hide');
+  S.v[0] *= 0.65;
+  S.v[2] *= 0.62;
+  S.w[0] *= 0.65;
+  S.w[2] *= 0.65;
+  slowT = 0.28;
+  timeScale = 0.45;
+  audio.chime([659, 988], 0.04, 0.14);
+  toast('🪶 ¡Pulso estabilizado!', '#7dd3fc');
+}
+
+/* ---------- tiro ---------- */
+function shoot() {
+  if (state !== 'aim' || power < .005) return;
+  const p = Math.round(power * 100), deg = Math.round(angle * 360 / Math.PI) / 2;
+  power = p / 100; angle = deg * Math.PI / 180;
+  lastShot = { p, a:deg }; attempts++;
+  state = 'push'; launchT = 0; $('hint').classList.add('hide');
+  if (!save.seen) { save.seen = true; persist(); }
+  if (mode === 'daily') { save.daily[today()].used++; persist(); }
+  powerUI(); hud();
+}
+function launch() {
+  const effB = effectiveBottle(cur.bottle, cur.content);
+  S = newBody(effB, power, angle);
+  state = 'roll';
+  rescueAvailable = true;
+  $('brescue').classList.remove('hide');
+  audio.whoosh(power);
+}
+function simStep() {
+  const b = effectiveBottle(cur.bottle, cur.content), h = HOUSES[cur.house];
+  const imp = physStep(S, b, h);
+  if (imp && S.t > armed) {
+    armed = S.t + .05;
+    const eff = imp * h.impact, dmg = damageFor(eff, b.brk);
+    audio.hit(cur.bottle, cur.house, eff / b.brk, clamp(S.p[0] / 1.6, -1, 1));
+    shake = Math.max(shake, Math.max(0, eff / b.brk - .3) * .09);
+    if (eff >= b.brk || integrity - dmg <= 0) { integrity = 0; return finish('broke'); }
+    if (dmg > 0) {
+      integrity -= dmg;
+      if (!GLASS[cur.bottle].metal) {
+        addCrack();
+        const liq = resolvedLiquid(cur.bottle, cur.content);
+        if (liq.color && liq.fill > 0) {
+          spilledRatio = Math.min(0.42, spilledRatio + 0.12);
+          addPuddle(S.p[0], S.p[2], liq.color, 0.14);
         }
-        if (this.ctx.state === 'suspended') {
-          this.ctx.resume();
-        }
       }
+      flash(); slowT = .5; timeScale = .3;
+      toast(eff / b.brk > .85 ? '¡UFFF! Por un pelo' : 'Se rajó y derramó…', '#ffc966');
+    }
+    $('sint').textContent = integrity + '%';
+  }
+  coins.forEach((c, i) => {
+    if (c.visible && Math.hypot(S.p[0] - c.position.x, S.p[1] - c.position.y, S.p[2] - c.position.z) < .36) {
+      c.visible = false; got[i] = true;
+      const n = got.filter(Boolean).length; audio.chime([[988, 1319], [1175, 1568], [1319, 1760, 2093]][n - 1], .06);
+      toast(n === 3 ? '¡Las 3 monedas!' : `Moneda ${n}/3`, '#ffc966');
+    }
+  });
+  if (S.still > .45 || S.t > 14) finish(S.p[2] >= BOTTOM_Z ? 'win' : 'short');
+}
+function flash() { $('vig').style.opacity = 1; setTimeout(() => $('vig').style.opacity = 0, 180); navigator.vibrate?.(40); }
 
-      setHouseAcoustics(houseCfg) {
-        if (!this.ctx) return;
-        this.delayNode.delayTime.setTargetAtTime(houseCfg.reverbDelay, this.ctx.currentTime, 0.05);
-        this.reverbGain.gain.setTargetAtTime(houseCfg.reverbDecay * 0.65, this.ctx.currentTime, 0.05);
-      }
+const ACH = {
+  first:['Primera bajada', 'Llegá abajo una vez'], ten:['Con oficio', '10 bajadas'], perfect:['Ojo de halcón', 'Frená en el centro de la diana'],
+  coins:['Cazamonedas', 'Las 3 monedas en un tiro'], clean:['Guante de seda', 'Bajá Vidrio Fino al 100%'], streak5:['Encendido', 'Racha de 5'],
+  streak10:['Imparable', 'Racha de 10'], break25:['Cliente del vidriero', 'Rompé 25 botellas'], stars18:['Media escalera', '18 estrellas'],
+  stars36:['Pulso perfecto', 'Las 36 estrellas'], tour:['Trotamundos', 'Bajá en las 6 casas']
+};
+const totalStars = () => Object.values(save.stars).reduce((a, s) => a + s[0] + s[1] + s[2], 0);
+function checkAch(x) {
+  const c = { first:save.wins >= 1, ten:save.wins >= 10, perfect:x.perfect, coins:x.coins === 3, clean:x.win && cur.bottle === 'thin' && integrity === 100,
+    streak5:save.streak >= 5, streak10:save.streak >= 10, break25:save.breaks >= 25, stars18:totalStars() >= 18, stars36:totalStars() >= 36, tour:save.houses.length >= 6 };
+  return Object.keys(c).filter((k) => c[k] && !save.ach.includes(k)).map((k) => { save.ach.push(k); save.coins += 5; return ACH[k][0]; });
+}
 
-      updateRolling(speed, isMetal, active) {
-        if (!this.ctx || !this.rollGain || !this.enabled || !active || speed < 0.22) {
-          if (this.rollGain && this.ctx) {
-            this.rollGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.06);
+let pending = null;
+function finish(kind) {
+  if (state !== 'roll') return;
+  state = 'end'; endT = 0; rescueAvailable = false; $('brescue').classList.add('hide');
+  audio.roll(0, false, cur.bottle, cur.house);
+  if (frames.length) setGhost(frames.filter((_, i) => i % 3 === 0).map((f) => f.p));
+
+  const comboKey = `${cur.house}_${cur.bottle}`;
+  save.bestStep[comboKey] = Math.max(save.bestStep[comboKey] || 0, S.maxStep);
+  updateRecordMarker();
+
+  const win = kind === 'win', n = got.filter(Boolean).length;
+  const ref = refOf(cur.house, cur.bottle);
+  const dist = Math.hypot(S.p[0] - target.position.x, S.p[2] - target.position.z);
+  const inT = win && dist < .55, perfect = win && dist < .18;
+  if (kind === 'broke') { shatter(); audio.shatter(cur.bottle); flash(); shake = .12; slowT = .9; timeScale = .28; save.breaks++; }
+  let pts = 0, lines = [], stars = [0, 0, 0], title;
+  if (win) {
+    save.wins++; save.streak++;
+    if (!save.houses.includes(cur.house)) save.houses.push(cur.house);
+    const mult = 1 + Math.min(10, save.streak - 1) * .1, a = integrity * 5, hb = HOUSES[cur.house].bonus, cb = n * 150, tb = perfect ? 1000 : inT ? 500 : 0;
+    pts = Math.round((a + hb + cb + tb) * mult);
+
+    // Recompensa de monedas: base en modos libres + monedas recogidas
+    const modeCoinBonus = mode !== 'level' ? (4 + Math.floor(HOUSES[cur.house].bonus / 55) + (perfect ? 4 : inT ? 2 : 0)) : 0;
+    const earnedCoins = n + modeCoinBonus;
+    save.coins += earnedCoins;
+
+    lines = [
+      `Entera ${integrity}%: ${a}`,
+      `Casa: ${hb}`,
+      n ? `Monedas: ${cb}` : '',
+      tb ? `${perfect ? '¡Diana perfecta!' : 'Diana'}: ${tb}` : `Diana a ${dist.toFixed(1)} m`,
+      earnedCoins ? `+${earnedCoins} 🪙` : ''
+    ].filter(Boolean);
+    stars = [1, n === 3 ? 1 : 0, inT ? 1 : 0];
+    title = perfect ? '¡PERFECTO!' : inT ? '¡En la diana!' : integrity === 100 ? '¡Intacta!' : integrity < 30 ? '¡Sobrevivió de milagro!' : '¡Llegó!';
+    save.xp += Math.round(pts / 10);
+    audio.chime(perfect ? [523, 659, 784, 1047, 1319, 1568] : [523, 659, 784, 1047]);
+  } else {
+    save.streak = 0;
+    const left = NUM_STEPS - Math.min(NUM_STEPS, S.maxStep);
+    title = kind === 'broke' ? '¡Se hizo añicos!' : 'Se quedó corta';
+    lines = [left <= 0 ? 'Se rompió ya en la planta baja. ¡Casi!' : left <= 3 ? `¡A solo ${left} escalones de abajo!` : `Llegó al escalón ${S.maxStep} de 12`];
+    const d = lastShot.p - ref.p;
+    if (attempts >= 4) lines.push(Math.abs(d) <= 5 ? 'Estás muy cerca de la fuerza justa' : d > 0 ? 'Pista: probá con menos fuerza' : 'Pista: probá con más fuerza');
+  }
+  if (mode === 'level') {
+    const id = LEVELS[levelIdx].id;
+    if (win) {
+      const old = save.stars[id] || [0, 0, 0]; save.stars[id] = old.map((s, i) => s || stars[i]);
+      if (pts > (save.best[id] || 0)) { if (save.best[id]) lines.push('¡Nuevo récord del nivel!'); save.best[id] = pts; }
+      save.unlocked = Math.max(save.unlocked, Math.min(12, id + 1));
+    }
+  } else if (mode === 'run') {
+    if (win) { run.count++; run.score += pts; } else run.lives--;
+    if (run.score > save.bestRun) save.bestRun = run.score;
+    lines.push(run.lives ? `Total de la racha: ${run.score}` : `Fin de la racha: ${run.count} bajadas, ${run.score} pts`);
+  } else if (mode === 'daily') {
+    const d = save.daily[today()]; d.best = Math.max(d.best, pts); lines.push(`Te quedan ${5 - d.used} tiros · mejor: ${d.best}`);
+  }
+  const fresh = checkAch({ win, perfect, coins:n });
+  if (fresh.length) lines.push(`Logro: ${fresh.join(', ')} (+${fresh.length * 5} 🪙)`);
+  persist(); hud();
+  pending = { win, title, pts, lines, stars, delay:kind === 'broke' ? 1.1 : .35 };
+}
+function showResult() {
+  const r = pending; pending = null;
+  $('rtitle').textContent = r.title; $('rtitle').style.color = r.win ? '#8fe3b8' : '#ff8a8a';
+  $('rstars').innerHTML = r.win && mode === 'level' ? r.stars.map((s, i) => `<span class="${s ? 'got' : ''}" style="animation-delay:${i * .22}s">★</span>`).join('') : '';
+  $('rlines').innerHTML = r.lines.join(' · ');
+  const el = $('rpts'); el.textContent = '';
+  if (r.win) { const t0 = performance.now(); const tick = (t) => { const k = clamp((t - t0) / 700, 0, 1); el.textContent = '+' + Math.round(r.pts * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+  const nx = $('rnext');
+  nx.classList.toggle('hide', !((mode === 'level' && save.unlocked > LEVELS[levelIdx].id) || mode === 'run'));
+  nx.textContent = mode === 'run' ? (run.lives ? 'Seguir ▶' : 'Nueva racha') : 'Siguiente Nivel ▶';
+  $('rretry').classList.toggle('hide', mode === 'run');
+  $('result').classList.remove('hide'); $('bottom').classList.add('hide');
+}
+function next() {
+  if (mode === 'level') { if (save.unlocked > LEVELS[levelIdx].id) loadLevel(levelIdx + 1); }
+  else if (mode === 'run') { if (run.lives) nextRun(); else startMode('run'); }
+  else reset();
+}
+function retry() { if (mode === 'run') { if (state === 'end') next(); return; } reset(); }
+
+/* ---------- menús: Niveles, Modos y Desbloqueo con Monedas ---------- */
+function openSheet(kind) {
+  if (state === 'roll' || state === 'push') return;
+  const sh = $('sheet'); sh.innerHTML = '';
+  const head = (t) => { const h = document.createElement('h2'); h.textContent = t; const x = document.createElement('button'); x.textContent = '✕'; x.onclick = close; h.appendChild(x); sh.appendChild(h); };
+  const sub = (t) => { const h = document.createElement('h3'); h.textContent = t; sh.appendChild(h); };
+  const grid = () => { const g = document.createElement('div'); g.className = 'grid'; sh.appendChild(g); return g; };
+  const card = (g, title, text, on, fn, dis) => { const b = document.createElement('button'); b.className = 'card' + (on ? ' on' : ''); b.innerHTML = `<b>${title}</b><small>${text}</small>`; b.disabled = !!dis; b.onclick = fn; g.appendChild(b); };
+  const close = () => $('modal').classList.add('hide');
+
+  if (kind === 'levels') {
+    head(`Niveles · ${totalStars()}/36 ★`); const g = grid();
+    LEVELS.forEach((L, i) => { const st = save.stars[L.id] || [0, 0, 0], open = L.id <= save.unlocked;
+      card(g, `${L.id}. ${L.name}`, open ? `${st.map((s) => s ? '★' : '☆').join('')} ${save.best[L.id] || ''}<br>${BOTTLES[L.bottle].name} · ${HOUSES[L.house].name}` : 'Bloqueado', mode === 'level' && i === levelIdx, () => { close(); loadLevel(i); }, !open); });
+  } else if (kind === 'modes') {
+    head(`Modos y Desbloqueos · 🪙 ${save.coins}`);
+    const g = grid();
+    card(g, 'Campaña (Niveles)', '12 niveles progresivos, 36 estrellas', mode === 'level', () => { close(); loadLevel(levelIdx); });
+    card(g, 'Modo Racha', `3 vidas + monedas por bajada. Récord ${save.bestRun}`, mode === 'run', () => { close(); startMode('run'); });
+    const d = save.daily[today()];
+    card(g, 'Desafío del día', d ? `${5 - d.used} tiros · mejor ${d.best}` : '5 tiros + monedas extra', mode === 'daily', () => { close(); startMode('daily'); }, d && d.used >= 5);
+    card(g, 'Práctica Libre', 'Combiná casas, botellas y contenidos y ganá monedas', mode === 'free', () => { mode = 'free'; setup(cur.house, cur.bottle, save.content); close(); });
+
+    sub('Casas (desbloqueá con monedas)');
+    const gh = grid();
+    Object.values(HOUSES).forEach((h) => {
+      const own = save.unlockedHouses.includes(h.id);
+      const on = mode === 'free' && cur.house === h.id;
+      card(
+        gh,
+        `${own ? '' : '🔒 '}${h.name}`,
+        own ? (on ? 'Seleccionada' : `Bonus +${h.bonus} pts`) : `Desbloquear: ${h.cost} 🪙`,
+        on,
+        () => {
+          if (!own) {
+            if (save.coins < h.cost) return;
+            save.coins -= h.cost;
+            save.unlockedHouses.push(h.id);
+            audio.chime([784, 1047, 1568]);
+            toast(`🏠 ¡${h.name} desbloqueada!`, '#8fe3b8');
           }
-          return;
-        }
-        const now = this.ctx.currentTime;
-        const norm = Math.min(1, speed / 5.5);
-        const baseFreq = isMetal ? 165 + norm * 140 : 95 + norm * 115;
-        this.rollOsc.frequency.setTargetAtTime(baseFreq, now, 0.05);
-        this.rollGain.gain.setTargetAtTime(norm * 0.055, now, 0.05);
-      }
+          mode = 'free';
+          persist();
+          setup(h.id, cur.bottle, save.content);
+          openSheet('modes');
+        },
+        !own && save.coins < h.cost
+      );
+    });
 
-      playClink(intensity = 0.5, isMetal = false) {
-        if (!this.enabled) return;
-        this.init();
-        const now = this.ctx.currentTime;
-        if (now - this.lastHitTime < 0.045) return;
-        this.lastHitTime = now;
-
-        const vol = Math.min(0.42, Math.max(0.03, intensity * 0.24));
-        const freq = isMetal ? 640 + Math.random() * 140 : 1550 + Math.random() * 420;
-
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = isMetal ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 0.93, now + 0.18);
-
-        gain.gain.setValueAtTime(vol, now);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.2);
-
-        osc.connect(gain);
-        gain.connect(this.masterGain);
-        gain.connect(this.delayNode);
-        osc.start(now);
-        osc.stop(now + 0.21);
-
-        const thudOsc = this.ctx.createOscillator();
-        const thudGain = this.ctx.createGain();
-        thudOsc.type = 'sine';
-        thudOsc.frequency.setValueAtTime(130, now);
-        thudOsc.frequency.exponentialRampToValueAtTime(45, now + 0.09);
-        thudGain.gain.setValueAtTime(vol * 0.85, now);
-        thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-        thudOsc.connect(thudGain);
-        thudGain.connect(this.masterGain);
-        thudOsc.start(now);
-        thudOsc.stop(now + 0.11);
-      }
-
-      playCrack() {
-        if (!this.enabled) return;
-        this.init();
-        const now = this.ctx.currentTime;
-        for (let i = 0; i < 3; i++) {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(2100 + i * 620, now + i * 0.02);
-          osc.frequency.exponentialRampToValueAtTime(520, now + i * 0.02 + 0.08);
-          gain.gain.setValueAtTime(0.13, now + i * 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.02 + 0.09);
-          osc.connect(gain);
-          gain.connect(this.masterGain);
-          osc.start(now + i * 0.02);
-          osc.stop(now + i * 0.02 + 0.1);
-        }
-      }
-
-      playShatter() {
-        if (!this.enabled) return;
-        this.init();
-        this.updateRolling(0, false, false);
-        const now = this.ctx.currentTime;
-
-        const len = Math.floor(this.ctx.sampleRate * 0.55);
-        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) {
-          ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.13));
-        }
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = buf;
-
-        const hp = this.ctx.createBiquadFilter();
-        hp.type = 'highpass';
-        hp.frequency.value = 1750;
-
-        const nGain = this.ctx.createGain();
-        nGain.gain.setValueAtTime(0.42, now);
-        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-
-        noise.connect(hp);
-        hp.connect(nGain);
-        nGain.connect(this.masterGain);
-        nGain.connect(this.delayNode);
-        noise.start(now);
-
-        for (let i = 0; i < 10; i++) {
-          const t = now + i * 0.03 + Math.random() * 0.02;
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(2300 + Math.random() * 2700, t);
-          g.gain.setValueAtTime(0.11, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-          osc.connect(g);
-          g.connect(this.masterGain);
-          g.connect(this.delayNode);
-          osc.start(t);
-          osc.stop(t + 0.15);
-        }
-      }
-
-      playBonus() {
-        if (!this.enabled) return;
-        this.init();
-        const now = this.ctx.currentTime;
-        [783.99, 1046.5, 1318.5].forEach((freq, idx) => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = 'sine';
-          const t = now + idx * 0.06;
-          osc.frequency.setValueAtTime(freq, t);
-          g.gain.setValueAtTime(0.13, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-          osc.connect(g);
-          g.connect(this.masterGain);
-          osc.start(t);
-          osc.stop(t + 0.26);
-        });
-      }
-
-      playSuccess() {
-        if (!this.enabled) return;
-        this.init();
-        this.updateRolling(0, false, false);
-        const now = this.ctx.currentTime;
-        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = 'sine';
-          const t = now + idx * 0.085;
-          osc.frequency.setValueAtTime(freq, t);
-          g.gain.setValueAtTime(0.15, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
-          osc.connect(g);
-          g.connect(this.masterGain);
-          g.connect(this.delayNode);
-          osc.start(t);
-          osc.stop(t + 0.43);
-        });
-      }
-    }
-
-    const sound = new SoundEngine();
-
-    // =========================================================================
-    // 4. GENERADOR DE TEXTURAS PBR PROCEDURALES (1024x1024: MAP + BUMP + ROUGHNESS)
-    // =========================================================================
-    const textureCache = new Map();
-
-    function createPBRTextures(houseCfg) {
-      const key = `${houseCfg.id}_${houseCfg.stepBase}_${houseCfg.stepGrain}`;
-      if (textureCache.has(key)) return textureCache.get(key);
-
-      const size = 1024;
-      const colorCanvas = document.createElement('canvas');
-      colorCanvas.width = colorCanvas.height = size;
-      const ctx = colorCanvas.getContext('2d');
-
-      const bumpCanvas = document.createElement('canvas');
-      bumpCanvas.width = bumpCanvas.height = size;
-      const bCtx = bumpCanvas.getContext('2d');
-
-      const roughCanvas = document.createElement('canvas');
-      roughCanvas.width = roughCanvas.height = size;
-      const rCtx = roughCanvas.getContext('2d');
-
-      ctx.fillStyle = houseCfg.stepBase;
-      ctx.fillRect(0, 0, size, size);
-
-      bCtx.fillStyle = '#808080';
-      bCtx.fillRect(0, 0, size, size);
-
-      const baseRoughVal = Math.round(houseCfg.roughness * 255);
-      rCtx.fillStyle = `rgb(${baseRoughVal},${baseRoughVal},${baseRoughVal})`;
-      rCtx.fillRect(0, 0, size, size);
-
-      if (houseCfg.textureType === 'wood' || houseCfg.textureType === 'beachwood') {
-        for (let i = 0; i < 240; i++) {
-          const y = Math.random() * size;
-          const h = 1 + Math.random() * 4.5;
-          ctx.strokeStyle = houseCfg.stepGrain;
-          ctx.globalAlpha = 0.08 + Math.random() * 0.22;
-          ctx.lineWidth = h;
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          for (let x = 0; x <= size; x += 64) {
-            ctx.lineTo(x, y + Math.sin(x * 0.012 + i) * 5.5);
+    sub('Botellas (desbloqueá con monedas)');
+    const gb = grid();
+    Object.values(BOTTLES).forEach((b) => {
+      const own = save.unlockedBottles.includes(b.id);
+      const on = mode === 'free' && cur.bottle === b.id;
+      const tag = b.brk > 8 ? 'Resistente' : b.brk > 6.5 ? 'Delicada' : 'Muy frágil';
+      card(
+        gb,
+        `${own ? '' : '🔒 '}${b.name}`,
+        own ? (on ? `Seleccionada · ${tag}` : tag) : `${tag} · ${b.cost} 🪙`,
+        on,
+        () => {
+          if (!own) {
+            if (save.coins < b.cost) return;
+            save.coins -= b.cost;
+            save.unlockedBottles.push(b.id);
+            audio.chime([784, 1047, 1568]);
+            toast(`🍾 ¡${b.name} desbloqueada!`, '#8fe3b8');
           }
-          ctx.stroke();
+          mode = 'free';
+          persist();
+          setup(cur.house, b.id, save.content);
+          openSheet('modes');
+        },
+        !own && save.coins < b.cost
+      );
+    });
 
-          bCtx.strokeStyle = i % 2 === 0 ? '#686868' : '#9a9a9a';
-          bCtx.globalAlpha = 0.25;
-          bCtx.lineWidth = h * 0.8;
-          bCtx.stroke();
-        }
-
-        // Juntas entre tablones
-        ctx.globalAlpha = 0.35;
-        ctx.fillStyle = '#1b1008';
-        ctx.fillRect(0, size * 0.33, size, 3);
-        ctx.fillRect(0, size * 0.66, size, 3);
-
-        // Arena acumulada en bordes para Villa de Playa
-        if (houseCfg.textureType === 'beachwood') {
-          ctx.globalAlpha = 0.38;
-          ctx.fillStyle = '#eadbc0';
-          for (let s = 0; s < 1500; s++) {
-            const sx = Math.random() < 0.5 ? Math.random() * 145 : size - Math.random() * 145;
-            const sy = Math.random() * size;
-            ctx.fillRect(sx, sy, 2.5, 2.5);
+    sub('Contenido de la Botella (cambia peso, líquido y física)');
+    const gc = grid();
+    const isMetal = GLASS[cur.bottle].metal;
+    Object.values(CONTENTS).forEach((c) => {
+      const own = save.unlockedContents.includes(c.id);
+      const on = save.content === c.id;
+      card(
+        gc,
+        `${own ? '' : '🔒 '}${c.name}`,
+        isMetal ? 'No visible en Térmica de Acero' : own ? c.desc : `Desbloquear: ${c.cost} 🪙`,
+        on,
+        () => {
+          if (!own) {
+            if (save.coins < c.cost) return;
+            save.coins -= c.cost;
+            save.unlockedContents.push(c.id);
+            audio.chime([784, 1047, 1568]);
+            toast(`🧪 ¡${c.name} desbloqueado!`, '#7dd3fc');
           }
-        }
-      } else if (houseCfg.textureType === 'marble') {
-        for (let v = 0; v < 36; v++) {
-          ctx.strokeStyle = houseCfg.stepGrain;
-          ctx.globalAlpha = 0.06 + Math.random() * 0.16;
-          ctx.lineWidth = 0.8 + Math.random() * 4.6;
-          let x = Math.random() * size;
-          let y = 0;
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          while (y < size) {
-            y += 16;
-            x += (Math.random() - 0.48) * 34;
-            ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-
-          rCtx.strokeStyle = '#d8d8d8';
-          rCtx.globalAlpha = 0.28;
-          rCtx.lineWidth = 3;
-          rCtx.stroke();
-        }
-        // Destellos cristalinos minerales
-        ctx.fillStyle = '#ffffff';
-        for (let c = 0; c < 480; c++) {
-          ctx.globalAlpha = 0.15;
-          ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
-        }
-      } else if (houseCfg.textureType === 'carpet') {
-        for (let y = 0; y < size; y += 4) {
-          for (let x = 0; x < size; x += 4) {
-            const shade = Math.random();
-            ctx.fillStyle = shade > 0.5 ? houseCfg.stepBase : houseCfg.stepGrain;
-            ctx.globalAlpha = 0.24;
-            ctx.fillRect(x, y, 3, 3);
-
-            bCtx.fillStyle = shade > 0.5 ? '#b4b4b4' : '#4c4c4c';
-            bCtx.globalAlpha = 0.35;
-            bCtx.fillRect(x, y, 3, 3);
-          }
-        }
-      } else if (houseCfg.textureType === 'concrete') {
-        for (let i = 0; i < 3600; i++) {
-          const px = Math.random() * size;
-          const py = Math.random() * size;
-          const r = 1 + Math.random() * 6;
-          ctx.fillStyle = Math.random() > 0.5 ? '#ffffff' : '#18181b';
-          ctx.globalAlpha = 0.04 + Math.random() * 0.08;
-          ctx.beginPath();
-          ctx.arc(px, py, r, 0, Math.PI * 2);
-          ctx.fill();
-
-          bCtx.fillStyle = Math.random() > 0.5 ? '#969696' : '#686868';
-          bCtx.globalAlpha = 0.18;
-          bCtx.beginPath();
-          bCtx.arc(px, py, r, 0, Math.PI * 2);
-          bCtx.fill();
-        }
-      } else if (houseCfg.textureType === 'stone') {
-        const rows = 6;
-        const cols = 4;
-        const bw = size / cols;
-        const bh = size / rows;
-        for (let r = 0; r < rows; r++) {
-          const offset = (r % 2) * (bw * 0.5);
-          for (let c = -1; c <= cols; c++) {
-            const x = c * bw + offset + 3;
-            const y = r * bh + 3;
-            ctx.fillStyle = (r + c) % 2 === 0 ? houseCfg.stepBase : houseCfg.stepGrain;
-            ctx.globalAlpha = 0.25;
-            ctx.fillRect(x, y, bw - 6, bh - 6);
-
-            bCtx.strokeStyle = '#383838';
-            bCtx.globalAlpha = 0.65;
-            bCtx.lineWidth = 4;
-            bCtx.strokeRect(x, y, bw - 6, bh - 6);
-          }
-        }
-        // Toques de musgo en bordes de piedra
-        ctx.fillStyle = '#4d7c0f';
-        for (let m = 0; m < 280; m++) {
-          ctx.globalAlpha = 0.16;
-          ctx.fillRect(Math.random() * size, Math.random() * size, 4, 4);
-        }
-      }
-
-      const map = new THREE.CanvasTexture(colorCanvas);
-      map.colorSpace = THREE.SRGBColorSpace;
-      map.wrapS = map.wrapT = THREE.RepeatWrapping;
-      map.repeat.set(2, 1);
-
-      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
-      bumpMap.repeat.set(2, 1);
-
-      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
-      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
-      roughnessMap.repeat.set(2, 1);
-
-      const bundle = { map, bumpMap, roughnessMap };
-      textureCache.set(key, bundle);
-      return bundle;
-    }
-
-    function createBottleLabelTexture(bottleCfg) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 256;
-      const ctx = canvas.getContext('2d');
-
-      ctx.fillStyle = bottleCfg.labelColor;
-      ctx.fillRect(0, 0, 512, 256);
-
-      ctx.strokeStyle = '#b45309';
-      ctx.lineWidth = 10;
-      ctx.strokeRect(14, 14, 484, 228);
-
-      ctx.fillStyle = '#1c1917';
-      ctx.font = '800 34px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(bottleCfg.labelText, 256, 112);
-
-      ctx.fillStyle = '#78716c';
-      ctx.font = '600 18px Inter, sans-serif';
-      ctx.fillText('PULSO FINO • EDICIÓN 3D', 256, 162);
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    }
-
-    // =========================================================================
-    // 5. GEOMETRÍA DE LA ESCALERA, ESTADO DE JUEGO Y AUTO-REINICIO EN 1.0s
-    // =========================================================================
-    const NUM_STEPS = 12;
-    const STEP_DEPTH = 0.62;
-    const STEP_HEIGHT = 0.36;
-    const STAIR_WIDTH = 3.2;
-    const TOP_LANDING_DEPTH = 2.4;
-    const AUTO_RESET_DURATION = 1.0;
-
-    let currentHouseId = 'cabin';
-    let currentBottleId = 'thin';
-    let currentChallengeId = null;
-    let cameraMode = 'top'; // 'top' | 'follow'
-
-    let gameState = 'aiming'; // 'aiming' | 'rolling' | 'finished'
-    let bottleIntegrity = 100;
-    let highestStepReached = 0;
-    let cleanStepCombo = 1;
-    let bonusRingCollected = false;
-    let bonusStepIndex = 5;
-    let edgeSlowMoTriggered = false;
-
-    let timeScale = 1.0;
-    let slowMoTimer = 0;
-    let settleTimer = 0;
-
-    let autoResetActive = false;
-    let autoResetPaused = false;
-    let autoResetTimer = 0;
-
-    let shards = [];
-    let puddles = [];
-    let crackMeshes = [];
-
-    // =========================================================================
-    // 6. ESCENA THREE.JS, POST-PROCESADO (BLOOM + ACES) Y SOMBRAS PCFSoftShadowMap
-    // =========================================================================
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 640;
-    const container = document.getElementById('canvas-container');
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x18110c);
-    scene.fog = new THREE.FogExp2(0x18110c, 0.042);
-
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 65);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
-    container.appendChild(renderer.domElement);
-
-    // Reflejos HDRI realistas mediante RoomEnvironment
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const envRT = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.78;
-
-    // Pipeline de post-procesado con Bloom sutil y OutputPass
-    const composer = new EffectComposer(renderer);
-    const renderPass = new RenderPass(scene, camera);
-    composer.addPass(renderPass);
-
-    const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.24,
-      0.45,
-      0.86
-    );
-    composer.addPass(bloomPass);
-
-    const outputPass = new OutputPass();
-    composer.addPass(outputPass);
-
-    // Iluminación cálida + luz direccional con sombras + luz inferior + haces volumétricos y polvo
-    const hemiLight = new THREE.HemisphereLight(0xfff2de, 0x3a281d, 0.85);
-    scene.add(hemiLight);
-
-    const sunLight = new THREE.DirectionalLight(0xffe4bd, 2.35);
-    sunLight.position.set(4.6, 8.8, 2.8);
-    sunLight.castShadow = true;
-    const shadowRes = isMobile ? 1024 : 2048;
-    sunLight.shadow.mapSize.set(shadowRes, shadowRes);
-    sunLight.shadow.camera.near = 1;
-    sunLight.shadow.camera.far = 26;
-    const sBounds = 7.8;
-    sunLight.shadow.camera.left = -sBounds;
-    sunLight.shadow.camera.right = sBounds;
-    sunLight.shadow.camera.top = sBounds;
-    sunLight.shadow.camera.bottom = -sBounds;
-    sunLight.shadow.bias = -0.00045;
-    scene.add(sunLight);
-
-    const bottomGlow = new THREE.PointLight(0xffb870, 1.9, 14);
-    bottomGlow.position.set(0, -NUM_STEPS * STEP_HEIGHT + 1.4, NUM_STEPS * STEP_DEPTH + 1.2);
-    scene.add(bottomGlow);
-
-    // Ventanal lateral con persianas venecianas que proyectan sombras reales
-    const shutterGroup = new THREE.Group();
-    const shutterMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f4, roughness: 0.48 });
-    for (let i = 0; i < 14; i++) {
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.032, 3.3), shutterMat);
-      slat.position.set(2.35, 3.8 + i * 0.14, 1.4);
-      slat.rotation.z = 0.42;
-      slat.castShadow = true;
-      shutterGroup.add(slat);
-    }
-    scene.add(shutterGroup);
-
-    // Haces de luz volumétrica suaves
-    const sunBeamGroup = new THREE.Group();
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: 0xffe8c2,
-      transparent: true,
-      opacity: 0.045,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide
-    });
-    for (let b = 0; b < 3; b++) {
-      const beam = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 7.6), beamMat);
-      beam.position.set(0.35, 0.3 - b * 1.1, 0.8 + b * 2.1);
-      beam.rotation.set(0.35, -0.45, -0.55);
-      sunBeamGroup.add(beam);
-    }
-    scene.add(sunBeamGroup);
-
-    // Motas de polvo flotando en la luz
-    const dustCount = isMobile ? 65 : 140;
-    const dustPositions = new Float32Array(dustCount * 3);
-    for (let i = 0; i < dustCount; i++) {
-      dustPositions[i * 3] = (Math.random() - 0.5) * 3.2;
-      dustPositions[i * 3 + 1] = Math.random() * 3.5 - 3.5;
-      dustPositions[i * 3 + 2] = Math.random() * 8.0 - 1.5;
-    }
-    const dustGeo = new THREE.BufferGeometry();
-    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
-    const dustPoints = new THREE.Points(
-      dustGeo,
-      new THREE.PointsMaterial({ color: 0xfff3d6, size: 0.026, transparent: true, opacity: 0.42 })
-    );
-    scene.add(dustPoints);
-
-    // =========================================================================
-    // 7. MUNDO FÍSICO CANNON-ES Y CONSTRUCCIÓN DE CASA + ESCALERA
-    // =========================================================================
-    const world = new CANNON.World();
-    world.gravity.set(0, -9.82, 0);
-    world.broadphase = new CANNON.SAPBroadphase(world);
-    world.allowSleep = false;
-
-    const stairPhysMat = new CANNON.Material('stair');
-    const bottlePhysMat = new CANNON.Material('bottle');
-    const contactMat = new CANNON.ContactMaterial(stairPhysMat, bottlePhysMat, {
-      friction: HOUSES.cabin.friction,
-      restitution: HOUSES.cabin.restitution
-    });
-    world.addContactMaterial(contactMat);
-
-    const stairGroup = new THREE.Group();
-    const decorGroup = new THREE.Group();
-    scene.add(stairGroup);
-    scene.add(decorGroup);
-
-    const stairVisualMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: HOUSES.cabin.roughness,
-      metalness: HOUSES.cabin.metalness
-    });
-
-    const trimVisualMat = new THREE.MeshStandardMaterial({
-      color: HOUSES.cabin.trimColor,
-      roughness: 0.36,
-      metalness: 0.25
-    });
-
-    const wallVisualMat = new THREE.MeshStandardMaterial({
-      color: HOUSES.cabin.wallColor,
-      roughness: 0.86
-    });
-
-    function buildStaircaseAndDecor(houseCfg) {
-      while (stairGroup.children.length > 0) stairGroup.remove(stairGroup.children[0]);
-      while (decorGroup.children.length > 0) decorGroup.remove(decorGroup.children[0]);
-
-      // Remover cuerpos estáticos anteriores excepto la botella y fragmentos
-      for (let i = world.bodies.length - 1; i >= 0; i--) {
-        const b = world.bodies[i];
-        if (b.mass === 0) world.removeBody(b);
-      }
-
-      const pbr = createPBRTextures(houseCfg);
-      stairVisualMat.map = pbr.map;
-      stairVisualMat.bumpMap = pbr.bumpMap;
-      stairVisualMat.bumpScale = 0.018;
-      stairVisualMat.roughnessMap = pbr.roughnessMap;
-      stairVisualMat.roughness = 1.0; // Modulado por roughnessMap
-      stairVisualMat.metalness = houseCfg.metalness;
-      stairVisualMat.needsUpdate = true;
-
-      trimVisualMat.color.setHex(houseCfg.trimColor);
-      wallVisualMat.color.setHex(houseCfg.wallColor);
-
-      scene.background = new THREE.Color(houseCfg.ambientHex);
-      scene.fog.color.setHex(houseCfg.ambientHex);
-      sunLight.color.setHex(houseCfg.lightHex);
-      sunLight.intensity = houseCfg.lightIntensity;
-
-      contactMat.friction = houseCfg.friction;
-      contactMat.restitution = houseCfg.restitution;
-      sound.setHouseAcoustics(houseCfg);
-
-      // Descansillo superior (superficie en y = 0)
-      const landingMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(STAIR_WIDTH, 0.5, TOP_LANDING_DEPTH),
-        stairVisualMat
+          save.content = c.id;
+          persist();
+          setup(cur.house, cur.bottle, c.id);
+          openSheet('modes');
+        },
+        (!own && save.coins < c.cost) || (isMetal && c.id !== 'original')
       );
-      landingMesh.position.set(0, -0.25, -TOP_LANDING_DEPTH / 2);
-      landingMesh.receiveShadow = true;
-      stairGroup.add(landingMesh);
-
-      const landingBody = new CANNON.Body({ mass: 0, material: stairPhysMat });
-      landingBody.addShape(new CANNON.Box(new CANNON.Vec3(STAIR_WIDTH / 2, 0.25, TOP_LANDING_DEPTH / 2)));
-      landingBody.position.set(0, -0.25, -TOP_LANDING_DEPTH / 2);
-      world.addBody(landingBody);
-
-      // Línea guía sutil cerca del borde del descansillo
-      const guideLine = new THREE.Mesh(
-        new THREE.PlaneGeometry(STAIR_WIDTH - 0.35, 0.025),
-        new THREE.MeshBasicMaterial({ color: 0xffe2b8, transparent: true, opacity: 0.36 })
-      );
-      guideLine.rotation.x = -Math.PI / 2;
-      guideLine.position.set(0, 0.003, -0.18);
-      stairGroup.add(guideLine);
-
-      // 12 Escalones con oclusión ambiental en las esquinas interiores y varilla/nariz
-      const aoMat = new THREE.MeshBasicMaterial({
-        color: 0x050403,
-        transparent: true,
-        opacity: 0.34,
-        depthWrite: false
-      });
-
-      for (let i = 0; i < NUM_STEPS; i++) {
-        const stepTopY = -(i + 1) * STEP_HEIGHT;
-        const stepCenterZ = i * STEP_DEPTH + STEP_DEPTH / 2;
-        const blockHeight = 1.25;
-
-        const stepMesh = new THREE.Mesh(
-          new THREE.BoxGeometry(STAIR_WIDTH, blockHeight, STEP_DEPTH + 0.02),
-          stairVisualMat
-        );
-        stepMesh.position.set(0, stepTopY - blockHeight / 2, stepCenterZ);
-        stepMesh.castShadow = true;
-        stepMesh.receiveShadow = true;
-        stairGroup.add(stepMesh);
-
-        // Franja de oclusión ambiental en la unión interior del escalón
-        const aoStrip = new THREE.Mesh(new THREE.PlaneGeometry(STAIR_WIDTH, 0.14), aoMat);
-        aoStrip.rotation.x = -Math.PI / 2;
-        aoStrip.position.set(0, stepTopY + 0.002, stepCenterZ - STEP_DEPTH / 2 + 0.07);
-        stairGroup.add(aoStrip);
-
-        // Varilla / filo en el borde delantero del escalón
-        const noseMesh = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.018, 0.018, STAIR_WIDTH + 0.01, 14),
-          trimVisualMat
-        );
-        noseMesh.rotation.z = Math.PI / 2;
-        noseMesh.position.set(0, stepTopY - 0.012, stepCenterZ + STEP_DEPTH / 2);
-        noseMesh.receiveShadow = true;
-        stairGroup.add(noseMesh);
-
-        // Varillas de latón extra en Residencia Alfombra
-        if (houseCfg.id === 'carpet') {
-          const rod = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.015, 0.015, STAIR_WIDTH - 0.04, 14),
-            new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.22 })
-          );
-          rod.rotation.z = Math.PI / 2;
-          rod.position.set(0, stepTopY + 0.01, stepCenterZ - STEP_DEPTH / 2 + 0.02);
-          stairGroup.add(rod);
-        }
-
-        const stepBody = new CANNON.Body({ mass: 0, material: stairPhysMat });
-        stepBody.addShape(new CANNON.Box(new CANNON.Vec3(STAIR_WIDTH / 2, blockHeight / 2, (STEP_DEPTH + 0.02) / 2)));
-        stepBody.position.set(0, stepTopY - blockHeight / 2, stepCenterZ);
-        world.addBody(stepBody);
-      }
-
-      // Piso inferior (Meta) + Alfombra de llegada
-      const bottomY = -NUM_STEPS * STEP_HEIGHT;
-      const bottomStartZ = NUM_STEPS * STEP_DEPTH;
-      const bottomDepth = 4.4;
-
-      const floorMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(STAIR_WIDTH + 1.4, 0.5, bottomDepth),
-        stairVisualMat
-      );
-      floorMesh.position.set(0, bottomY - 0.25, bottomStartZ + bottomDepth / 2);
-      floorMesh.receiveShadow = true;
-      stairGroup.add(floorMesh);
-
-      const rugMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(STAIR_WIDTH - 0.45, 0.022, 2.2),
-        new THREE.MeshStandardMaterial({ color: houseCfg.rugColor, roughness: 0.88 })
-      );
-      rugMesh.position.set(0, bottomY + 0.011, bottomStartZ + 1.45);
-      rugMesh.receiveShadow = true;
-      stairGroup.add(rugMesh);
-
-      const floorBody = new CANNON.Body({ mass: 0, material: stairPhysMat });
-      floorBody.addShape(new CANNON.Box(new CANNON.Vec3((STAIR_WIDTH + 1.4) / 2, 0.25, bottomDepth / 2)));
-      floorBody.position.set(0, bottomY - 0.25, bottomStartZ + bottomDepth / 2);
-      world.addBody(floorBody);
-
-      // Paredes laterales, pasamanos y decoración arquitectónica específica por casa
-      const totalRunZ = TOP_LANDING_DEPTH + NUM_STEPS * STEP_DEPTH + bottomDepth;
-      const centerZ = -TOP_LANDING_DEPTH + totalRunZ / 2;
-      const wallX = STAIR_WIDTH / 2 + 0.15;
-
-      [-1, 1].forEach((side) => {
-        const wallMesh = new THREE.Mesh(new THREE.BoxGeometry(0.3, 9.0, totalRunZ), wallVisualMat);
-        wallMesh.position.set(side * wallX, -2.2, centerZ);
-        wallMesh.receiveShadow = true;
-        stairGroup.add(wallMesh);
-
-        const wallBody = new CANNON.Body({ mass: 0, material: stairPhysMat });
-        wallBody.addShape(new CANNON.Box(new CANNON.Vec3(0.15, 4.5, totalRunZ / 2)));
-        wallBody.position.set(side * wallX, -2.2, centerZ);
-        world.addBody(wallBody);
-
-        // Pasamanos inclinado
-        const railLen = Math.hypot(NUM_STEPS * STEP_DEPTH, NUM_STEPS * STEP_HEIGHT) + 1.2;
-        const slopeAngle = Math.atan2(NUM_STEPS * STEP_HEIGHT, NUM_STEPS * STEP_DEPTH);
-        const railMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, railLen, 16), trimVisualMat);
-        railMesh.position.set(
-          side * (STAIR_WIDTH / 2 - 0.08),
-          -(NUM_STEPS * STEP_HEIGHT) / 2 + 0.85,
-          (NUM_STEPS * STEP_DEPTH) / 2
-        );
-        railMesh.rotation.x = Math.PI / 2 + slopeAngle;
-        railMesh.castShadow = true;
-        stairGroup.add(railMesh);
-      });
-
-      // Apliques de pared luminosos (wall sconces) con luz cálida
-      const sconceMat = new THREE.MeshStandardMaterial({
-        color: 0xfff3d6,
-        emissive: 0xffb35c,
-        emissiveIntensity: 1.5
-      });
-      [1.4, 5.2].forEach((zPos, idx) => {
-        const yPos = -zPos * (STEP_HEIGHT / STEP_DEPTH) + 0.95;
-        const sconce = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.22, 16), sconceMat);
-        sconce.position.set(-STAIR_WIDTH / 2 + 0.04, yPos, zPos);
-        decorGroup.add(sconce);
-
-        if (idx === 0) {
-          const pLight = new THREE.PointLight(0xffbe73, 0.95, 5.5);
-          pLight.position.set(-STAIR_WIDTH / 2 + 0.25, yPos + 0.1, zPos);
-          decorGroup.add(pLight);
-        }
-      });
-
-      // Detalles únicos según la casa seleccionada
-      if (houseCfg.id === 'marble') {
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.88, roughness: 0.18 });
-        [-1, 1].forEach((s) => {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 2.2, 24), stairVisualMat);
-          col.position.set(s * (STAIR_WIDTH / 2 - 0.12), 1.0, 0.02);
-          col.castShadow = true;
-          decorGroup.add(col);
-        });
-        const mirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.2, 0.82), goldMat);
-        mirrorFrame.position.set(-STAIR_WIDTH / 2 + 0.02, -0.5, 2.6);
-        decorGroup.add(mirrorFrame);
-      } else if (houseCfg.id === 'beach' || houseCfg.id === 'cabin') {
-        // Planta decorativa 3D en maceta junto al descansillo
-        const pot = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.18, 0.13, 0.34, 18),
-          new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.72 })
-        );
-        pot.position.set(-STAIR_WIDTH / 2 + 0.28, 0.17, -1.65);
-        pot.castShadow = true;
-        decorGroup.add(pot);
-
-        const leafMat = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.65 });
-        for (let l = 0; l < 6; l++) {
-          const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.45, 8), leafMat);
-          const ang = (l / 6) * Math.PI * 2;
-          leaf.position.set(-STAIR_WIDTH / 2 + 0.28 + Math.cos(ang) * 0.12, 0.48, -1.65 + Math.sin(ang) * 0.12);
-          leaf.rotation.z = -Math.cos(ang) * 0.55;
-          leaf.rotation.x = Math.sin(ang) * 0.55;
-          leaf.castShadow = true;
-          decorGroup.add(leaf);
-        }
-      } else if (houseCfg.id === 'loft') {
-        // Vigas metálicas oscuras
-        const beamMatMetal = new THREE.MeshStandardMaterial({ color: 0x27272a, metalness: 0.75, roughness: 0.35 });
-        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 8.5), beamMatMetal);
-        beam.position.set(0, 2.85, 2.8);
-        decorGroup.add(beam);
-      }
-    }
-
-    buildStaircaseAndDecor(HOUSES[currentHouseId]);
-
-    // =========================================================================
-    // 8. BOTELLA HORIZONTAL DE DOBLE PARED + LÍQUIDO DINÁMICO + CHARCOS + FRAGMENTOS
-    // =========================================================================
-    const bottleGroup = new THREE.Group();
-    let bottleBody = null;
-    let liquidMeshRef = null;
-    scene.add(bottleGroup);
-
-    // Sombra de contacto realista debajo de la botella horizontal
-    const bottleContactShadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.76, 0.34),
-      new THREE.MeshBasicMaterial({ color: 0x050403, transparent: true, opacity: 0.42, depthWrite: false })
-    );
-    bottleContactShadow.rotation.x = -Math.PI / 2;
-    scene.add(bottleContactShadow);
-
-    // Guía visual de dirección y potencia sobre el descansillo
-    const aimGuideGroup = new THREE.Group();
-    const aimShaft = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.12, 0.45),
-      new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.58, depthWrite: false })
-    );
-    aimShaft.rotation.x = -Math.PI / 2;
-    aimShaft.position.z = 0.25;
-    aimGuideGroup.add(aimShaft);
-
-    const aimHead = new THREE.Mesh(
-      new THREE.ConeGeometry(0.14, 0.22, 3),
-      new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.78, depthWrite: false })
-    );
-    aimHead.rotation.x = Math.PI / 2;
-    aimHead.scale.set(1, 1, 0.05);
-    aimHead.position.z = 0.55;
-    aimGuideGroup.add(aimHead);
-    aimGuideGroup.visible = false;
-    scene.add(aimGuideGroup);
-
-    // Aro bonus luminoso flotante en un escalón intermedio
-    const bonusRingMesh = new THREE.Mesh(
-      new THREE.TorusGeometry(0.26, 0.024, 14, 32),
-      new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        emissive: 0x0284c7,
-        emissiveIntensity: 1.4,
-        roughness: 0.2
-      })
-    );
-    scene.add(bonusRingMesh);
-
-    function placeBonusRing() {
-      bonusRingCollected = false;
-      bonusStepIndex = 3 + Math.floor(Math.random() * 6); // Escalones 3 a 8
-      const xOff = (Math.random() - 0.5) * 1.1;
-      const yPos = -(bonusStepIndex + 1) * STEP_HEIGHT + 0.24;
-      const zPos = bonusStepIndex * STEP_DEPTH + STEP_DEPTH * 0.55;
-      bonusRingMesh.position.set(xOff, yPos, zPos);
-      bonusRingMesh.visible = true;
-    }
-
-    function createHorizontalBottle() {
-      while (bottleGroup.children.length > 0) bottleGroup.remove(bottleGroup.children[0]);
-      crackMeshes = [];
-      liquidMeshRef = null;
-      if (bottleBody) {
-        world.removeBody(bottleBody);
-        bottleBody = null;
-      }
-
-      const cfg = BOTTLES[currentBottleId];
-      const r = cfg.radius;
-      const len = cfg.length;
-      const wallT = Math.min(0.016, r * 0.11);
-
-      // Perfil de doble pared (pared exterior + borde superior + pared interior) en LatheGeometry de 64 segmentos
-      const pts = [
-        new THREE.Vector2(0.001, -len / 2),
-        new THREE.Vector2(r * 0.92, -len / 2),
-        new THREE.Vector2(r, -len / 2 + 0.03),
-        new THREE.Vector2(r, len * 0.14),
-        new THREE.Vector2(r * 0.42, len * 0.29),
-        new THREE.Vector2(r * 0.36, len / 2 - 0.02),
-        new THREE.Vector2(r * 0.43, len / 2 - 0.01),
-        new THREE.Vector2(r * 0.43 - wallT, len / 2),
-        new THREE.Vector2(r * 0.34 - wallT, len / 2 - 0.02),
-        new THREE.Vector2(r * 0.39 - wallT, len * 0.29),
-        new THREE.Vector2(r - wallT, len * 0.14),
-        new THREE.Vector2(r - wallT, -len / 2 + 0.03 + wallT),
-        new THREE.Vector2(0.001, -len / 2 + 0.03 + wallT)
-      ];
-
-      const latheGeo = new THREE.LatheGeometry(pts, 64);
-      const glassMat = new THREE.MeshPhysicalMaterial({
-        color: cfg.glassColor,
-        roughness: cfg.roughness,
-        metalness: cfg.metalness,
-        transmission: cfg.transmission,
-        thickness: cfg.thickness,
-        ior: cfg.ior,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.04,
-        transparent: cfg.transmission > 0,
-        opacity: cfg.transmission > 0 ? 0.94 : 1.0,
-        side: THREE.DoubleSide
-      });
-
-      const bodyMesh = new THREE.Mesh(latheGeo, glassMat);
-      bodyMesh.castShadow = true;
-      bodyMesh.receiveShadow = true;
-      bottleGroup.add(bodyMesh);
-
-      // Etiqueta personalizada en el cilindro exterior
-      const labelTex = createBottleLabelTexture(cfg);
-      const labelMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(r + 0.0015, r + 0.0015, len * 0.32, 36, 1, true, -Math.PI * 0.38, Math.PI * 0.76),
-        new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.55 })
-      );
-      labelMesh.position.y = -len * 0.12;
-      bottleGroup.add(labelMesh);
-
-      // Líquido interior dinámico (si no es termo metálico)
-      if (!cfg.isMetal) {
-        const liqLen = len * 0.42;
-        const liqGeo = new THREE.CylinderGeometry(r - wallT - 0.004, r - wallT - 0.004, liqLen, 28);
-        const liqMat = new THREE.MeshPhysicalMaterial({
-          color: cfg.liquidColor,
-          roughness: 0.12,
-          transmission: 0.65,
-          transparent: true,
-          opacity: 0.86
-        });
-        liquidMeshRef = new THREE.Mesh(liqGeo, liqMat);
-        liquidMeshRef.position.y = -len / 2 + liqLen / 2 + 0.035;
-        bottleGroup.add(liquidMeshRef);
-      }
-
-      // Tapón / corcho
-      const capMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(r * 0.38, r * 0.38, 0.045, 22),
-        new THREE.MeshStandardMaterial({
-          color: cfg.isMetal ? 0x27272a : 0xc49a6c,
-          roughness: 0.55
-        })
-      );
-      capMesh.position.y = len / 2 + 0.015;
-      capMesh.castShadow = true;
-      bottleGroup.add(capMesh);
-
-      // Cuerpo físico en Cannon-es: eje largo HORIZONTAL en X para rodar limpiamente hacia +Z
-      bottleBody = new CANNON.Body({
-        mass: cfg.mass,
-        material: bottlePhysMat,
-        linearDamping: 0.11,
-        angularDamping: 0.16
-      });
-
-      const cylH = len * 0.78;
-      const cylShape = new CANNON.Cylinder(r, r, cylH, 24);
-      const qHoriz = new CANNON.Quaternion();
-      qHoriz.setFromAxisAngle(new CANNON.Vec3(0, 0, 1), Math.PI / 2);
-      bottleBody.addShape(cylShape, new CANNON.Vec3(0, 0, 0), qHoriz);
-
-      // Posición inicial sobre el descansillo superior (y = r, z = -0.56)
-      bottleBody.position.set(0, r + 0.004, -0.56);
-      bottleBody.quaternion.set(0, 0, 0, 1);
-      world.addBody(bottleBody);
-
-      bottleBody.addEventListener('collide', handleBottleCollision);
-    }
-
-    function addVisualCrack() {
-      const cfg = BOTTLES[currentBottleId];
-      const pts = [];
-      const a0 = Math.random() * Math.PI * 2;
-      const y0 = (Math.random() - 0.5) * cfg.length * 0.45;
-      for (let i = 0; i < 6; i++) {
-        const a = a0 + (Math.random() - 0.5) * 0.45;
-        const y = y0 + (i - 2.5) * 0.04;
-        pts.push(new THREE.Vector3(Math.cos(a) * (cfg.radius + 0.003), y, Math.sin(a) * (cfg.radius + 0.003)));
-      }
-      const line = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
-      );
-      bottleGroup.add(line);
-      crackMeshes.push(line);
-    }
-
-    function spawnWetPuddle(pos, colorHex) {
-      const sIdx = THREE.MathUtils.clamp(Math.floor(Math.max(0, pos.z) / STEP_DEPTH), 0, NUM_STEPS);
-      const surfY = pos.z < 0 ? 0.004 : -(sIdx + 1) * STEP_HEIGHT + 0.004;
-
-      const puddleMesh = new THREE.Mesh(
-        new THREE.CircleGeometry(0.08, 28),
-        new THREE.MeshPhysicalMaterial({
-          color: colorHex,
-          roughness: 0.06,
-          metalness: 0.05,
-          clearcoat: 1.0,
-          transparent: true,
-          opacity: 0.78,
-          depthWrite: false
-        })
-      );
-      puddleMesh.rotation.x = -Math.PI / 2;
-      puddleMesh.position.set(pos.x, surfY, pos.z);
-      puddleMesh.scale.set(0.15, 0.15, 1);
-      scene.add(puddleMesh);
-      puddles.push({ mesh: puddleMesh, targetScale: 2.2 + Math.random() * 1.4 });
-    }
-
-    function shatterBottle() {
-      if (gameState === 'finished') return;
-      gameState = 'finished';
-      sound.playShatter();
-
-      const cfg = BOTTLES[currentBottleId];
-      const origin = bottleBody.position.clone();
-      const vel = bottleBody.velocity.clone();
-
-      bottleGroup.visible = false;
-      bottleContactShadow.visible = false;
-      aimGuideGroup.visible = false;
-      world.removeBody(bottleBody);
-      bottleBody = null;
-
-      if (!cfg.isMetal) {
-        spawnWetPuddle(origin, cfg.liquidColor);
-      }
-
-      const shardMat = new THREE.MeshPhysicalMaterial({
-        color: cfg.glassColor,
-        roughness: 0.06,
-        transmission: cfg.transmission,
-        transparent: true,
-        opacity: 0.92,
-        side: THREE.DoubleSide
-      });
-
-      const count = isMobile ? 30 : 48;
-      for (let i = 0; i < count; i++) {
-        const sMesh = new THREE.Mesh(new THREE.TetrahedronGeometry(0.028 + Math.random() * 0.042, 0), shardMat);
-        sMesh.position.set(
-          origin.x + (Math.random() - 0.5) * 0.25,
-          origin.y + (Math.random() - 0.5) * 0.25,
-          origin.z + (Math.random() - 0.5) * 0.25
-        );
-        sMesh.castShadow = true;
-        scene.add(sMesh);
-
-        const sBody = new CANNON.Body({ mass: 0.03, material: bottlePhysMat });
-        sBody.addShape(new CANNON.Box(new CANNON.Vec3(0.024, 0.024, 0.024)));
-        sBody.position.copy(sMesh.position);
-        sBody.velocity.set(
-          vel.x * 0.55 + (Math.random() - 0.5) * 3.5,
-          Math.abs(vel.y) * 0.4 + 1.2 + Math.random() * 2.3,
-          vel.z * 0.55 + (Math.random() - 0.5) * 3.5
-        );
-        sBody.angularVelocity.set(
-          (Math.random() - 0.5) * 18,
-          (Math.random() - 0.5) * 18,
-          (Math.random() - 0.5) * 18
-        );
-        world.addBody(sBody);
-        shards.push({ mesh: sMesh, body: sBody });
-      }
-
-      savedStats.streak = 0;
-      persistStats();
-      startAutoResetCountdown(
-        'IMPACTO CRÍTICO',
-        '¡Se rompió la botella!',
-        `Superó el límite en ${HOUSES[currentHouseId].name}.`,
-        'text-rose-300 bg-rose-500/20 border border-rose-400/30'
-      );
-    }
-
-    function clearDebris() {
-      shards.forEach((s) => {
-        scene.remove(s.mesh);
-        world.removeBody(s.body);
-      });
-      shards = [];
-
-      puddles.forEach((p) => {
-        scene.remove(p.mesh);
-        p.mesh.geometry.dispose();
-        p.mesh.material.dispose();
-      });
-      puddles = [];
-    }
-
-    // =========================================================================
-    // 9. COLISIONES, CÁMARA LENTA AL FILO Y AUTO-REINICIO EN 1.0 SEGUNDO
-    // =========================================================================
-    function handleBottleCollision(event) {
-      if (gameState === 'finished' || !bottleBody) return;
-
-      const impactSpeed = Math.abs(event.contact.getImpactVelocityAlongNormal());
-      if (impactSpeed < 0.42) return;
-
-      const houseCfg = HOUSES[currentHouseId];
-      const bottleCfg = BOTTLES[currentBottleId];
-      const effectiveImpact = impactSpeed * houseCfg.impactMult;
-
-      sound.playClink(effectiveImpact / bottleCfg.breakThreshold, bottleCfg.isMetal);
-
-      if (effectiveImpact >= bottleCfg.breakThreshold) {
-        bottleIntegrity = 0;
-        updateIntegrityUI();
-        shatterBottle();
-        return;
-      }
-
-      if (effectiveImpact >= bottleCfg.breakThreshold * 0.66) {
-        cleanStepCombo = 1;
-        document.getElementById('combo-counter').textContent = 'x1';
-        const dmg = Math.round((effectiveImpact / bottleCfg.breakThreshold - 0.52) * 88);
-        bottleIntegrity = Math.max(8, bottleIntegrity - dmg);
-        updateIntegrityUI();
-        sound.playCrack();
-        if (!bottleCfg.isMetal) addVisualCrack();
-
-        // Cámara lenta breve al golpear al límite
-        timeScale = 0.36;
-        slowMoTimer = 0.55;
-        showToast('⚡ ¡Golpe al límite!', 'text-amber-300');
-      }
-    }
-
-    function startAutoResetCountdown(badgeText, titleText, subText, badgeClasses) {
-      gameState = 'finished';
-      autoResetActive = true;
-      autoResetPaused = false;
-      autoResetTimer = 0;
-
-      const badge = document.getElementById('end-badge');
-      badge.textContent = badgeText;
-      badge.className = `inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1.5 ${badgeClasses}`;
-      document.getElementById('end-title').textContent = titleText;
-      document.getElementById('end-sub').textContent = subText;
-      document.getElementById('countdown-seconds').textContent = '1.0s';
-      document.getElementById('countdown-bar').style.width = '100%';
-      document.getElementById('btn-pause-auto').textContent = '⏸ Pausar';
-      document.getElementById('end-countdown-card').classList.remove('hidden');
-    }
-
-    function updateAutoReset(rawDt) {
-      if (!autoResetActive || autoResetPaused) return;
-      autoResetTimer += rawDt;
-      const remaining = Math.max(0, AUTO_RESET_DURATION - autoResetTimer);
-      const pct = (remaining / AUTO_RESET_DURATION) * 100;
-
-      document.getElementById('countdown-seconds').textContent = `${remaining.toFixed(1)}s`;
-      document.getElementById('countdown-bar').style.width = `${pct}%`;
-
-      if (autoResetTimer >= AUTO_RESET_DURATION) {
-        autoResetActive = false;
-        resetRound();
-      }
-    }
-
-    // =========================================================================
-    // 10. MANO 3D ANATÓMICA + EMPUJE ASISTIDO, FÁCIL Y DIVERTIDO
-    // =========================================================================
-    const handGroup = new THREE.Group();
-    scene.add(handGroup);
-
-    function buildHand3D() {
-      const skinMat = new THREE.MeshStandardMaterial({ color: 0xe5ad8c, roughness: 0.56 });
-      const cuffMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78 });
-      const watchMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.22 });
-
-      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.058, 0.24), skinMat);
-      palm.castShadow = true;
-      handGroup.add(palm);
-
-      const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.092, 0.2, 16), cuffMat);
-      wrist.rotation.x = Math.PI / 2;
-      wrist.position.set(0, 0.01, -0.2);
-      wrist.castShadow = true;
-      handGroup.add(wrist);
-
-      const watchBand = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.014, 10, 22), watchMat);
-      watchBand.position.set(0, 0.008, -0.12);
-      handGroup.add(watchBand);
-
-      const xOffsets = [-0.078, -0.026, 0.026, 0.078];
-      const lengths = [0.14, 0.165, 0.155, 0.125];
-      xOffsets.forEach((xOff, idx) => {
-        const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.021, lengths[idx], 6, 12), skinMat);
-        finger.rotation.x = Math.PI / 2 + 0.22;
-        finger.position.set(xOff, -0.015, 0.17 + lengths[idx] * 0.35);
-        finger.castShadow = true;
-        handGroup.add(finger);
-      });
-
-      const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.11, 6, 12), skinMat);
-      thumb.rotation.x = Math.PI / 2 + 0.15;
-      thumb.rotation.z = -0.55;
-      thumb.position.set(0.13, -0.015, 0.05);
-      thumb.castShadow = true;
-      handGroup.add(thumb);
-    }
-
-    buildHand3D();
-
-    const raycaster = new THREE.Raycaster();
-    const pointerNDC = new THREE.Vector2();
-    const pushPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.35);
-    const handTargetPos = new THREE.Vector3(0, 0.32, -1.05);
-    const handCurrentPos = new THREE.Vector3(0, 0.32, -1.05);
-    let prevHandPos = new THREE.Vector3(0, 0.32, -1.05);
-
-    let isPointerDown = false;
-    let currentForcePct = 0;
-
-    function updatePointerRay(clientX, clientY) {
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-
-      raycaster.setFromCamera(pointerNDC, camera);
-      const hit = new THREE.Vector3();
-      if (raycaster.ray.intersectPlane(pushPlane, hit)) {
-        hit.x = THREE.MathUtils.clamp(hit.x, -1.25, 1.25);
-        hit.z = THREE.MathUtils.clamp(hit.z, -2.05, 0.22);
-        handTargetPos.copy(hit);
-      }
-    }
-
-    container.addEventListener('pointerdown', (e) => {
-      if (gameState === 'finished') return;
-      sound.init();
-      isPointerDown = true;
-      container.classList.add('pushing');
-      document.getElementById('tutorial-hint').classList.add('hidden');
-      updatePointerRay(e.clientX, e.clientY);
-
-      // Asistencia: si toca cerca del descansillo, acomoda la mano detrás de la botella horizontal
-      if (bottleBody && bottleBody.position.z < 0.22) {
-        handTargetPos.x = THREE.MathUtils.lerp(handTargetPos.x, bottleBody.position.x, 0.75);
-        if (handTargetPos.z > bottleBody.position.z - 0.22) {
-          handTargetPos.z = bottleBody.position.z - 0.34;
-        }
-      }
     });
+  } else if (kind === 'shop') {
+    head(`Tienda de Estilos · 🪙 ${save.coins}`); const g = grid();
+    SKINS.forEach((s) => { const own = save.owned.includes(s.id), on = s.trail ? save.trail === s.id : save.skin === s.id;
+      card(g, s.name, `${s.desc}<br>${on ? 'En uso' : own ? 'Usar' : s.cost + ' 🪙'}`, on, () => {
+        if (!own) { save.coins -= s.cost; save.owned.push(s.id); audio.chime([784, 1047, 1568]); }
+        if (s.trail) save.trail = on ? null : s.id; else save.skin = s.id;
+        persist(); hud(); if (state === 'aim') buildBottle(cur.bottle, cur.content); openSheet('shop');
+      }, !own && save.coins < s.cost); });
+  } else {
+    head(`Logros · ${save.ach.length}/${Object.keys(ACH).length}`); const g = grid();
+    Object.entries(ACH).forEach(([k, [t, d]]) => card(g, (save.ach.includes(k) ? '★ ' : '') + t, d, save.ach.includes(k), null));
+    const p = document.createElement('p'); p.className = 'small'; p.style.marginTop = '12px'; p.textContent = `Bajadas: ${save.wins} · Botellas rotas: ${save.breaks}`; sh.appendChild(p);
+  }
+  $('modal').classList.remove('hide');
+}
+document.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => { audio.init(); openSheet(b.dataset.open); });
+$('modal').onclick = (e) => { if (e.target === $('modal')) $('modal').classList.add('hide'); };
+$('bsnd').onclick = () => { audio.on = !audio.on; $('bsnd').textContent = audio.on ? 'Sonido' : 'Silencio'; };
+$('brescue').onclick = triggerRescue;
 
-    window.addEventListener('pointermove', (e) => {
-      if (!isPointerDown && gameState === 'finished') return;
-      updatePointerRay(e.clientX, e.clientY);
-    });
+$('bchaos').onclick = () => {
+  if (state === 'roll' || state === 'push') return;
+  audio.init();
+  mode = 'free';
+  const availH = save.unlockedHouses.length ? save.unlockedHouses : ['carpet'];
+  const availB = save.unlockedBottles.length ? save.unlockedBottles : ['kids'];
+  const availC = save.unlockedContents.length ? save.unlockedContents : ['original'];
+  const h = availH[Math.floor(Math.random() * availH.length)];
+  const b = availB[Math.floor(Math.random() * availB.length)];
+  const c = availC[Math.floor(Math.random() * availC.length)];
+  activeMod = CHAOS_MODS[Math.floor(Math.random() * CHAOS_MODS.length)];
+  save.content = c;
+  persist();
+  setup(h, b, c);
+  toast(`🎲 Caos: ${activeMod.name}`, '#ffc966');
+};
 
-    window.addEventListener('pointerup', () => {
-      isPointerDown = false;
-      container.classList.remove('pushing');
-    });
+$('rretry').onclick = retry;
+$('rnext').onclick = next;
+$('rreplay').onclick = () => { if (!frames.length) return; replayT = 0; $('result').classList.add('hide'); clearFx(); buildBottle(cur.bottle, cur.content); bottle.visible = true; };
 
-    function updateHandAndPush(dt) {
-      if (gameState === 'finished' || !bottleBody || bottleBody.position.z > 0.55) {
-        handGroup.visible = false;
-        aimGuideGroup.visible = false;
-        updateForceUI(0);
-        return;
+/* ---------- controles ---------- */
+const gl = $('gl');
+gl.addEventListener('pointerdown', (e) => {
+  audio.init();
+  if (replayT >= 0) { replayT = 1e9; return; }
+  if (state === 'end' && !pending && !$('result').classList.contains('hide') && $('rstars').innerHTML === '' && mode !== 'run') { reset(); return; }
+  if (state !== 'aim') return;
+  drag = { x:e.clientX, y:e.clientY }; gl.setPointerCapture(e.pointerId); gl.classList.add('drag');
+});
+gl.addEventListener('pointermove', (e) => {
+  if (!drag || state !== 'aim') return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  power = clamp((dy - 12) / Math.max(220, innerHeight * .4), 0, 1);
+  const ax = Math.sign(dx) * Math.max(0, Math.abs(dx) - 18);
+  angle = clamp(ax / 180 * MAX_ANGLE, -MAX_ANGLE, MAX_ANGLE);
+  powerUI();
+});
+const up = () => { gl.classList.remove('drag'); if (!drag) return; drag = null; if (power >= .02) shoot(); else { power = 0; powerUI(); } };
+gl.addEventListener('pointerup', up);
+gl.addEventListener('pointercancel', () => { drag = null; power = 0; powerUI(); gl.classList.remove('drag'); });
+addEventListener('keydown', (e) => {
+  audio.init();
+  const k = e.key.toLowerCase();
+  if (!$('modal').classList.contains('hide')) { if (k === 'escape') $('modal').classList.add('hide'); return; }
+  if (k === 'e' && state === 'roll') { e.preventDefault(); triggerRescue(); return; }
+  if (k === 'r' || (k === ' ' && state === 'end' && integrity === 0)) { e.preventDefault(); retry(); return; }
+  if (k === 'enter' && state === 'end') { e.preventDefault(); next(); }
+  if (state !== 'aim') return;
+  if (k.startsWith('arrow') || k === ' ') {
+    e.preventDefault();
+    if (power === 0 && lastShot) { power = lastShot.p / 100; angle = lastShot.a * Math.PI / 180; if (k !== ' ') { powerUI(); return; } }
+    if (k === 'arrowup') power = clamp(power + .01, 0, 1);
+    if (k === 'arrowdown') power = clamp(power - .01, 0, 1);
+    if (k === 'arrowleft') angle = clamp(angle + Math.PI / 360, -MAX_ANGLE, MAX_ANGLE);
+    if (k === 'arrowright') angle = clamp(angle - Math.PI / 360, -MAX_ANGLE, MAX_ANGLE);
+    powerUI(); if (k === ' ') shoot();
+  }
+});
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
+
+/* ---------- bucle (SOLO CÁMARA NORMAL Y CALIDAD ALTA) ---------- */
+const camPos = new THREE.Vector3(0, 2, -3.2), camLook = new THREE.Vector3(0, -.8, 1.5), wantP = new THREE.Vector3(), wantL = new THREE.Vector3();
+const slosh = { a:0, v:0, pz:0, av:0 };
+
+function updateCamera(dt) {
+  const p = bottle.position, portrait = camera.aspect < .8;
+  camera.fov = portrait ? 68 : 50;
+  const isReplay = replayT >= 0;
+
+  if (state === 'aim' || state === 'push') {
+    wantP.set(0, 2.55, -3.05); wantL.set(0, -1.35, 1.8);
+  } else if (state === 'end' && integrity === 0 && !isReplay) {
+    wantP.set(p.x * .4, p.y + 1.25, p.z - 1.35); wantL.set(p.x * .7, p.y - .3, p.z + .45);
+  } else if (!isReplay) {
+    wantP.set(p.x * .45, p.y + 1.55, p.z - 2.15); wantL.set(p.x * .7, p.y - .35, p.z + .8);
+  } else {
+    wantP.set(p.x > 0 ? -1.2 : 1.2, p.y + .65, p.z + 1.45); wantL.set(p.x, p.y, p.z);
+  }
+
+  const k = 1 - Math.pow(state === 'aim' ? .02 : .006, dt);
+  camPos.lerp(wantP, k); camLook.lerp(wantL, 1 - Math.pow(.001, dt));
+  camera.position.copy(camPos);
+  if (shake > .001) { camera.position.x += rand(-shake, shake); camera.position.y += rand(-shake, shake); shake *= Math.pow(.004, dt); }
+  camera.lookAt(camLook); camera.updateProjectionMatrix();
+}
+
+function updateLiquid(dt) {
+  if (!liquid) return;
+  const liq = resolvedLiquid(cur.bottle, cur.content);
+  const vz = replayT >= 0 ? 0 : S.v[2], acc = (vz - slosh.pz) / Math.max(dt, .001); slosh.pz = vz;
+  slosh.v += (-slosh.a * 90 - slosh.v * liq.damp + clamp(acc, -30, 30) * .28 + (state === 'roll' ? rand(-1, 1) * .3 : 0)) * dt;
+  slosh.a = clamp(slosh.a + slosh.v * dt, -.45, .45);
+  const b = BOTTLES[cur.bottle];
+  liqPlane.normal.set(0, -1, slosh.a).normalize();
+  const effectiveFill = Math.max(0.06, liq.fill * (1 - spilledRatio));
+  const level = bottle.position.y + b.r * (effectiveFill * 2 - 1) * .8;
+  liqPlane.constant = -liqPlane.normal.dot(new THREE.Vector3(bottle.position.x, level, bottle.position.z));
+}
+
+let last = performance.now(), clock = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const raw = Math.min((now - last) / 1000, .05); last = now; clock += raw;
+  if (slowT > 0) { slowT -= raw; if (slowT <= 0) timeScale = 1; }
+  const dt = raw * timeScale;
+
+  if (state === 'push') { launchT += raw; if (launchT > .13) launch(); }
+  if (state === 'roll') {
+    accum += dt;
+    while (accum >= DT && state === 'roll') { accum -= DT; simStep(); }
+    syncBottle();
+    frames.push({ t:S.t, p:S.p.slice(), q:S.q.slice() });
+    audio.roll(Math.hypot(...S.v), S.grounded, cur.bottle, cur.house);
+    $('sstep').textContent = Math.min(12, S.maxStep) + '/12';
+    if (S.maxStep > hiStep) {
+      hiStep = S.maxStep;
+      const key = `${cur.house}_${cur.bottle}`;
+      if ((save.bestStep[key] || 0) > 0 && hiStep === (save.bestStep[key] || 0) + 1 && hiStep < 12) {
+        toast('🔥 ¡Superaste tu marca!', '#ffc966');
       }
-
-      handGroup.visible = true;
-
-      if (isPointerDown && bottleBody.position.z < 0.24) {
-        handTargetPos.x = THREE.MathUtils.lerp(handTargetPos.x, bottleBody.position.x, 0.18);
-      }
-
-      prevHandPos.copy(handCurrentPos);
-      handCurrentPos.lerp(handTargetPos, isPointerDown ? 0.34 : 0.22);
-
-      const cfg = BOTTLES[currentBottleId];
-      const desiredY = isPointerDown ? cfg.radius + 0.02 : cfg.radius + 0.14;
-      handCurrentPos.y = THREE.MathUtils.lerp(handCurrentPos.y, desiredY, 0.25);
-      handGroup.position.copy(handCurrentPos);
-
-      const dx = bottleBody.position.x - handCurrentPos.x;
-      const dz = bottleBody.position.z - handCurrentPos.z;
-      handGroup.rotation.y = THREE.MathUtils.lerp(handGroup.rotation.y, Math.atan2(dx, dz) * 0.35, 0.18);
-      handGroup.rotation.x = isPointerDown ? 0.14 : 0.03;
-
-      const handVel = new THREE.Vector3().subVectors(handCurrentPos, prevHandPos).divideScalar(Math.max(dt, 0.001));
-      const speed = handVel.length();
-
-      if (isPointerDown) {
-        aimGuideGroup.visible = true;
-        aimGuideGroup.position.set(bottleBody.position.x, 0.004, bottleBody.position.z + cfg.radius);
-        const guidePower = THREE.MathUtils.clamp(speed / 2.2, 0.15, 1.0);
-        aimGuideGroup.scale.set(1, 1, 0.45 + guidePower * 1.35);
-        const gColor = guidePower < 0.62 ? 0x34d399 : guidePower < 0.85 ? 0xfbbf24 : 0xf43f5e;
-        aimShaft.material.color.setHex(gColor);
-        aimHead.material.color.setHex(gColor);
-
-        const fingerTipZ = handCurrentPos.z + 0.26;
-        const distZ = Math.abs(bottleBody.position.z - fingerTipZ);
-        const distX = Math.abs(bottleBody.position.x - handCurrentPos.x);
-
-        if (distX < cfg.length * 0.72 && distZ < cfg.radius + 0.22 && bottleBody.position.y > -0.1) {
-          if (gameState === 'aiming') {
-            gameState = 'rolling';
-          }
-
-          const forwardVel = Math.max(handVel.z, speed * 0.65);
-          const pushDir = new CANNON.Vec3(handVel.x * 0.3, 0, forwardVel);
-          const pushSpeed = pushDir.length();
-
-          if (pushSpeed > 0.01) {
-            pushDir.normalize();
-            const pct = Math.min(100, (pushSpeed / 2.35) * 100);
-            updateForceUI(pct);
-
-            const eased = pushSpeed < 1.15 ? pushSpeed * 1.25 : 1.15 * 1.25 + (pushSpeed - 1.15) * 0.85;
-            const forceMag = Math.min(28, eased * 11.0 * cfg.mass);
-            const forceVec = new CANNON.Vec3(pushDir.x * forceMag, 0, pushDir.z * forceMag);
-
-            const contactPoint = new CANNON.Vec3(
-              bottleBody.position.x,
-              bottleBody.position.y + cfg.radius * 0.45,
-              bottleBody.position.z - cfg.radius * 0.5
-            );
-            bottleBody.applyForce(forceVec, contactPoint);
-          } else {
-            updateForceUI(14);
-          }
-        } else {
-          updateForceUI(Math.min(100, (speed / 2.6) * 100));
-        }
-      } else {
-        aimGuideGroup.visible = false;
-        updateForceUI(0);
-      }
-    }
-
-    // =========================================================================
-    // 11. CÁMARA ('Cenital' y 'Lateral'), PROGRESIÓN, COMBOS Y VICTORIA
-    // =========================================================================
-    const camPosCurrent = new THREE.Vector3(0, 2.6, -1.75);
-    const camLookCurrent = new THREE.Vector3(0, -0.35, 0.65);
-
-    function updateCamera() {
-      if (!bottleBody) return;
-      const bPos = bottleBody.position;
-      const progress = THREE.MathUtils.clamp(bPos.z / (NUM_STEPS * STEP_DEPTH), 0, 1);
-
-      const desiredPos = new THREE.Vector3();
-      const desiredLook = new THREE.Vector3();
-
-      if (cameraMode === 'top') {
-        desiredPos.set(
-          bPos.x * 0.35,
-          2.62 - progress * 2.52,
-          -1.65 + progress * (NUM_STEPS * STEP_DEPTH * 0.68)
-        );
-        desiredLook.set(bPos.x * 0.5, bPos.y - 0.45, bPos.z + 0.95);
-      } else {
-        desiredPos.set(1.68 + bPos.x * 0.25, bPos.y + 1.45, bPos.z - 1.15);
-        desiredLook.set(bPos.x * 0.4, bPos.y - 0.2, bPos.z + 0.55);
-      }
-
-      camPosCurrent.lerp(desiredPos, 0.07);
-      camLookCurrent.lerp(desiredLook, 0.095);
-      camera.position.copy(camPosCurrent);
-      camera.lookAt(camLookCurrent);
-    }
-
-    function updateForceUI(pct) {
-      currentForcePct = THREE.MathUtils.lerp(currentForcePct, pct, 0.25);
-      const val = Math.round(currentForcePct);
-      const bar = document.getElementById('force-bar');
-      const txt = document.getElementById('force-text');
-      bar.style.width = `${val}%`;
-
-      if (val === 0) {
-        txt.textContent = 'Listo';
-        txt.className = 'font-bold text-stone-300';
-      } else if (val < 62) {
-        txt.textContent = `Zona Dulce (${val}%)`;
-        txt.className = 'font-bold text-emerald-300';
-      } else if (val < 85) {
-        txt.textContent = `Rápido (${val}%)`;
-        txt.className = 'font-bold text-amber-300';
-      } else {
-        txt.textContent = `¡Potente! (${val}%)`;
-        txt.className = 'font-bold text-rose-400';
-      }
-    }
-
-    function updateIntegrityUI() {
-      const bar = document.getElementById('integrity-bar');
-      const txt = document.getElementById('integrity-text');
-      bar.style.width = `${bottleIntegrity}%`;
-      txt.textContent = `${bottleIntegrity}%`;
-
-      if (bottleIntegrity > 65) {
-        bar.className = 'h-full bg-emerald-400 transition-all duration-150';
-        txt.className = 'text-xs sm:text-sm font-extrabold text-emerald-300';
-      } else if (bottleIntegrity > 30) {
-        bar.className = 'h-full bg-amber-400 transition-all duration-150';
-        txt.className = 'text-xs sm:text-sm font-extrabold text-amber-300';
-      } else {
-        bar.className = 'h-full bg-rose-500 transition-all duration-150';
-        txt.className = 'text-xs sm:text-sm font-extrabold text-rose-400';
+      if (hiStep === 12 && integrity > 0) {
+        slowT = .35; timeScale = .45; toast('¡Abajo!', '#8fe3b8');
       }
     }
+  }
+  if (replayT >= 0 && frames.length) {
+    replayT += raw * .45;
+    let i = frames.findIndex((f) => f.t >= replayT); if (i < 0) i = frames.length - 1;
+    bottle.position.set(...frames[i].p); bottle.quaternion.set(...frames[i].q);
+    if (replayT > frames[frames.length - 1].t + .5) { replayT = -1; $('result').classList.remove('hide'); }
+  }
+  if (state === 'end') { endT += raw; if (pending && endT > pending.delay) showResult(); }
 
-    let toastTimeout = null;
-    function showToast(msg, colorClass = 'text-amber-200') {
-      const el = document.getElementById('floating-toast');
-      el.textContent = msg;
-      el.className = `glass-panel rounded-full px-4 py-1.5 text-xs sm:text-sm font-extrabold border-amber-300/50 pulse-soft ${colorClass}`;
-      el.classList.remove('hidden');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => el.classList.add('hidden'), 1100);
-    }
+  updateFx(dt); updateLiquid(Math.max(dt, .001));
+  const b = BOTTLES[cur.bottle];
+  hand.visible = state === 'aim' || state === 'push' || (state === 'roll' && S.t < .3);
+  const back = state === 'aim' ? power * .5 : 0;
+  const reach = state === 'push' ? lerp(-power * .5, .12, (launchT / .13) ** 2) : state === 'roll' ? .12 - S.t * 1.2 : -back;
+  hand.position.set(-Math.sin(angle) * (b.r + .02 - reach), b.r + .04, START_Z - Math.cos(angle) * (b.r + .02 - reach));
+  hand.rotation.y = angle;
+  aim.visible = state === 'aim' && !!drag || (state === 'aim' && power > 0);
+  aim.position.set(0, .012, START_Z); aim.rotation.y = angle;
+  aimMat.color.setHSL(lerp(.4, 0, power), .8, .65);
+  aim.children.forEach((d, i) => { d.position.z = b.r + .12 + ((i + (clock * 2) % 1) * .1) * (.4 + power * .9); d.visible = i < 2 + power * 7; });
+  if (state === 'aim') bottle.quaternion.set(0, Math.sin(angle / 2), 0, Math.cos(angle / 2));
 
-    function checkProgressAndStop(rawDt) {
-      if (gameState === 'finished' || !bottleBody) {
-        sound.updateRolling(0, false, false);
-        return;
-      }
+  coins.forEach((c, i) => { c.rotation.y = clock * 2 + i; });
+  target.scale.setScalar(1 + Math.sin(clock * 3) * .03);
+  const sk = SKINS.find((s) => s.id === save.trail);
+  trail.visible = !!sk;
+  if (sk) {
+    trail.material.color.set(sk.trail);
+    if (state === 'roll') { trailPts.unshift(S.p.slice()); trailPts.length = Math.min(trailPts.length, 24); } else trailPts.pop();
+    trail.count = trailPts.length;
+    trailPts.forEach((p, i) => trail.setMatrixAt(i, M.makeScale(1 - i / 26, 1 - i / 26, 1 - i / 26).setPosition(...p)));
+    trail.instanceMatrix.needsUpdate = true;
+  }
+  const d = dustGeo.attributes.position;
+  for (let i = 0; i < d.count; i++) { let y = d.getY(i) + raw * .05; if (y > 1.5) y = -4; d.setY(i, y); d.setX(i, d.getX(i) + Math.sin(clock + i) * raw * .02); }
+  d.needsUpdate = true;
 
-      const speed = bottleBody.velocity.length();
-      sound.updateRolling(speed, BOTTLES[currentBottleId].isMetal, true);
+  updateCamera(raw);
+  composer.render();
+}
 
-      // Escalón actual y combos
-      const stepIdx = THREE.MathUtils.clamp(
-        Math.floor(Math.max(0, bottleBody.position.z) / STEP_DEPTH),
-        0,
-        NUM_STEPS
-      );
-      document.getElementById('step-counter').textContent = stepIdx;
-
-      if (stepIdx > highestStepReached && stepIdx < NUM_STEPS) {
-        highestStepReached = stepIdx;
-        cleanStepCombo += 1;
-        document.getElementById('combo-counter').textContent = `x${cleanStepCombo}`;
-        if (cleanStepCombo % 3 === 0) {
-          showToast(`🔥 ¡Combo limpio x${cleanStepCombo}!`, 'text-cyan-300');
-        }
-      }
-
-      // Cámara lenta automática si hace equilibrio lento al filo del escalón
-      if (!edgeSlowMoTriggered && stepIdx >= 2 && stepIdx < NUM_STEPS && speed > 0.25 && speed < 0.72) {
-        edgeSlowMoTriggered = true;
-        timeScale = 0.42;
-        slowMoTimer = 0.5;
-      }
-
-      // Recoger aro bonus luminoso
-      if (!bonusRingCollected && bonusRingMesh.visible) {
-        if (bottleBody.position.distanceTo(bonusRingMesh.position) < 0.42) {
-          bonusRingCollected = true;
-          bonusRingMesh.visible = false;
-          sound.playBonus();
-          showToast('💎 ¡Aro Bonus +150 pts!', 'text-sky-300');
-        }
-      }
-
-      // Comprobar si llegó al piso inferior (meta)
-      const bottomZ = NUM_STEPS * STEP_DEPTH;
-      if (bottleBody.position.z >= bottomZ - 0.05 && speed < 0.34) {
-        settleTimer += rawDt;
-        if (settleTimer >= 0.45) {
-          sound.playSuccess();
-          const challenge = currentChallengeId ? CHALLENGES.find((c) => c.id === currentChallengeId) : null;
-          const passedChallenge = !challenge || bottleIntegrity >= challenge.minIntegrity;
-
-          if (passedChallenge) {
-            const houseBonus = HOUSES[currentHouseId].bonusPts;
-            const bottleBonus = BOTTLES[currentBottleId].bonusPts;
-            const ringBonus = bonusRingCollected ? 150 : 0;
-            const comboBonus = cleanStepCombo * 25;
-            const mult = 1 + savedStats.streak * 0.15;
-            const pts = Math.round((bottleIntegrity * 5 + houseBonus + bottleBonus + ringBonus + comboBonus) * mult);
-
-            savedStats.score += pts;
-            savedStats.bestScore = Math.max(savedStats.bestScore, savedStats.score);
-            savedStats.streak += 1;
-
-            if (challenge && !savedStats.completedChallenges.includes(challenge.id)) {
-              savedStats.completedChallenges.push(challenge.id);
-              if (challenge.id < CHALLENGES.length) {
-                currentChallengeId = challenge.id + 1;
-              }
-            }
-            persistStats();
-            renderChallengeGrid();
-            updateChallengeBanner();
-
-            startAutoResetCountdown(
-              'DESCENSO EXITOSO',
-              `¡A salvo! +${pts} pts`,
-              `Combo x${cleanStepCombo} • Integridad ${bottleIntegrity}%`,
-              'text-emerald-200 bg-emerald-500/20 border border-emerald-400/30'
-            );
-          } else {
-            savedStats.streak = 0;
-            persistStats();
-            startAutoResetCountdown(
-              'META INCOMPLETA',
-              'Llegó golpeada',
-              `Se requería ≥ ${challenge.minIntegrity}% de integridad (tuvo ${bottleIntegrity}%).`,
-              'text-amber-200 bg-amber-500/20 border border-amber-400/30'
-            );
-          }
-        }
-        return;
-      }
-
-      // Comprobar si se quedó quieta / detenida a mitad de camino tras haber empezado a moverse
-      if (gameState === 'rolling' && bottleBody.position.z < bottomZ - 0.05 && speed < 0.11) {
-        settleTimer += rawDt;
-        if (settleTimer >= 0.65) {
-          savedStats.streak = 0;
-          persistStats();
-          startAutoResetCountdown(
-            'BOTELLA DETENIDA',
-            '¡Se quedó quieta!',
-            'Empujala con un poco más de impulso hacia el borde.',
-            'text-stone-200 bg-stone-500/25 border border-stone-400/30'
-          );
-        }
-      } else if (bottleBody.position.z < bottomZ - 0.05) {
-        settleTimer = 0;
-      }
-    }
-
-    // =========================================================================
-    // 12. REINICIO INSTANTÁNEO (R), UI DE CASAS/BOTELLAS/DESAFÍOS Y BUCLE
-    // =========================================================================
-    function resetRound() {
-      autoResetActive = false;
-      autoResetPaused = false;
-      autoResetTimer = 0;
-      document.getElementById('end-countdown-card').classList.add('hidden');
-      document.getElementById('floating-toast').classList.add('hidden');
-
-      clearDebris();
-      gameState = 'aiming';
-      bottleIntegrity = 100;
-      highestStepReached = 0;
-      cleanStepCombo = 1;
-      edgeSlowMoTriggered = false;
-      settleTimer = 0;
-      timeScale = 1.0;
-      slowMoTimer = 0;
-
-      document.getElementById('combo-counter').textContent = 'x1';
-      document.getElementById('step-counter').textContent = '0';
-      updateIntegrityUI();
-      updateForceUI(0);
-
-      bottleGroup.visible = true;
-      bottleContactShadow.visible = true;
-      createHorizontalBottle();
-      placeBonusRing();
-
-      handTargetPos.set(0, 0.34, -1.05);
-      handCurrentPos.copy(handTargetPos);
-    }
-
-    function applyHouse(houseId) {
-      currentHouseId = houseId;
-      buildStaircaseAndDecor(HOUSES[houseId]);
-      renderHouseAndBottleLists();
-      resetRound();
-    }
-
-    function applyBottle(bottleId) {
-      currentBottleId = bottleId;
-      renderHouseAndBottleLists();
-      resetRound();
-    }
-
-    function updateChallengeBanner() {
-      const banner = document.getElementById('challenge-banner');
-      const modeBadge = document.getElementById('mode-badge');
-      if (currentChallengeId) {
-        const ch = CHALLENGES.find((c) => c.id === currentChallengeId);
-        modeBadge.textContent = `DESAFÍO ${ch.id}/10`;
-        document.getElementById('challenge-title').textContent = `Nivel ${ch.id}: ${ch.name}`;
-        document.getElementById('challenge-goal').textContent = ch.goalText;
-        banner.classList.remove('hidden');
-      } else {
-        modeBadge.textContent = 'MODO LIBRE';
-        banner.classList.add('hidden');
-      }
-    }
-
-    function renderHouseAndBottleLists() {
-      const hList = document.getElementById('house-list');
-      hList.innerHTML = '';
-      Object.values(HOUSES).forEach((h) => {
-        const btn = document.createElement('button');
-        btn.className = `pill-btn shrink-0 rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5 ${
-          h.id === currentHouseId ? 'active' : 'bg-white/5 text-stone-200'
-        }`;
-        btn.innerHTML = `<span>${h.icon}</span><span>${h.name}</span>`;
-        btn.addEventListener('click', () => {
-          currentChallengeId = null;
-          updateChallengeBanner();
-          applyHouse(h.id);
-        });
-        hList.appendChild(btn);
-      });
-
-      const bList = document.getElementById('bottle-list');
-      bList.innerHTML = '';
-      Object.values(BOTTLES).forEach((b) => {
-        const btn = document.createElement('button');
-        btn.className = `pill-btn shrink-0 rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5 ${
-          b.id === currentBottleId ? 'active' : 'bg-white/5 text-stone-200'
-        }`;
-        btn.innerHTML = `<span>${b.icon}</span><span>${b.name}</span>`;
-        btn.addEventListener('click', () => {
-          currentChallengeId = null;
-          updateChallengeBanner();
-          applyBottle(b.id);
-        });
-        bList.appendChild(btn);
-      });
-    }
-
-    function renderChallengeGrid() {
-      const grid = document.getElementById('challenge-grid');
-      grid.innerHTML = '';
-      CHALLENGES.forEach((ch) => {
-        const done = savedStats.completedChallenges.includes(ch.id);
-        const active = currentChallengeId === ch.id;
-        const btn = document.createElement('button');
-        btn.className = `pill-btn rounded-xl p-2 text-left flex flex-col justify-between ${
-          active ? 'active' : 'bg-white/5 text-stone-200'
-        }`;
-        btn.innerHTML = `
-          <div class="flex items-center justify-between text-[11px] font-extrabold">
-            <span>Nivel ${ch.id}</span>
-            <span>${done ? '⭐' : '🎯'}</span>
-          </div>
-          <div class="text-[11px] font-semibold truncate mt-0.5">${ch.name}</div>
-          <div class="text-[10px] text-stone-400 truncate">${HOUSES[ch.house].icon} ${BOTTLES[ch.bottle].icon}</div>
-        `;
-        btn.addEventListener('click', () => {
-          currentChallengeId = ch.id;
-          currentHouseId = ch.house;
-          currentBottleId = ch.bottle;
-          buildStaircaseAndDecor(HOUSES[ch.house]);
-          renderHouseAndBottleLists();
-          renderChallengeGrid();
-          updateChallengeBanner();
-          resetRound();
-          document.getElementById('custom-drawer').classList.add('hidden');
-        });
-        grid.appendChild(btn);
-      });
-    }
-
-    // Controles de UI y teclado ('R' reinicio inmediato, 'C' cámara)
-    const drawer = document.getElementById('custom-drawer');
-    document.getElementById('btn-drawer').addEventListener('click', () => {
-      drawer.classList.toggle('hidden');
-      document.getElementById('drawer-chevron').textContent = drawer.classList.contains('hidden') ? '▼' : '▲';
-    });
-
-    document.getElementById('tab-free').addEventListener('click', () => {
-      document.getElementById('tab-free').classList.add('active');
-      document.getElementById('tab-challenges').classList.remove('active');
-      document.getElementById('panel-free').classList.remove('hidden');
-      document.getElementById('panel-challenges').classList.add('hidden');
-    });
-
-    document.getElementById('tab-challenges').addEventListener('click', () => {
-      document.getElementById('tab-challenges').classList.add('active');
-      document.getElementById('tab-free').classList.remove('active');
-      document.getElementById('panel-challenges').classList.remove('hidden');
-      document.getElementById('panel-free').classList.add('hidden');
-    });
-
-    document.getElementById('btn-mode-toggle').addEventListener('click', () => {
-      drawer.classList.remove('hidden');
-      document.getElementById('tab-challenges').click();
-    });
-
-    function toggleCamera() {
-      cameraMode = cameraMode === 'top' ? 'follow' : 'top';
-      document.getElementById('camera-label').textContent = cameraMode === 'top' ? 'Cenital' : 'Lateral';
-    }
-    document.getElementById('btn-camera').addEventListener('click', toggleCamera);
-
-    document.getElementById('btn-sound').addEventListener('click', (e) => {
-      sound.enabled = !sound.enabled;
-      e.target.textContent = sound.enabled ? '🔊' : '🔇';
-      if (!sound.enabled) sound.updateRolling(0, false, false);
-    });
-
-    document.getElementById('btn-reset').addEventListener('click', resetRound);
-    document.getElementById('btn-instant-next').addEventListener('click', resetRound);
-    document.getElementById('btn-pause-auto').addEventListener('click', (e) => {
-      autoResetPaused = !autoResetPaused;
-      e.target.textContent = autoResetPaused ? '▶ Seguir 1s' : '⏸ Pausar';
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'r' || e.key === 'R') resetRound();
-      if (e.key === 'c' || e.key === 'C') toggleCamera();
-    });
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      composer.setSize(window.innerWidth, window.innerHeight);
-      bloomPass.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // =========================================================================
-    // 13. BUCLE PRINCIPAL DE SIMULACIÓN Y RENDERIZADO
-    // =========================================================================
-    persistStats();
-    renderHouseAndBottleLists();
-    renderChallengeGrid();
-    updateChallengeBanner();
-    createHorizontalBottle();
-    placeBonusRing();
-
-    let lastTime = performance.now();
-
-    function animate(now) {
-      requestAnimationFrame(animate);
-
-      const rawDt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-
-      if (slowMoTimer > 0) {
-        slowMoTimer -= rawDt;
-        if (slowMoTimer <= 0) timeScale = 1.0;
-      }
-
-      const dt = rawDt * timeScale;
-
-      updateHandAndPush(dt);
-      world.step(1 / 120, dt, 6);
-
-      if (bottleBody && bottleGroup.visible) {
-        bottleGroup.position.copy(bottleBody.position);
-        bottleGroup.quaternion.copy(bottleBody.quaternion);
-
-        // Sombra de contacto debajo de la botella en el escalón actual
-        const sIdx = THREE.MathUtils.clamp(Math.floor(Math.max(0, bottleBody.position.z) / STEP_DEPTH), 0, NUM_STEPS);
-        const surfY = bottleBody.position.z < 0 ? 0.003 : -(sIdx + 1) * STEP_HEIGHT + 0.003;
-        const hAbove = Math.max(0, bottleBody.position.y - surfY);
-        bottleContactShadow.visible = hAbove < 0.65;
-        bottleContactShadow.position.set(bottleBody.position.x, surfY, bottleBody.position.z);
-        const sc = Math.max(0.45, 1.0 - hAbove * 0.8);
-        bottleContactShadow.scale.set(sc, sc, 1);
-
-        // Oscilación del líquido interior según movimiento y giro
-        if (liquidMeshRef) {
-          liquidMeshRef.rotation.z = THREE.MathUtils.lerp(
-            liquidMeshRef.rotation.z,
-            THREE.MathUtils.clamp(-bottleBody.velocity.z * 0.08 + bottleBody.angularVelocity.z * 0.03, -0.22, 0.22),
-            0.15
-          );
-        }
-      } else {
-        bottleContactShadow.visible = false;
-      }
-
-      // Fragmentos y expansión de charcos húmedos
-      for (let i = 0; i < shards.length; i++) {
-        shards[i].mesh.position.copy(shards[i].body.position);
-        shards[i].mesh.quaternion.copy(shards[i].body.quaternion);
-      }
-      for (let i = 0; i < puddles.length; i++) {
-        const cur = puddles[i].mesh.scale.x;
-        const next = THREE.MathUtils.lerp(cur, puddles[i].targetScale, 0.06);
-        puddles[i].mesh.scale.set(next, next, 1);
-      }
-
-      // Rotación suave del aro bonus
-      if (bonusRingMesh.visible) {
-        bonusRingMesh.rotation.y += rawDt * 1.8;
-      }
-
-      // Deriva sutil de motas de polvo
-      const pAttr = dustGeo.attributes.position;
-      for (let i = 0; i < dustCount; i++) {
-        let y = pAttr.getY(i) + rawDt * 0.06;
-        if (y > 2.2) y = -4.2;
-        pAttr.setY(i, y);
-      }
-      pAttr.needsUpdate = true;
-
-      checkProgressAndStop(rawDt);
-      updateAutoReset(rawDt);
-      updateCamera();
-      composer.render();
-    }
-
-    window.onload = () => {
-      animate(performance.now());
-    };
-  </script>
+document.fonts?.ready.then(() => { if (state === 'aim') buildBottle(cur.bottle, cur.content); });
+loadLevel(levelIdx);
+if (save.seen) $('hint').classList.add('hide');
+$('loading').classList.add('hide');
+window.__game = { shot:(p, a = 0) => { power = p; angle = a; shoot(); }, ref:() => refOf(cur.house, cur.bottle), info:() => ({ state, integrity, got, end:S.p, step:S.maxStep }), level:loadLevel, sim:(k) => { for (let i = 0; i < k && state === 'roll'; i++) simStep(); syncBottle(); } };
+requestAnimationFrame(frame);
+</script>
 </body>
 </html>
