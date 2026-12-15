@@ -101,6 +101,11 @@ body.fire #stats{box-shadow:0 0 0 2px #ff7a2f,0 0 28px #ff7a2f}
 #hist span{display:flex;align-items:center;gap:6px}#hist i{width:9px;height:9px;border-radius:50%}
 #rtune{margin-top:8px}#rtune button{font-size:12px;padding:7px 9px}
 @media(max-width:600px){#hist{display:none}#camBtn{font-size:0!important}#camBtn::after{content:'🎥';font-size:14px}}
+#pv{position:fixed;left:0;right:0;bottom:14px;display:flex;justify-content:center;z-index:8;pointer-events:none;padding:0 10px}
+#pvbox{pointer-events:auto;padding:12px 16px;text-align:center;width:min(430px,100%)}
+#pvbox h2{font:800 21px Fraunces,serif;margin:3px 0 2px}#pvbox .row{margin-top:10px}
+body.previewing #top,body.previewing #bottom,body.previewing #result,body.previewing #hint,body.previewing #meter,body.previewing #tension,body.previewing #danger,body.previewing #trick{display:none!important}
+.card.locked.see img{filter:brightness(.8)}
 </style>
 </head>
 <body>
@@ -125,6 +130,9 @@ body.fire #stats{box-shadow:0 0 0 2px #ff7a2f,0 0 28px #ff7a2f}
 <div id="result" class="panel hide"><h2 id="rtitle"></h2><div id="rstars"></div><div id="rpts"></div><div id="rlines"></div><div id="rcoins"></div>
   <div class="row"><button id="rretry">Reintentar (R)</button><button id="rreplay">Repetición</button><button id="rnext" class="main">Siguiente ▶</button><button id="rsave">🎥 Guardar video</button></div>
   <div class="row" id="rtune"><button data-tune="-2">−2% y tirar</button><button data-tune="0">Mismo tiro</button><button data-tune="2">+2% y tirar</button></div></div>
+<div id="pv" class="hide"><div id="pvbox" class="panel">
+  <div class="small">👁 Vista previa · arrastrá para recorrer</div><h2 id="pvname"></h2><div class="small" id="pvinfo"></div>
+  <div class="row"><button id="pvprev" aria-label="Lugar anterior">◀</button><button id="pvbuy" class="main"></button><button id="pvnext" aria-label="Lugar siguiente">▶</button><button id="pvexit">✕ Volver</button></div></div></div>
 <div id="modal" class="hide"><div id="sheet" class="panel"></div></div>
 <script>
 (() => {
@@ -5257,11 +5265,161 @@ function decorate(id, floorY) {
   for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) mesh(new THREE.CylinderGeometry(.055, .085, 1.95, 10), drape, sd * (1.07 + i * .1), floorY + 1.5, END_Z - .09);
   box(2.95, .05, .05, gold, 0, floorY + 2.52, END_Z - .09);
 }
+/* ---------- escenarios a medida: casa de dibujito y castillo con escaleras móviles ---------- */
+let houseAnim = [];
+const yStair = (z) => -clamp(z, 0, BOTTOM_Z) * STEP_H / STEP_D;
+function balustrade(mat, x, parent = houseGroup, h = .72, knob = null) {
+  const slope = Math.atan2(STEP_H, STEP_D), len = Math.hypot(BOTTOM_Z, NUM_STEPS * STEP_H), fy = -NUM_STEPS * STEP_H;
+  box(.11, .08, len, mat, x, fy / 2 + h, BOTTOM_Z / 2, parent).rotation.x = slope;
+  box(.11, .08, LAND_D, mat, x, h, -LAND_D / 2, parent);
+  box(.11, .08, FLOOR_D, mat, x, fy + h, BOTTOM_Z + FLOOR_D / 2, parent);
+  for (let z = -LAND_D + .15; z < END_Z - .1; z += STEP_D / 2) { const b = z < 0 ? 0 : surfaceY(z); box(.055, yStair(z) + h - b, .055, mat, x, (yStair(z) + h + b) / 2, z, parent); }
+  for (const z of [0, BOTTOM_Z]) {
+    box(.17, h + .3, .17, mat, x, yStair(z) + (h + .3) / 2, z, parent);
+    if (knob) mesh(new THREE.SphereGeometry(.14, 24, 16), knob, x, yStair(z) + h + .42, z, parent);
+  }
+}
+function buildToonHouse() {
+  scene.background = new THREE.Color(0xe9619a); scene.fog = new THREE.Fog(0xe9619a, 20, 42);
+  sun.color.set(0xfff0e4); sun.intensity = 1.7; hemi.intensity = 1.05;
+  const grad = new THREE.DataTexture(new Uint8Array([120, 185, 255]), 3, 1, THREE.RedFormat); grad.needsUpdate = true;
+  const toon = (c) => new THREE.MeshToonMaterial({ color:c, gradientMap:grad });
+  const wall = toon(0xf08ab6), wall2 = toon(0xe8569a), purple = toon(0x9a55c8), dark = toon(0x6d3a9e), tread = toon(0x6470c4), runner = toon(0x8791e0), wood = toon(0x9b4b35), line = toon(0x3b1830);
+  const W = STAIR_W, fy = -NUM_STEPS * STEP_H, run = LAND_D + BOTTOM_Z + FLOOR_D, cz = -LAND_D + run / 2;
+  box(W, .09, LAND_D + 1.8, tread, 0, -.045, -(LAND_D + 1.8) / 2);
+  for (let k = 0; k < NUM_STEPS; k++) {
+    const top = -(k + 1) * STEP_H, z = k * STEP_D;
+    box(W, STEP_H - .085, .05, dark, 0, -k * STEP_H - .09 - (STEP_H - .09) / 2, z - .045);
+    box(W, .09, STEP_D + .025, tread, 0, top - .045, z + STEP_D / 2 - .0125);
+    box(W * .66, .012, STEP_D - .05, runner, 0, top + .006, z + STEP_D / 2);
+    box(W, .03, .035, line, 0, -k * STEP_H - .03, z + .012);
+  }
+  box(W, .2, FLOOR_D, toon(0xc9548c), 0, fy - .1, BOTTOM_Z + FLOOR_D / 2);
+  for (const s of [-1, 1]) {
+    box(.3, 12, run, s < 0 ? wall2 : wall, s * (W / 2 + .15), -2, cz, houseGroup, false);
+    balustrade(purple, s * (W / 2 - .08), houseGroup, .68, purple);
+  }
+  box(W, 9, .3, wall2, 0, fy + 4, END_Z + .15, houseGroup, false);
+  // puerta en arco al pie de la escalera
+  const arch = (w, h) => { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(-w / 2, h); sh.absarc(0, h, w / 2, Math.PI, 0, true); sh.lineTo(w / 2, 0); return new THREE.ShapeGeometry(sh, 32); };
+  mesh(arch(1.22, 1.72), line, .55, fy, END_Z - .008, houseGroup, false).rotation.y = Math.PI;
+  mesh(arch(1.1, 1.69), wood, .55, fy, END_Z - .016, houseGroup, false).rotation.y = Math.PI;
+  mesh(new THREE.SphereGeometry(.065, 20, 14), purple, .15, fy + 1, END_Z - .06);
+  // cuadros: paisajes simples
+  const scenes = [['#7ed4e6', '#58a55c', '#ffe066'], ['#ffd1a1', '#3c78b4', '#fff'], ['#b9e59b', '#d9534f', '#7a3e9d'], ['#a8d8ff', '#e6c27a', '#ff8c42'], ['#ffe9f2', '#4b8f8c', '#f25f5c']];
+  [[-1, .9], [1, 2.5], [-1, 4.2], [1, 5.9], [-1, 8.6], [1, 9.6]].forEach(([s, z], i) => {
+    const c3 = scenes[i % 5], tex = canvasTex(256, 320, (c) => {
+      c.fillStyle = c3[0]; c.fillRect(0, 0, 256, 320);
+      c.fillStyle = c3[2]; c.strokeStyle = '#2b1020'; c.lineWidth = 7; c.beginPath(); c.arc(180, 85, 42, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = c3[1]; c.beginPath(); c.moveTo(-10, 330); c.lineTo(-10, 210); c.quadraticCurveTo(100, 110, 266, 230); c.lineTo(266, 330); c.fill(); c.stroke();
+    });
+    const y = yStair(z) + 1.65, x = s * (W / 2 - .025), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.z = 0; houseGroup.add(g);
+    box(.05, .86, .68, line, 0, 0, 0, g, false); box(.07, .8, .62, wood, 0, 0, 0, g, false);
+    const p = mesh(new THREE.PlaneGeometry(.48, .66), new THREE.MeshBasicMaterial({ map:tex }), -s * .041, 0, 0, g, false); p.rotation.y = -s * Math.PI / 2;
+  });
+  // el señor en pijama que sube la escalera
+  const man = new THREE.Group(); houseGroup.add(man);
+  const skin = toon(0xb9785a), pj = toon(0x49a078), pj2 = toon(0xf4f1de), hair = toon(0x2d2a32);
+  const part = (geo, mat, x, y, z, parent = man) => mesh(geo, mat, x, y, z, parent);
+  part(new THREE.CapsuleGeometry(.19, .34, 6, 16), pj, 0, .83, 0);
+  for (let i = 0; i < 3; i++) part(new THREE.SphereGeometry(.028, 10, 8), pj2, 0, .72 + i * .13, .19);
+  const head = new THREE.Group(); head.position.y = 1.31; man.add(head);
+  part(new THREE.SphereGeometry(.17, 24, 18), skin, 0, 0, 0, head);
+  part(new THREE.SphereGeometry(.05, 12, 10), skin, 0, -.02, .18, head);
+  part(new THREE.TorusGeometry(.065, .028, 8, 16, Math.PI), hair, 0, -.085, .155, head);
+  for (const s of [-1, 1]) part(new THREE.BoxGeometry(.055, .014, .02), line, s * .065, .05, .16, head);
+  const cap = part(new THREE.ConeGeometry(.175, .42, 20), pj2, .04, .27, -.02, head); cap.rotation.z = -.5;
+  part(new THREE.SphereGeometry(.06, 12, 10), pj, .27, .43, -.02, head);
+  const limb = (x, y, len, r, mat, end) => { const g = new THREE.Group(); g.position.set(x, y, 0); man.add(g); part(new THREE.CapsuleGeometry(r, len, 4, 10), mat, 0, -len / 2, 0, g); part(new THREE.SphereGeometry(r * 1.2, 12, 10), end, 0, -len - r, end === skin ? 0 : .06, g); return g; };
+  const legs = [-1, 1].map((s) => limb(s * .1, .54, .38, .075, pj, pj2)), arms = [-1, 1].map((s) => limb(s * .26, 1.03, .36, .062, pj, skin));
+  man.rotation.y = Math.PI;
+  houseAnim.push((t) => {
+    const u = (t / 17) % 1, z = lerp(BOTTOM_Z + 1.6, -1.9, u), ph = z / STEP_D * Math.PI;
+    const k = z / STEP_D, f = k - Math.floor(k), e = clamp((.45 - f) / .45, 0, 1);
+    const y = z < 0 ? 0 : z >= BOTTOM_Z ? fy : lerp(surfaceY(z), surfaceY(z - STEP_D), e * e * (3 - 2 * e));
+    man.position.set(1.15, y + Math.abs(Math.sin(ph)) * .035, z);
+    legs.forEach((l, i) => l.rotation.x = Math.sin(ph + i * Math.PI) * .7);
+    arms.forEach((a, i) => a.rotation.x = -.55 + Math.sin(ph + (1 - i) * Math.PI) * .45);
+    head.rotation.z = Math.sin(t * 1.3) * .14; head.rotation.x = .12;
+    man.scale.setScalar(Math.min(1, u * 25, (1 - u) * 25));
+  });
+}
+function buildMagicCastle() {
+  scene.background = new THREE.Color(0x0d0a08); scene.fog = new THREE.Fog(0x0d0a08, 13, 34);
+  sun.color.set(0xffc98a); sun.intensity = 1.9; hemi.intensity = .65;
+  const T = makeTex('stone');
+  const tread = std(0xcbb89a, .9, 0, { map:T.map, normalMap:T.normalMap }), stone = std(0x9d8b70, .92), dark = std(0x5b4e3d, .95), gold = std(0xc09a52, .3, .9);
+  const W = STAIR_W, fy = -NUM_STEPS * STEP_H;
+  box(W, .35, LAND_D + 1.8, tread, 0, -.175, -(LAND_D + 1.8) / 2);
+  for (let k = 0; k < NUM_STEPS; k++) {
+    const top = -(k + 1) * STEP_H, z = k * STEP_D;
+    box(W, .62, STEP_D + .025, tread, 0, top - .31, z + STEP_D / 2 - .0125);
+    box(W, .025, .035, dark, 0, -k * STEP_H - .015, z + .012);
+  }
+  box(W, .5, FLOOR_D, tread, 0, fy - .25, BOTTOM_Z + FLOOR_D / 2);
+  for (const s of [-1, 1]) balustrade(stone, s * (W / 2 + .06), houseGroup, .72, stone);
+  // la torre: cuatro paredes altas llenas de cuadros
+  const X = 10.5, Z0 = -7, Z1 = 19, wallMat = std(0x6f6049, .97);
+  for (const s of [-1, 1]) box(.4, 34, Z1 - Z0, wallMat, s * X, -3, (Z0 + Z1) / 2, houseGroup, false);
+  box(2 * X, 34, .4, wallMat, 0, -3, Z1, houseGroup, false);
+  const paints = ['#3b2a2a', '#22332c', '#2b2b40', '#4a3820'].map((bg) => new THREE.MeshBasicMaterial({ map:canvasTex(128, 160, (c) => {
+    c.fillStyle = bg; c.fillRect(0, 0, 128, 160);
+    const g = c.createRadialGradient(64, 65, 5, 64, 75, 85); g.addColorStop(0, 'rgba(255,215,150,.5)'); g.addColorStop(1, 'rgba(0,0,0,.35)'); c.fillStyle = g; c.fillRect(0, 0, 128, 160);
+    c.fillStyle = 'rgba(15,10,8,.75)'; c.beginPath(); c.arc(64, 62, 25, 0, 7); c.fill(); c.beginPath(); c.ellipse(64, 150, 52, 58, 0, 0, 7); c.fill();
+  }) }));
+  let n = 0;
+  const hang = (x, y, z, ry) => {
+    const w = .8 + (n % 3) * .35, h = w * 1.28, g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; houseGroup.add(g);
+    box(w + .16, h + .16, .08, gold, 0, 0, 0, g, false);
+    mesh(new THREE.PlaneGeometry(w, h), paints[n++ % 4], 0, 0, .05, g, false);
+  };
+  for (let row = 0; row < 5; row++) {
+    for (let z = -4; z < 18; z += 2.3) for (const s of [-1, 1]) hang(s * (X - .25), -8 + row * 2.6 + (n % 2) * .5, z, -s * Math.PI / 2);
+    for (let x = -8.5; x < 9; x += 2.3) hang(x, -8 + row * 2.6 + (n % 2) * .5, Z1 - .25, Math.PI);
+  }
+  // escaleras que giran sobre su pivote: se detienen, giran, se detienen
+  const flight = (x, y, z, base, swing, period, offset, rise) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); houseGroup.add(g);
+    const N = 14, d = .36, h = rise / N, len = N * d, sl = Math.atan2(rise, len), L = Math.hypot(len, rise);
+    for (let i = 0; i < N; i++) box(1.25, Math.abs(h) + .28, d + .01, stone, 0, i * h - .14, i * d, g);
+    for (const s of [-1, 1]) {
+      box(.12, .1, L, stone, s * .68, rise / 2 + .7, len / 2, g).rotation.x = -sl;
+      for (let i = 0; i < N; i++) box(.07, .7, .07, stone, s * .68, i * h + .35, i * d, g);
+    }
+    box(1.6, .3, 1.1, dark, 0, -.15, -.55, g);
+    mesh(new THREE.CylinderGeometry(.5, .35, 12, 16), dark, 0, -6.2, -.55, g);
+    houseAnim.push((t) => {
+      const c = (t + offset) / period, i = Math.floor(c), f = clamp((c - i - .42) / .58, 0, 1), e = f * f * (3 - 2 * f);
+      g.rotation.y = base + swing * (i % 2 ? 1 - e : e);
+    });
+  };
+  flight(-7.35, -1.2, -.5, .15, 1.15, 7, 0, 2.3);
+  flight(7.35, -2.6, 2.4, -.1, -1.25, 8, 2.5, 2.6);
+  flight(-7.35, -4.4, 6.6, .9, 1.3, 9, 4, -2.1);
+  flight(7.35, -.4, 8.2, -2.3, 1.2, 7.5, 1.2, 2.2);
+  flight(-7.35, .9, 12.6, 2.6, -1.1, 8.5, 5.5, 1.9);
+  flight(7.35, -5.2, 13.6, 2.4, 1.2, 10, 3.3, 2.4);
+  // velas flotando
+  const wax = std(0xf3ead2, .8), fire = new THREE.MeshBasicMaterial({ color:0xffb84d });
+  const candles = [];
+  for (let i = 0; i < 46; i++) {
+    const g = new THREE.Group(), side = i % 3 ? (i % 2 ? 1 : -1) * rand(1.9, 7.5) : rand(-1.5, 1.5), z = rand(-.5, 16);
+    g.userData = { y:yStair(z) + rand(2.3, 5), ph:rand(0, 7) }; g.position.set(side, g.userData.y, z); houseGroup.add(g);
+    mesh(new THREE.CylinderGeometry(.035, .035, .26, 8), wax, 0, 0, 0, g, false);
+    mesh(new THREE.SphereGeometry(.045, 8, 6), fire, 0, .19, 0, g, false).scale.y = 1.8;
+    candles.push(g);
+  }
+  houseAnim.push((t) => { for (const g of candles) g.position.y = g.userData.y + Math.sin(t * 1.1 + g.userData.ph) * .14; });
+  for (const [z, s] of [[1.5, -1], [6, 1], [10, -1]]) { const l = new THREE.PointLight(0xffaa55, 5, 8, 1.5); l.position.set(s * 2.2, yStair(z) + 2.2, z); houseGroup.add(l); }
+}
 function buildHouse(id) {
   audio.room(id);
   if (builtHouse === id) return; builtHouse = id;
   houseGroup.traverse((o) => { o.geometry?.dispose(); if (o.material) o.material.dispose(); });
-  houseGroup.clear();
+  houseGroup.clear(); houseAnim = [];
+  const custom = { springfield:buildToonHouse, hogwarts:buildMagicCastle }[id];
+  dust.visible = id !== 'springfield';
+  if (custom) { flames.length = 0; custom(); houseAnim.forEach((f) => f(0)); scuffs = []; captureRoom(); return; }
   const L = LOOK[id], T = makeTex(HOUSES[id].tex);
   scene.background = new THREE.Color(L.sky); scene.fog = new THREE.Fog(L.sky, 15, 32);
   sun.color.set(L.sun); sun.intensity = id === 'marble' ? 1.7 : 2.3; hemi.intensity = id === 'marble' ? .4 : .55;
@@ -5371,6 +5529,7 @@ function buildHouse(id) {
     m.scale.set(.6, .12, 1.3); m.rotation.set(rand(-.7, .7), a, rand(-.5, .5));
   }
   // Detalles temáticos de los escenarios especiales.
+  const yAt = (z) => -clamp(z, 0, BOTTOM_Z) * STEP_H / STEP_D;
   const sign = (label, color, z=2.2) => {
     const plate = box(1.05,.38,.055,std(color,.45),0,yAt(z)+2.15,z,houseGroup,false);
     const canvas = canvasTex(512,180,(c)=>{ c.fillStyle=color; c.fillRect(0,0,512,180); c.fillStyle='#fff4dc'; c.font='bold 62px system-ui'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(label,256,92); });
@@ -6246,7 +6405,7 @@ function openSheet(kind) {
   } else if (kind === 'levels') {
     head(`Niveles · ${totalStars()}/${LEVEL_CAP * 3} ★`); el('p', 'small', 'En cada nivel: ★ llegar abajo · ★ juntar las 3 monedas · ★ frenar en la diana'); const g = grid();
     LEVELS.forEach((L, i) => { const st = save.stars[L.id] || [0, 0, 0], open = L.id <= save.unlocked;
-      card(g, `${L.id}. ${L.name}`, open ? `${st.map((s) => s ? '★' : '☆').join('')} ${save.best[L.id] || ''}<br>${L.tier || 'Campaña'} · ${L.challenge || 'Precisión'}<br>${HOUSES[L.house].name} · ${BOTTLES[L.bottle].name}` : 'Bloqueado', mode === 'level' && i === levelIdx, () => { closeSheet(); loadLevel(i); }, !open); });
+      card(g, `${L.id}. ${L.name}`, open ? `${st.map((s) => s ? '★' : '☆').join('')} ${save.best[L.id] || ''}<br>${L.tier || 'Campaña'} · ${L.challenge || 'Precisión'}<br>${HOUSES[L.house].name} · ${BOTTLES[L.bottle].name}` : `🔒 ${HOUSES[L.house].name}<br>👁 Ver el lugar`, mode === 'level' && i === levelIdx, () => { if (!open) return openPreview(L.house, 'levels'); closeSheet(); loadLevel(i); }, false, open ? null : houseThumb(L.house), !open); });
   } else if (kind === 'content') {
     head('Contenido de la botella'); el('p', 'small', GLASS[cur.bottle].metal ? 'El termo es opaco: no se ve, pero cambia cómo rueda.' : 'Cambia cómo rueda, rebota y se rompe.'); const g = grid();
     Object.entries(CONTENTS).forEach(([id, c]) => card(g, `<i class="sw" style="background:${c.color === null ? 'transparent' : '#' + c.color.toString(16).padStart(6, '0')}"></i>${c.name}`, c.info, contentOf(cur.bottle) === id, () => {
@@ -6257,8 +6416,8 @@ function openSheet(kind) {
     [['houses', 'Casas'], ['bottles', 'Botellas'], ['styles', 'Estilos']].forEach(([k, n]) => { const b = el('button', tab === k ? 'on' : '', n, tabs); b.onclick = () => { tab = k; openSheet('shop'); }; });
     el('p', 'small', 'Las monedas se ganan en Libre, Racha y Desafío del día. Lo que desbloquees se usa en Libre.'); const g = grid();
     if (tab === 'houses') Object.values(HOUSES).forEach((h) => { const own = save.ownH.includes(h.id);
-      card(g, h.name, own ? 'Jugar en Libre' : `🔒 ${HOUSE_PRICE[h.id]} monedas`, mode === 'free' && cur.house === h.id, () => {
-        if (!own) { if (buy(HOUSE_PRICE[h.id], save.ownH, h.id, h.name)) { hud(); openSheet('shop'); } return; }
+      card(g, h.name, own ? 'Jugar en Libre' : `🔒 ${HOUSE_PRICE[h.id]} monedas · 👁 Ver`, mode === 'free' && cur.house === h.id, () => {
+        if (!own) { openPreview(h.id, 'shop'); return; }
         closeSheet(); mode = 'free'; dailyContent = null; setup(h.id, save.ownB.includes(cur.bottle) ? cur.bottle : 'kids');
       }, false, houseThumb(h.id), !own); });
     else if (tab === 'bottles') Object.values(BOTTLES).forEach((b) => { const own = save.ownB.includes(b.id);
@@ -6321,11 +6480,57 @@ $('rsave').onclick = () => {
   recorder.start(); startReplay();
 };
 
+/* ---------- vista previa de lugares bloqueados ---------- */
+let pv = null;
+function showPreview(id) {
+  pv.id = id; pv.t = 0; pv.dir = 1; pv.hold = 0;
+  buildHouse(id);
+  const h = HOUSES[id], own = save.ownH.includes(id), price = HOUSE_PRICE[id];
+  $('pvname').textContent = h.name;
+  $('pvinfo').textContent = `${h.friction < .5 ? 'Piso resbaloso' : h.friction > .75 ? 'Piso que frena mucho' : 'Agarre medio'} · ${h.restitution < .17 ? 'rebota poco' : h.restitution > .26 ? 'rebota bastante' : 'rebote medio'} · ` + (own ? 'ya es tuya' : `tenés ${save.coins} de ${price} monedas`);
+  $('pvbuy').textContent = own ? 'Jugar en Libre' : `🔓 Desbloquear · ${price}`;
+}
+function openPreview(id, from) {
+  if (pv || state === 'roll' || state === 'push' || replayT >= 0 || recorder) return;
+  pv = { from, state, house:cur.house, drag:null };
+  state = 'preview'; closeSheet();
+  document.body.classList.add('previewing'); $('pv').classList.remove('hide');
+  showPreview(id);
+}
+function exitPreview(reopen = true) {
+  if (!pv) return;
+  const { from } = pv; state = pv.state; buildHouse(pv.house); pv.hidden.forEach(([o, v]) => o.visible = v); pv = null;
+  document.body.classList.remove('previewing'); $('pv').classList.add('hide');
+  if (reopen) openSheet(from);
+}
+function previewFrame(dt) {
+  if (!pv.hidden) pv.hidden = [bottle, ...coins, target, ghost, preview, trail, hand, ...balloons.map((b) => b.g || b.obj || b.mesh || b), ...activeObstacles.map((o) => o.obj)].filter((o) => o && o.isObject3D).map((o) => [o, o.visible]);
+  pv.hidden.forEach(([o]) => o.visible = false);
+  if (pv.hold > 0) pv.hold -= dt;
+  else if (!pv.drag) { pv.t += pv.dir * dt / 9; if (pv.t >= 1 || pv.t <= 0) { pv.t = clamp(pv.t, 0, 1); pv.dir *= -1; pv.hold = .8; } }
+  const e = pv.t * pv.t * (3 - 2 * pv.t), z = lerp(-2.9, BOTTOM_Z + .9, e);
+  const slopeY = (v) => -clamp(v / STEP_D, 0, NUM_STEPS) * STEP_H;
+  camera.fov = camera.aspect < .8 ? 70 : 55;
+  camera.position.set(Math.sin(pv.t * Math.PI * 2) * .45, slopeY(z) + 2.35, z);
+  camera.lookAt(0, slopeY(z + 4) + .75, z + 4.2); camera.updateProjectionMatrix();
+}
+$('pvexit').onclick = () => exitPreview();
+const pvStep = (d) => { const ids = Object.keys(HOUSES); showPreview(ids[(ids.indexOf(pv.id) + d + ids.length) % ids.length]); };
+$('pvprev').onclick = () => pvStep(-1); $('pvnext').onclick = () => pvStep(1);
+$('pvbuy').onclick = () => {
+  const id = pv.id;
+  if (save.ownH.includes(id)) { exitPreview(false); mode = 'free'; dailyContent = null; setup(id, save.ownB.includes(cur.bottle) ? cur.bottle : 'kids'); return; }
+  if (buy(HOUSE_PRICE[id], save.ownH, id, HOUSES[id].name)) { hud(); showPreview(id); }
+};
+$('gl').addEventListener('pointerdown', (e) => { if (pv) { pv.drag = { x:e.clientX, y:e.clientY, t:pv.t }; $('gl').setPointerCapture(e.pointerId); } });
+$('gl').addEventListener('pointermove', (e) => { if (pv?.drag) pv.t = clamp(pv.drag.t + ((e.clientX - pv.drag.x) - (e.clientY - pv.drag.y)) / 500, 0, 1); });
+for (const ev of ['pointerup', 'pointercancel']) $('gl').addEventListener(ev, () => { if (pv) pv.drag = null; });
+
 /* ---------- controles ---------- */
 const gl = $('gl');
 gl.addEventListener('pointerdown', (e) => {
   audio.init(); audio.music();
-  if (recorder) return;
+  if (recorder || pv) return;
   if (replayT >= 0) { replayT = 1e9; return; }
   if (state === 'end' && !pending && !$('result').classList.contains('hide') && $('rstars').innerHTML === '' && mode !== 'run') { reset(); return; }
   if (state !== 'aim') return;
@@ -6346,6 +6551,7 @@ addEventListener('keydown', (e) => {
   audio.init();
   const k = e.key.toLowerCase();
   if (!$('modal').classList.contains('hide')) { if (k === 'escape') $('modal').classList.add('hide'); return; }
+  if (pv) { if (k === 'escape') exitPreview(); else if (k === 'arrowleft') pvStep(-1); else if (k === 'arrowright') pvStep(1); return; }
   if (recorder) return;
   if (k === 'c' && !e.ctrlKey && !e.metaKey) { cycleCam(); return; }
   if (k === 'r' || (k === ' ' && state === 'end' && integrity === 0)) { e.preventDefault(); retry(); return; }
@@ -6448,6 +6654,7 @@ function frame(now) {
   const b = BOTTLES[cur.bottle];
   animateHand(clock);
   updateBalloons(clock); updateCat(raw, clock);
+  for (const f of houseAnim) f(clock);
   flames.forEach((f, i) => f.scale.set(1 + Math.sin(clock * 17 + i) * .12, 1 + Math.sin(clock * 23 + i * 2.3) * .25 + rand(-.08, .08), 1));
   updatePreview(); aim.visible = false;
   aim.position.set(0, .012, START_Z); aim.rotation.y = angle;
@@ -6471,7 +6678,7 @@ function frame(now) {
   for (let i = 0; i < d.count; i++) { let y = d.getY(i) + raw * .05; if (y > 1.5) y = -4; d.setY(i, y); d.setX(i, d.getX(i) + Math.sin(clock + i) * raw * .02); }
   d.needsUpdate = true;
 
-  updateCamera(raw);
+  if (pv) previewFrame(raw); else updateCamera(raw);
   film.uniforms.time.value = clock % 10;
   composer.render();
   if (!firstFrameRendered) { firstFrameRendered = true; window.__bootOK?.(); }
