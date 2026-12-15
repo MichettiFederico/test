@@ -55,6 +55,7 @@ h1{font:800 19px Fraunces,serif;letter-spacing:.2px}
 .card b{display:block}.card small{color:var(--mut);display:block}
 #vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 140px 40px rgba(255,60,60,.75);opacity:0;transition:opacity .35s;z-index:2}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#15100c;z-index:20;font:800 22px Fraunces,serif;text-align:center;padding:20px}
+.loadbox{width:min(440px,92vw);display:flex;flex-direction:column;align-items:center;gap:12px}.loadtitle{font:800 22px Fraunces,serif}.loadsub{font:700 13px Nunito,system-ui,sans-serif;color:var(--mut);line-height:1.5;max-width:380px}.loadtrack{width:min(230px,70vw);height:4px;border-radius:8px;background:#ffffff22;overflow:hidden}.loadtrack i{display:block;height:100%;width:40%;background:var(--gold);border-radius:8px;animation:loadmove 1.2s ease-in-out infinite alternate}@keyframes loadmove{from{transform:translateX(-60%)}to{transform:translateX(210%)}}#loadretry{margin-top:6px;background:var(--gold);color:#2a1a08;font-weight:900;padding:10px 18px}
 @media(max-width:600px){#info{padding:7px 11px}#info b{font-size:14px}#actions button{padding:6px 9px;font-size:12px}#stats{padding:8px 10px;gap:10px}#stats b{font-size:15px}}
 #walletbox{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:17px}
 .coin,.fly{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff1b8,#ffc233 55%,#a96d00);display:inline-block}
@@ -95,7 +96,7 @@ body.fire #stats{box-shadow:0 0 0 2px #ff7a2f,0 0 28px #ff7a2f}
 <body>
 <div id="gl"></div>
 <div id="vig"></div>
-<div id="loading">Armando la escalera…</div>
+<div id="loading"><div class="loadbox"><div class="loadtitle">Armando la escalera…</div><div class="loadsub" id="loadsub">Preparando el mundo 3D</div><div class="loadtrack"><i></i></div><button id="loadretry" type="button" style="display:none" onclick="location.reload()">Volver a intentar</button></div></div>
 <div id="top">
   <div id="info" class="panel"></div>
   <div id="actions">
@@ -113,8 +114,36 @@ body.fire #stats{box-shadow:0 0 0 2px #ff7a2f,0 0 28px #ff7a2f}
 <div id="result" class="panel hide"><h2 id="rtitle"></h2><div id="rstars"></div><div id="rpts"></div><div id="rlines"></div><div id="rcoins"></div>
   <div class="row"><button id="rretry">Reintentar (R)</button><button id="rreplay">Repetición</button><button id="rnext" class="main">Siguiente ▶</button></div></div>
 <div id="modal" class="hide"><div id="sheet" class="panel"></div></div>
+<script>
+(() => {
+  let finished = false, timer = null;
+  const get = (id) => document.getElementById(id);
+  window.__bootFail = (title, detail) => {
+    if (finished) return;
+    const loader = get('loading'); if (!loader) return;
+    get('loadsub').textContent = `${title}${detail ? ' Detalle: ' + String(detail).slice(0, 220) : ''}`;
+    const track = loader.querySelector('.loadtrack'); if (track) track.style.display = 'none';
+    get('loadretry').style.display = 'inline-block';
+  };
+  window.__bootOK = () => {
+    if (finished) return;
+    finished = true; clearTimeout(timer);
+    const loader = get('loading'); if (loader) loader.classList.add('hide');
+  };
+  window.addEventListener('error', (e) => {
+    if (finished || !get('loading') || get('loading').classList.contains('hide')) return;
+    if (e instanceof ErrorEvent || e.message) window.__bootFail('No se pudo iniciar el juego.', e.message || 'Error de JavaScript.');
+  }, true);
+  window.addEventListener('unhandledrejection', (e) => {
+    if (!finished) window.__bootFail('Falló la inicialización del juego.', e.reason?.message || e.reason || 'Error al cargar un recurso.');
+  });
+  timer = setTimeout(() => {
+    if (!finished) window.__bootFail('La carga está tardando demasiado.', 'Comprobá tu conexión a Internet y que el navegador permita WebGL. Abrí el archivo con Chrome o Edge actualizado.');
+  }, 22000);
+})();
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}</script>
-<script type="module">
+<script type="module" onerror="window.__bootFail?.('No se pudieron descargar las librerías 3D.', 'Revisá la conexión a Internet y volvé a intentar.')">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -455,6 +484,8 @@ let LEVELS = [
 const KEY = 'pulso_fino_v4';
 const save = { stars:{}, best:{}, unlocked:1, level:1, coins:0, xp:0, owned:['classic'], ownH:['carpet'], ownB:['kids'], content:{}, skin:'classic', trail:null, ach:[], wins:0, breaks:0, streak:0, bestRun:0, daily:{}, houses:[], seen:false, missions:[], done:0, chest:0, rec:{} };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
+for (const k of ['missions','ach','ownH','ownB','owned','houses']) if (!Array.isArray(save[k])) save[k] = [];
+for (const k of ['stars','best','content','daily','rec']) if (!save[k] || typeof save[k] !== 'object' || Array.isArray(save[k])) save[k] = {};
 save.unlocked = Math.max(1, Math.min(72, Number(save.unlocked) || 1)); save.level = Math.max(1, Math.min(72, Number(save.level) || 1));
 const HOUSE_PRICE = { carpet:0, cabin:30, beach:50, loft:80, dojo:110, marble:150, castle:200, springfield:260, hogwarts:320, paris:300, tokyo:280, newyork:310, egypt:340, rio:290 };
 const BOTTLE_PRICE = { kids:0, thermos:25, wine:40, champagne:70, beer:90, thin:130, perfume:170 };
@@ -604,38 +635,45 @@ const audio = {
 };
 
 /* ---------- renderer y escena ---------- */
-const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
 const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const cores = navigator.hardwareConcurrency || 8;
+const memoryGB = Number(navigator.deviceMemory || 8);
+// En equipos de pocos núcleos/RAM se prioriza que el juego arranque fluido.
+const LOW_POWER = mobile || cores <= 4 || memoryGB <= 4;
+const renderer = new THREE.WebGLRenderer({ antialias:!LOW_POWER, powerPreference:LOW_POWER ? 'low-power' : 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LOW_POWER ? 1 : 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 renderer.localClippingEnabled = true;
 $('gl').appendChild(renderer.domElement);
-const ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const ANISO = Math.min(LOW_POWER ? 2 : 6, renderer.capabilities.getMaxAnisotropy());
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
-const pm = new THREE.PMREMGenerator(renderer);
-scene.environment = pm.fromScene(new RoomEnvironment(), .03).texture;
+const pm = LOW_POWER ? null : new THREE.PMREMGenerator(renderer);
+if (pm) scene.environment = pm.fromScene(new RoomEnvironment(), .03).texture;
 scene.environmentIntensity = .5;
 const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3b2a1e, .55); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe0b0, 2.3);
 sun.position.set(2.6, 6.5, 6.5); sun.target.position.set(0, -2.2, 3.6);
-sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 2048 : 4096);
+sun.castShadow = true; sun.shadow.mapSize.setScalar(LOW_POWER ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left:-6, right:6, top:7, bottom:-7, near:.5, far:20 });
 sun.shadow.bias = -.0003; sun.shadow.normalBias = .015; sun.shadow.radius = 4;
 scene.add(sun, sun.target);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
-ao.updateGtaoMaterial({ radius:.28, distanceExponent:1.5, thickness:1, scale:1.15, samples:16 });
-const hideAO = ao.overrideVisibility.bind(ao);
-ao.overrideVisibility = function () { hideAO(); this.scene.traverse((o) => { if (o.userData.noAO) o.visible = false; }); };
-composer.addPass(ao);
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .22, .45, .98);
-composer.addPass(bloom);
+let ao = null;
+if (!LOW_POWER) {
+  ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+  ao.updateGtaoMaterial({ radius:.22, distanceExponent:1.5, thickness:1, scale:1.0, samples:8 });
+  const hideAO = ao.overrideVisibility.bind(ao);
+  ao.overrideVisibility = function () { hideAO(); this.scene.traverse((o) => { if (o.userData.noAO) o.visible = false; }); };
+  composer.addPass(ao);
+}
+const bloom = LOW_POWER ? null : new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .18, .4, .98);
+if (bloom) composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const film = new ShaderPass({
   uniforms:{ tDiffuse:{ value:null }, time:{ value:0 } },
@@ -647,7 +685,7 @@ const film = new ShaderPass({
       c += (fract(sin(dot(vUv * 913.7 + time, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .028;
       gl_FragColor = vec4(c, 1.0); }`
 });
-composer.addPass(film);
+if (!LOW_POWER) composer.addPass(film);
 
 /* ---------- texturas procedurales (color + relieve) ---------- */
 const perm = Array.from({ length:512 }, () => Math.random());
@@ -663,7 +701,7 @@ const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const texCache = {};
 function makeTex(kind) {
   if (texCache[kind]) return texCache[kind];
-  const S = 512, col = new ImageData(S, S), hgt = new Float32Array(S * S);
+  const S = LOW_POWER ? 256 : 384, col = new ImageData(S, S), hgt = new Float32Array(S * S);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const u = x / S, v = y / S; let c, h = .5;
     if (kind === 'oak' || kind === 'beach') {
@@ -745,13 +783,17 @@ function spawnObstacles(difficulty=1){
   }
 }
 let builtHouse = null, roomRT = null, scuffs = [];
-const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type:THREE.HalfFloatType });
-const cubeCam = new THREE.CubeCamera(.1, 30, cubeRT); cubeCam.position.set(0, .7, -.2);
+const cubeRT = LOW_POWER ? null : new THREE.WebGLCubeRenderTarget(96, { type:THREE.HalfFloatType });
+const cubeCam = cubeRT ? new THREE.CubeCamera(.1, 30, cubeRT) : null;
+if (cubeCam) cubeCam.position.set(0, .7, -.2);
 function captureRoom() {
+  // El entorno procedural base alcanza para reflejos en equipos modestos;
+  // evitamos seis renderizados extra al iniciar en PCs de pocos recursos.
+  if (LOW_POWER || !cubeCam || !pm) { roomRT = null; return; }
   const hidden = scene.children.filter((o) => o !== houseGroup && !o.isLight && o.visible);
   hidden.forEach((o) => o.visible = false);
-  cubeCam.update(renderer, scene);
-  hidden.forEach((o) => o.visible = true);
+  try { cubeCam.update(renderer, scene); }
+  finally { hidden.forEach((o) => o.visible = true); }
   roomRT?.dispose(); roomRT = pm.fromCubemap(cubeRT.texture);
 }
 const std = (color, roughness = .7, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
@@ -870,7 +912,7 @@ function buildHouse(id) {
     else if (L.brick) for (let r = 0; r < 16; r++) for (let i = -1; i < 6; i++) {
       c.fillStyle = `rgba(${Math.random() > .5 ? '255,235,215' : '30,15,10'},${rand(.04, .2)})`; c.fillRect(i * 102 + (r % 2) * 51 + 3, r * 32 + 3, 96, 26);
     } else for (let x = 0; x < w; x += 64) { c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(x, 0, 26, h); }
-    for (let i = 0; i < 6000; i++) { c.fillStyle = `rgba(0,0,0,${Math.random() * .06})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    for (let i = 0; i < (LOW_POWER ? 650 : 1500); i++) { c.fillStyle = `rgba(0,0,0,${Math.random() * .06})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
   });
   wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
   const wall = std('#ffffff', .9, 0, { map:wallTex }), low = std(L.low, .55);
@@ -1926,7 +1968,7 @@ function updateLiquid(dt) {
   }
 }
 
-let last = performance.now(), clock = 0;
+let last = performance.now(), clock = 0, firstFrameRendered = false;
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = Math.min((now - last) / 1000, .05); last = now; clock += raw;
@@ -1985,15 +2027,20 @@ function frame(now) {
   updateCamera(raw);
   film.uniforms.time.value = clock % 10;
   composer.render();
+  if (!firstFrameRendered) { firstFrameRendered = true; window.__bootOK?.(); }
 }
 
-document.fonts?.ready.then(() => { if (state === 'aim') buildBottle(cur.bottle); });
-loadLevel(levelIdx);
-if (save.seen) openSheet('home');
-if (save.seen) $('hint').classList.add('hide');
-$('loading').classList.add('hide');
-window.__game = { shot:(p, a = 0) => { power = p; angle = a; shoot(); }, ref:() => refOf(cur.house, cur.bottle), info:() => ({ state, integrity, got, end:S.p, step:S.maxStep }), level:(i) => { closeSheet(); loadLevel(i); }, save, mode:(m) => { closeSheet(); startMode(m); }, content:(c) => { save.content[cur.bottle] = c; reset(); }, open:openSheet, setup:(h, b) => { closeSheet(); mode = 'free'; setup(h, b); }, sim:(k) => { for (let i = 0; i < k && state === 'roll'; i++) simStep(); syncBottle(); }, hud };
-requestAnimationFrame(frame);
+try {
+  document.fonts?.ready.then(() => { if (state === 'aim') buildBottle(cur.bottle); }).catch((e) => console.warn('Fuentes opcionales:', e));
+  loadLevel(levelIdx);
+  if (save.seen) openSheet('home');
+  if (save.seen) $('hint').classList.add('hide');
+  window.__game = { shot:(p, a = 0) => { power = p; angle = a; shoot(); }, ref:() => refOf(cur.house, cur.bottle), info:() => ({ state, integrity, got, end:S.p, step:S.maxStep }), level:(i) => { closeSheet(); loadLevel(i); }, save, mode:(m) => { closeSheet(); startMode(m); }, content:(c) => { save.content[cur.bottle] = c; reset(); }, open:openSheet, setup:(h, b) => { closeSheet(); mode = 'free'; setup(h, b); }, sim:(k) => { for (let i = 0; i < k && state === 'roll'; i++) simStep(); syncBottle(); }, hud };
+  requestAnimationFrame(frame);
+} catch (err) {
+  console.error('Error al armar la escalera:', err);
+  window.__bootFail?.('No se pudo armar este escenario.', err?.message || err);
+}
 </script>
 </body>
 </html>
