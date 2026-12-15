@@ -423,6 +423,7 @@ const LEVEL_NAMES = [
   'Pasillo secreto','La casa del gato','Noche de tormenta','Piso encerado','Vuelta de tuerca','El gran salón',
   'Escalera de caracol','Desafío de cristal','La biblioteca','Ritmo de vértigo','Puertas abiertas','Último descanso'
 ];
+const DEFAULT_CONTENT = { kids:'juice', thermos:'water', wine:'wine', champagne:'champ', beer:'lager', thin:'juice', perfume:'scent' };
 const levelPairs = [...new Set(Object.keys(REFS).filter(k => { const [h,b,phys] = k.split('_'); return phys === CONTENTS[DEFAULT_CONTENT[b]]?.phys; }).map(k => { const a = k.split('_'); return a[0] + '_' + a[1]; }))];
 const parsedPairs = levelPairs.map(k => { const [house, bottle] = k.split('_'); return {house, bottle}; }).filter(x => HOUSES[x.house] && BOTTLES[x.bottle]);
 if (parsedPairs.length) {
@@ -489,7 +490,6 @@ for (const k of ['stars','best','content','daily','rec']) if (!save[k] || typeof
 save.unlocked = Math.max(1, Math.min(72, Number(save.unlocked) || 1)); save.level = Math.max(1, Math.min(72, Number(save.level) || 1));
 const HOUSE_PRICE = { carpet:0, cabin:30, beach:50, loft:80, dojo:110, marble:150, castle:200, springfield:260, hogwarts:320, paris:300, tokyo:280, newyork:310, egypt:340, rio:290 };
 const BOTTLE_PRICE = { kids:0, thermos:25, wine:40, champagne:70, beer:90, thin:130, perfume:170 };
-const DEFAULT_CONTENT = { kids:'juice', thermos:'water', wine:'wine', champagne:'champ', beer:'lager', thin:'juice', perfume:'scent' };
 let dailyContent = null;
 const MISSIONS = {
   jump:   { t:'Hacé {n} saltos de 2+ escalones', n:[3, 5, 8],  pay:[20, 30, 45] },
