@@ -138,6 +138,17 @@ body.previewing #top,body.previewing #bottom,body.previewing #result,body.previe
   #info{padding:6px 10px}
 }
 #ff{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 14px;font-size:12px;z-index:4;pointer-events:none}
+#zones{position:absolute;inset:0;opacity:.55}#pfill{opacity:.85}
+#zlabel{font-size:10px;font-weight:900;text-align:center;line-height:1.1;min-height:22px}
+#chips{position:fixed;left:10px;top:calc(74px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px;align-items:flex-start;z-index:3;pointer-events:none}
+#chips span{background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:11px}
+#chips b{color:var(--gold)}
+#puff{position:fixed;left:50%;bottom:calc(62px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;align-items:center;z-index:6}
+#puff button{width:58px;height:58px;border-radius:50%;background:var(--glass);font-size:20px;touch-action:none}
+#puff span{padding:6px 10px;min-width:58px;text-align:center}
+body.previewing #chips,body.previewing #puff{display:none!important}
+@media (pointer:coarse) and (orientation:portrait){#puff{bottom:calc(94px + env(safe-area-inset-bottom))}#chips{top:calc(122px + env(safe-area-inset-top))}}
+@media (pointer:coarse) and (max-height:520px){#chips{top:calc(66px + env(safe-area-inset-top))}#chips span{font-size:10px;padding:3px 8px}}
 </style>
 </head>
 <body>
@@ -155,7 +166,7 @@ body.previewing #top,body.previewing #bottom,body.previewing #result,body.previe
 </div>
 <div id="toast"></div><div id="trick"></div><div id="tension"><i id="tensionFill"></i></div><div id="danger"></div>
 <div id="hint" class="panel">Tocá, <b>arrastrá hacia atrás</b> y soltá.<br><span class="small">Cuanto más tirás, más fuerza. Hacia los costados, ángulo. Los puntos muestran cómo arranca el tiro; la marca blanca, tu fuerza anterior.</span></div>
-<div id="meter" class="panel hide"><b id="pval">0%</b><div id="pbar"><div id="pfill"></div><div id="sweet" title="Zona óptima"></div><div id="plast" class="hide"></div></div><span class="small">Ángulo</span><b id="aval">0°</b></div>
+<div id="meter" class="panel hide"><b id="pval">0%</b><div id="pbar"><div id="zones"></div><div id="pfill"></div><div id="sweet" title="Zona óptima"></div><div id="plast" class="hide"></div></div><span id="zlabel"></span><span class="small">Ángulo</span><b id="aval">0°</b></div>
 <div id="bottom">
   <div id="leftcol"><div id="hist" class="panel small hide"></div><div id="plasttxt" class="panel small hide"></div></div>
   <div id="stats" class="panel"><div><span class="small">Escalón</span><b id="sstep">0/12</b></div><div><span class="small">Entera</span><b id="sint">100%</b></div><div><span class="small" id="s3l">Racha</span><b id="s3">0</b></div></div>
@@ -167,6 +178,8 @@ body.previewing #top,body.previewing #bottom,body.previewing #result,body.previe
   <div class="small">👁 Vista previa · arrastrá para recorrer</div><h2 id="pvname"></h2><div class="small" id="pvinfo"></div>
   <div class="row"><button id="pvprev" aria-label="Lugar anterior">◀</button><button id="pvbuy" class="main"></button><button id="pvnext" aria-label="Lugar siguiente">▶</button><button id="pvexit">✕ Volver</button></div></div></div>
 <div id="ff" class="panel hide"></div>
+<div id="chips"></div>
+<div id="puff" class="hide"><button data-dir="1" aria-label="Soplar a la izquierda">◀</button><span id="puffN" class="panel"></span><button data-dir="-1" aria-label="Soplar a la derecha">▶</button></div>
 <div id="modal" class="hide"><div id="sheet" class="panel"></div></div>
 <script>
 (() => {
@@ -4605,6 +4618,7 @@ const PHYS = {
   milk:  { vk:0.97, rest:0.85, roll:1.15, imp:0.97 },
   honey: { vk:0.93, rest:0.55, roll:1.60, imp:0.90 },
   sand:  { vk:0.90, rest:0.45, roll:1.75, imp:1.04 },
+  oil:   { vk:0.99, rest:0.72, roll:0.78, imp:0.95 },
   empty: { vk:1.07, rest:1.30, roll:0.82, imp:0.86 }
 };
 const CONTENTS = {
@@ -4618,6 +4632,8 @@ const CONTENTS = {
   champ: { name:'Champagne', phys:'fizz',  color:0xe8c15a, info:'Con gas: rebota y es más delicada' },
   lager: { name:'Cerveza',   phys:'fizz',  color:0xd98f12, info:'Con gas: rebota y es más delicada' },
   scent: { name:'Perfume',   phys:'water', color:0xf06aa8, info:'Equilibrada' },
+  oil:   { name:'Aceite',    phys:'oil',   color:0xc9b51c, info:'Resbalosa: rueda más' },
+  glow:  { name:'Luminoso',  phys:'water', color:0x39ff9a, glow:true, info:'Brilla en la oscuridad' },
   empty: { name:'Vacía',     phys:'empty', color:null,     info:'Liviana: rueda y rebota más' }
 };
 
@@ -6089,7 +6105,7 @@ function makeBottle(group, id, contentId, plane) {
     const geo = new THREE.LatheGeometry(inner, 40);
     const sand = contentId === 'sand', milk = contentId === 'milk';
     if (sand && !sandTex) sandTex = canvasTex(256, 256, (c) => { c.fillStyle = '#d9bd84'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 7000; i++) { c.fillStyle = ['#a8854c', '#f0ddb0', '#8a6a3a'][i % 3]; c.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); } });
-    const front = std(sand ? 0xffffff : cont.color, sand ? 1 : milk ? .45 : .08, 0, { map:sand ? sandTex.clone() : null, clippingPlanes:[plane], emissive:cont.color, emissiveIntensity:sand ? .02 : milk ? .06 : .08, envMapIntensity:.35 });
+    const front = std(sand ? 0xffffff : cont.color, sand ? 1 : milk ? .45 : .08, 0, { map:sand ? sandTex.clone() : null, clippingPlanes:[plane], emissive:cont.color, emissiveIntensity:cont.glow ? 1.6 : sand ? .02 : milk ? .06 : .08, envMapIntensity:.35 });
     const back = new THREE.MeshBasicMaterial({ color:new THREE.Color(cont.color).multiplyScalar(milk ? .92 : .8), clippingPlanes:[plane], side:THREE.BackSide });
     out.liquid = new THREE.Group(); out.liquid.add(new THREE.Mesh(geo, front), new THREE.Mesh(geo, back)); pivot.add(out.liquid);
     if (cont.phys === 'fizz') {
@@ -6601,7 +6617,7 @@ function powerUI() {
   const step = Math.floor(power * 20);
   if (on && step !== tickAt) { tickAt = step; navigator.vibrate?.(6); }
   const p = Math.round(power * 100), a = +(angle * 180 / Math.PI).toFixed(1); $('sweet').style.opacity = on ? 1 : 0;
-  $('pval').textContent = p + '%'; $('aval').textContent = (a > 0 ? '+' : '') + a + '°'; $('pfill').style.height = p + '%';
+  zoneUI(); $('pval').textContent = p + '%'; $('aval').textContent = (a > 0 ? '+' : '') + a + '°'; $('pfill').style.height = p + '%';
   $('plast').classList.toggle('hide', !lastShot);
   if (lastShot) { $('plast').style.bottom = lastShot.p + '%'; $('plasttxt').textContent = `Anterior ${lastShot.p}% · ${lastShot.a}°`; } $('plasttxt').classList.toggle('hide', !lastShot);
 }
@@ -6629,6 +6645,7 @@ function reset() {
   $('result').classList.add('hide'); $('bottom').classList.remove('hide'); $('tension').style.opacity = 0; $('danger').style.opacity = 0; $('sstep').textContent = '0/12'; $('sint').textContent = '100%';
   syncHist(); powerUI(); hud();
   placeBalloons(refOf(cur.house, cur.bottle)); catState.mood = 0; catState.jump = 0;
+  juiceReset(); lostAt = 0;
   camPos.set(0, 3.9, -3.05); camLook.set(0, -2.45, 2.7); shake = 0;
 }
 function syncBottle() { bottle.position.set(...S.p); bottle.quaternion.set(...S.q); }
@@ -6669,7 +6686,8 @@ function shoot() {
   if (state !== 'aim' || power < .005) return;
   const p = Math.round(power * 100), deg = Math.round(angle * 360 / Math.PI) / 2;
   power = p / 100; angle = deg * Math.PI / 180;
-  if (p >= 70 && p <= 78) { toast('¡SWEET SPOT!', '#8fe3b8'); } lastShot = { p, a:deg }; attempts++;
+  lastShot = { p, a:deg }; attempts++;
+  wildShot();
   state = 'push'; launchT = 0; $('hint').classList.add('hide');
   if (!save.seen) { save.seen = true; persist(); }
   if (mode === 'daily') { save.daily[today()].used++; persist(); }
@@ -6680,7 +6698,9 @@ function launch() {
 }
 function simStep() {
   const { b, h } = effective(cur.house, cur.bottle, contentOf(cur.bottle));
+  modPhys(b, h);
   const imp = physStep(S, b, h);
+  juiceStep(imp && S.t > armed ? imp * h.impact : 0, b);
   // Obstáculos del modo infinito: golpe único por objeto, con desvío y daño controlado.
   if (mode === 'infinite') for (const ob of activeObstacles) {
     if (ob.hit) continue;
@@ -6705,7 +6725,7 @@ function simStep() {
     if ((eff >= b.brk || integrity - dmg <= 0) && !nearMissUsed && stress < 1.05 && Math.random() < .20) {
       nearMissUsed = true; integrity = Math.max(1, integrity - 35); addCrack();
       toast('¡ÚLTIMO SUSPIRO!', '#ffc966'); slowT = .3; timeScale = .22;
-    } else if (eff >= b.brk || integrity - dmg <= 0) { integrity = 0; return finish('broke'); }
+    } else if (eff >= b.brk || integrity - dmg <= 0) { return startDoom(); }
     else if (dmg > 0) {
       integrity -= dmg; if (!GLASS[cur.bottle].metal) addCrack();
       flash(); slowT = .5; timeScale = .3;
@@ -6809,6 +6829,8 @@ function finish(kind) {
     else lines.push(`J1 ${a} · J2 ${b}`);
   }
   if (win && (inT || mode === 'tour')) fireworks(perfect ? 9 : 5);
+  if (mod?.id === 'double' && gain) { save.coins += gain; gain *= 2; lines.push('💰 Doble de monedas'); }
+  lines.push(...juiceFinish(kind, win));
   const fresh = checkAch({ win, perfect, coins:n });
   if (fresh.length) lines.push(`Logro: ${fresh.join(', ')} (+${fresh.length * 5} monedas)`);
   newRound = win;
@@ -7126,6 +7148,282 @@ $('photoBtn').onclick = (e) => {
   }, 'image/png');
 };
 
+/* ---------- enganche: tensión, control fino, eventos, desafíos, entorno ---------- */
+let doom = null, mod = null, fx2 = null, lostAt = 0, zone = null, zoneKey = '';
+const puff = { n:2, cd:0, slosh:0, dir:0, t:9, glug:0 };
+const MODS = {
+  wind:   { label:'🌬️ Viento cruzado' },
+  wax:    { label:'✨ Escalones encerados' },
+  heavy:  { label:'🏋️ Botella más pesada' },
+  double: { label:'💰 Doble de monedas' }
+};
+const SLOSHY = { water:1, fizz:1.15, milk:.8, honey:.3, sand:0, empty:0, oil:.65 };
+const CHALS = [
+  { id:'rail',   txt:'Bajá sin tocar la baranda',        ok:(f) => !f.wall },
+  { id:'bounce', txt:'Hacé 3 rebotes seguidos',          ok:(f) => f.bestBounce >= 3 },
+  { id:'safe',   txt:'Llegá con más de 80% de integridad', ok:() => integrity > 80 }
+];
+const juice = new THREE.Group(); scene.add(juice);
+const lane = new THREE.Group(); juice.add(lane);
+const LANE = { x:1.08, w:.78, from:4, to:9, side:1 };
+const laneMat = new THREE.MeshBasicMaterial({ color:0x7fe3ff, transparent:true, opacity:.3, depthWrite:false });
+for (let k = LANE.from; k < LANE.to; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(LANE.w, .008, STEP_D - .06), laneMat); m.position.set(LANE.x, -(k + 1) * STEP_H + .006, k * STEP_D + STEP_D / 2); m.userData.noAO = true; lane.add(m); }
+const gemMat = std(0x45f0ff, .12, .6, { emissive:0x13b9d6, emissiveIntensity:1.3, flatShading:true });
+const gems = [5, 6, 8].map((k) => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(.14), gemMat); m.position.set(LANE.x, -(k + 1) * STEP_H + .3, k * STEP_D + STEP_D / 2); lane.add(m); return m; });
+const inLane = () => { const x = S.p[0] * LANE.side; return x > LANE.x - LANE.w / 2 && x < LANE.x + LANE.w / 2 && S.p[2] > LANE.from * STEP_D && S.p[2] < LANE.to * STEP_D; };
+// objetos que se caen si les pasás cerca
+const props = [[1, -1.42], [3, 1.42], [5, -1.42], [7, -1.42], [9, 1.42], [10, -1.42], [2, 1.42], [8, 1.42]].map(([k, x], i) => {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.075, .085, .3, 14), std([0xff5d5d, 0xffc933, 0x4fd18b, 0x4f8dff][i % 4], .35, .3));
+  body.position.y = .15; body.castShadow = true; g.add(body);
+  g.userData = { home:[x, -(k + 1) * STEP_H, k * STEP_D + STEP_D * .55], v:null };
+  juice.add(g); return g;
+});
+function standProps() { props.forEach((g) => { g.position.set(...g.userData.home); g.rotation.set(0, 0, 0); g.userData.v = null; }); }
+// manchas que quedan durante la partida
+const stains = new THREE.Group(); juice.add(stains);
+let stainHouse = null;
+function addStain() {
+  const c = CONTENTS[contentOf(cur.bottle)].color ?? 0xcfe8ee, z = S.p[2];
+  const m = new THREE.Mesh(new THREE.CircleGeometry(rand(.28, .42), 28), new THREE.MeshBasicMaterial({ color:c, transparent:true, opacity:.55, depthWrite:false }));
+  m.rotation.x = -Math.PI / 2; m.scale.set(rand(1, 1.6), rand(.6, 1), 1);
+  m.position.set(clamp(S.p[0], -1.3, 1.3), (z < 0 ? 0 : surfaceY(z)) + .011 + stains.children.length * .0002, z); m.userData.noAO = true;
+  stains.add(m);
+  if (stains.children.length > 30) { const o = stains.children[0]; stains.remove(o); o.geometry.dispose(); o.material.dispose(); }
+}
+// línea de récord personal
+if (!save.far || typeof save.far !== 'object') save.far = {};
+if (!save.chal || typeof save.chal !== 'object') save.chal = {};
+if (!save.bestStreak) save.bestStreak = save.streak || 0;
+const record = new THREE.Group(); juice.add(record);
+{ const bar = new THREE.Mesh(new THREE.BoxGeometry(STAIR_W, .012, .045), new THREE.MeshBasicMaterial({ color:0xff3df0, transparent:true, opacity:.85 })); record.add(bar);
+  const tex = canvasTex(512, 128, (c) => { c.clearRect(0, 0, 512, 128); c.fillStyle = 'rgba(30,5,30,.75)'; c.beginPath(); c.roundRect(4, 14, 504, 100, 50); c.fill(); c.fillStyle = '#ff8af6'; c.font = '900 58px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TU RÉCORD', 256, 66); });
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, depthWrite:false })); sp.scale.set(.68, .17, 1); sp.position.set(-1.22, .32, 0); record.add(sp); }
+function placeRecord() {
+  const z = save.far[cur.house];
+  record.visible = !!z && z > .2;
+  if (record.visible) record.position.set(0, surfaceY(Math.min(z, END_Z - .2)) + .014, Math.min(z, END_Z - .2));
+}
+function chalFor() {
+  if (mode === 'duel') return null;
+  return CHALS[(mode === 'level' ? LEVELS[levelIdx].id - 1 : Object.keys(HOUSES).indexOf(cur.house) + variant) % 3];
+}
+function rollMod() {
+  if (!['free', 'run', 'infinite', 'tour'].includes(mode) || Math.random() > .5) return null;
+  const ids = Object.keys(MODS), id = ids[Math.random() * ids.length | 0];
+  return { id, dir:Math.random() < .5 ? -1 : 1 };
+}
+function modPhys(b, h) {
+  if (mod?.id === 'wax') { h.friction *= .62; h.roll *= .6; }
+  if (mod?.id === 'heavy') { b.mass *= 1.35; h.impact *= 1.1; }
+  if (lane.visible && inLane()) { h.friction *= .45; h.roll *= .4; }
+}
+function chips() {
+  const c = chalFor(), out = [];
+  if (mod) out.push(`<b>${MODS[mod.id].label}${mod.id === 'wind' ? (mod.dir > 0 ? ' ←' : ' →') : ''}</b>`);
+  if (c) out.push(`🎯 ${c.txt}${mode === 'level' && save.chal[LEVELS[levelIdx].id] ? ' ✓' : ''}`);
+  out.push(`🔥 Mejor racha: ${save.bestStreak}`);
+  $('chips').innerHTML = out.map((t) => `<span>${t}</span>`).join('');
+}
+// zonas de la barra de fuerza, calculadas con la física real de este lugar y esta botella
+function calcZones() {
+  const key = [cur.house, cur.bottle, contentOf(cur.bottle)].join('|');
+  if (key === zoneKey) return;
+  zoneKey = key; zone = null; paintZones();
+  const e = effective(cur.house, cur.bottle, contentOf(cur.bottle)), ok = [];
+  let q = 4;
+  const work = () => {
+    if (key !== zoneKey) return;
+    const t0 = performance.now(), keep = lane.visible, km = mod; lane.visible = false; mod = null;
+    while (q <= 100 && performance.now() - t0 < 7) { const r = simulate(e.b, e.h, q / 100, 0); if (r.ok) ok.push([q, r.integrity]); q += 3; }
+    lane.visible = keep; mod = km;
+    if (q <= 100) return void setTimeout(work, 30);
+    // punto dulce: el tramo más largo de tiros que llegan abajo casi sin daño
+    let best = [], run = [];
+    for (const [p, hp] of ok) {
+      if (hp < 90) { run = []; continue; }
+      if (run.length && p - run[run.length - 1] > 3) run = [];
+      run.push(p); if (run.length > best.length) best = run.slice();
+    }
+    if (best.length) {
+      let lo = best[0], hi = best[best.length - 1];
+      const span = Math.min(34, hi - lo), mid = clamp((lo + hi) / 2, 45, 78);
+      lo = Math.round(Math.max(lo, mid - span / 2)); hi = Math.round(Math.min(94, Math.max(lo + 12, lo + span)));
+      zone = { lo, hi };
+    } else zone = { lo:45, hi:80 };
+    paintZones();
+  };
+  setTimeout(work, 60);
+}
+function paintZones() {
+  const z = $('zones');
+  z.style.background = zone ? `linear-gradient(0deg, rgba(120,150,255,.55) 0 ${zone.lo}%, rgba(80,230,140,.55) ${zone.lo}% ${zone.hi}%, rgba(255,60,60,.6) ${zone.hi}% 100%)` : 'none';
+}
+function zoneUI() {
+  const p = power * 100, el = $('zlabel');
+  if (!zone) { el.textContent = ''; return; }
+  const [t, c] = p < zone.lo ? ['Se traba', '#9db4ff'] : p > zone.hi ? ['Sin control', '#ff7b7b'] : ['Punto dulce', '#6ff0a8'];
+  el.textContent = t; el.style.color = c;
+}
+function wildShot() {
+  if (!zone || power * 100 <= zone.hi || mode === 'daily') return;
+  const over = (power * 100 - zone.hi) / Math.max(6, 100 - zone.hi);
+  angle += rand(-1, 1) * (1.5 + over * 4.5) * Math.PI / 180;
+  toast('¡Sin control!', '#ff7b7b'); shake = .06;
+}
+function doPuff(dir) {
+  if (state !== 'roll' || doom || puff.n <= 0 || puff.cd > 0) return false;
+  puff.n--; puff.cd = .7; puff.dir = dir; puff.t = 0;
+  puff.slosh = SLOSHY[PHYS_KEY()] ?? 1;
+  S.v[0] += dir * .62; S.w[1] += dir * 1.1;
+  audio.whoosh(.15); navigator.vibrate?.(15); puffUI();
+  return true;
+}
+const PHYS_KEY = () => CONTENTS[contentOf(cur.bottle)].phys;
+function puffUI() {
+  const show = state === 'roll' && !doom;
+  $('puff').classList.toggle('hide', !show);
+  if (!show) return;
+  $('puffN').textContent = '💨'.repeat(puff.n) || '—';
+  for (const b of $('puff').querySelectorAll('button')) b.disabled = puff.n <= 0 || puff.cd > 0;
+}
+function creak(k) {
+  if (!audio.on || !audio.ctx) return;
+  const t = audio.ctx.currentTime, n = 3 + Math.round(k * 5);
+  for (let i = 0; i < n; i++) { const d = i * rand(.035, .09); audio.tone(rand(4200, 7600), t + d, rand(.03, .08), .03 + k * .045, 'triangle', rand(-.3, .3), false); }
+  audio.burst(t, .09, .06 + k * .08, 5200, 'highpass');
+}
+function glug(k) {
+  const c = audio.ctx; if (!audio.on || !c || audio.motionStopped) return;
+  const t = c.currentTime, o = c.createOscillator(), g = c.createGain(), f = rand(190, 330);
+  o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * rand(1.8, 2.5), t + .11);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.025 + k * .065, t + .025); g.gain.exponentialRampToValueAtTime(.0001, t + .15);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .17);
+}
+function impactSound(eff, brk) {
+  const c = audio.ctx; if (!audio.on || !c) return;
+  const t = c.currentTime, k = clamp(eff / brk, 0, 1.2), edge = Math.abs(S.hitNormal?.[1] ?? 1) < .93;
+  if (k < .28) audio.burst(t, .16, .035 + k * .12, 1500 + k * 2000, 'bandpass');                 // roce
+  else if (edge) { audio.tone(1500 + k * 2600, t, .07, .05 + k * .11, 'square', 0, false); audio.burst(t, .045, .09 + k * .2, 3800, 'highpass'); }   // golpe seco en el canto
+  else audio.tone(150 + k * 90, t, .16, .06 + k * .16, 'sine', 0, false);                        // golpe de plano
+}
+function startDoom() {
+  if (doom) return;
+  doom = { t:.8, dur:.8 }; integrity = 1; $('sint').textContent = '1%';
+  if (!GLASS[cur.bottle].metal) addCrack();
+  creak(1); navigator.vibrate?.([30, 60, 30]);
+  $('danger').style.opacity = .9; audio.roll(0, false, cur.bottle, cur.house);
+}
+function juiceReset() {
+  doom = null; puff.n = 2; puff.cd = 0; puff.slosh = 0; puff.t = 9;
+  fx2 = { edge:0, edgeStep:-2, edges:0, slow:false, wall:false, bounce:0, bestBounce:0, wasAir:false, gems:0, lastCrack:-9 };
+  mod = rollMod();
+  LANE.side = (variant + Object.keys(HOUSES).indexOf(cur.house)) % 2 ? -1 : 1;
+  lane.scale.x = LANE.side;
+  lane.visible = !['level', 'daily', 'duel'].includes(mode);
+  gems.forEach((g) => g.visible = true);
+  if (stainHouse !== cur.house) { stainHouse = cur.house; while (stains.children.length) { const o = stains.children[0]; stains.remove(o); o.geometry.dispose(); o.material.dispose(); } }
+  standProps(); placeRecord(); chips(); calcZones();
+}
+function bonus(text, pts, coins) {
+  trick(text, pts);
+  if (coins && mode !== 'level' && mode !== 'duel') { save.coins += coins; hud(); }
+}
+// corre en cada paso de física
+function juiceStep(eff, b) {
+  const sp = Math.hypot(S.v[0], S.v[2]);
+  if (mod?.id === 'wind') S.v[0] += mod.dir * .42 * DT;
+  if (puff.slosh && puff.t < 2.2) {           // el líquido se va para el otro lado y vuelve
+    puff.t += DT;
+    S.v[0] -= puff.dir * puff.slosh * 1.5 * Math.sin(puff.t * 9) * Math.exp(-puff.t * 2.4) * DT;
+  }
+  if (eff) {
+    impactSound(eff, b.brk);
+    if (eff / b.brk > .58 && S.t - fx2.lastCrack > .4 && !GLASS[cur.bottle].metal && cracks.length < 9) { fx2.lastCrack = S.t; addCrack(); creak(clamp(eff / b.brk, 0, 1)); }
+  }
+  if (S.hitNormal && S.grounded && Math.abs(S.hitNormal[0]) > .9) fx2.wall = true;
+  if (Math.abs(S.p[0]) > STAIR_W / 2 - b.len * .5) fx2.wall = true;
+  if (!S.grounded) fx2.wasAir = fx2.wasAir || 1e-9;
+  if (!S.grounded && fx2.wasAir) fx2.wasAir += DT;
+  if (eff && fx2.wasAir) { if (fx2.wasAir > .06) { fx2.bounce++; fx2.bestBounce = Math.max(fx2.bestBounce, fx2.bounce); } fx2.wasAir = false; }
+  if (S.grounded && sp < .25) fx2.bounce = 0;
+  // ¡al límite!: se queda colgada en el canto y después sigue
+  const k = Math.floor(S.p[2] / STEP_D), toEdge = (k + 1) * STEP_D - S.p[2];
+  if (S.p[2] > 0 && k < NUM_STEPS) {
+    if (S.grounded && sp < .75 && toEdge < .13) { fx2.edge += DT; fx2.edgeStep = k; }
+    else if (fx2.edgeStep >= -1 && k > fx2.edgeStep) {
+      if (fx2.edge > .1 && fx2.edges < 3) { fx2.edges++; bonus('¡AL LÍMITE!', 250, 6); audio.chime([784, 1175, 1568], .06); }
+      fx2.edge = 0; fx2.edgeStep = -2;
+    }
+  }
+  // cámara lenta cuando pierde el eje
+  if (!fx2.slow && S.t > .35 && S.p[2] > STEP_D && S.p[2] < BOTTOM_Z) {
+    const ax = axisOf(S.q);
+    if (Math.abs(ax[1]) > .6 || Math.abs(ax[2]) > .72) { fx2.slow = true; slowT = Math.max(slowT, .75); timeScale = .32; toast('😬', '#ffc966'); }
+  }
+  if (lane.visible) gems.forEach((g) => {
+    if (g.visible && Math.hypot(S.p[0] - g.position.x * LANE.side, S.p[1] - g.position.y, S.p[2] - g.position.z) < .42) { g.visible = false; fx2.gems++; bonus('💎 Atajo', 200, 8); audio.chime([1319, 1760], .06); }
+  });
+  for (const g of props) if (!g.userData.v && Math.hypot(S.p[0] - g.position.x, S.p[1] - g.position.y - .15, S.p[2] - g.position.z) < .5)
+    g.userData.v = { x:S.v[0] + Math.sign(g.position.x) * rand(.4, 1), y:rand(1.6, 2.6), z:S.v[2] * .7 + .5, r:rand(5, 10) };
+}
+// corre en cada cuadro
+function juiceFrame(raw, clk) {
+  puff.cd = Math.max(0, puff.cd - raw);
+  puffUI();
+  if (doom) {
+    doom.t -= raw;
+    const k = 1 - doom.t / doom.dur, a = .006 + k * .026;
+    syncBottle(); bottle.position.x += rand(-a, a); bottle.position.y += rand(0, a);
+    if (Math.random() < raw * 7) { creak(k); if (!GLASS[cur.bottle].metal && cracks.length < 14) addCrack(); }
+    if (doom.t <= 0) { doom = null; integrity = 0; finish('broke'); }
+  } else if (state === 'roll') {
+    if (integrity < 45) { const a = (45 - integrity) / 45 * .007; bottle.position.x += Math.sin(clk * 61) * a; bottle.position.y += Math.abs(Math.sin(clk * 47)) * a; }
+    const slosh01 = Math.min(1, Math.abs(slosh.v) * .45 + Math.abs(slosh.a) * 1.3), ph = PHYS_KEY();
+    puff.glug -= raw;
+    if (puff.glug <= 0 && ph !== 'empty' && ph !== 'sand' && !GLASS[cur.bottle].metal && slosh01 > .12 && Math.hypot(...S.v) > .3) { glug(slosh01); puff.glug = lerp(.42, .12, slosh01) * (ph === 'honey' ? 2 : 1); }
+  }
+  if (state === 'aim' && power > .9 && zone && power * 100 > zone.hi) bottle.position.x = S.p[0] + Math.sin(clk * 70) * .012;
+  gems.forEach((g, i) => { g.rotation.y = clk * 2 + i; });
+  for (const g of props) { const v = g.userData.v; if (!v || v.done) continue;
+    v.y -= GRAV * raw; g.position.x += v.x * raw; g.position.y += v.y * raw; g.position.z += v.z * raw; g.rotation.z -= v.r * raw * Math.sign(v.x || 1); g.rotation.x += v.r * .5 * raw;
+    const fl = (g.position.z < 0 ? 0 : surfaceY(g.position.z)) + .08;
+    g.position.x = clamp(g.position.x, -1.52, 1.52); g.position.z = Math.min(g.position.z, END_Z - .2);
+    if (g.position.y < fl && v.y < 0) { g.position.y = fl; if (v.y > -1.4) { v.done = true; g.rotation.set(0, v.r, Math.PI / 2); } else { v.y *= -.35; v.x *= .5; v.z *= .5; v.r *= .5; } }
+  }
+}
+function juiceFinish(kind, win) {
+  const out = [];
+  if (kind === 'broke') addStain();
+  const far = Math.min(S.p[2], END_Z - .2);
+  if (mode !== 'duel' && far > (save.far[cur.house] || 0) + .05) { if (save.far[cur.house] && !win) out.push('📍 ¡Llegaste más lejos que nunca acá!'); save.far[cur.house] = far; }
+  if (save.streak > save.bestStreak) { save.bestStreak = save.streak; if (save.streak > 1) out.push(`🔥 Nueva mejor racha: ${save.streak}`); }
+  const c = chalFor();
+  if (win && c && c.ok(fx2)) {
+    if (mode === 'level') { const id = LEVELS[levelIdx].id; if (!save.chal[id]) { save.chal[id] = 1; save.coins += 15; out.push(`🎯 Desafío cumplido: ${c.txt} (+15 monedas)`); } else out.push('🎯 Desafío cumplido'); }
+    else { save.coins += 10; out.push(`🎯 Desafío cumplido: ${c.txt} (+10 monedas)`); }
+  }
+  lostAt = win ? 0 : performance.now();
+  chips();
+  return out;
+}
+function quickRetry() {
+  if (state !== 'end' || !lostAt || replayT >= 0 || recorder || pv || performance.now() - lostAt < 220) return false;
+  if (mode === 'duel') return false;
+  lostAt = 0; pending = null;
+  if (mode === 'run' || mode === 'infinite') next(); else reset();
+  return true;
+}
+$('puff').querySelectorAll('button').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); doPuff(+b.dataset.dir); }));
+addEventListener('keydown', (e) => {
+  if (!$('modal').classList.contains('hide') || pv || recorder || e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (state === 'roll' && ['a', 'd', 'arrowleft', 'arrowright'].includes(k)) { e.preventDefault(); doPuff(k === 'a' || k === 'arrowleft' ? 1 : -1); }
+  else if (state === 'end' && lostAt && (k === ' ' || k === 'r') && quickRetry()) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+$('gl').addEventListener('pointerdown', (e) => { if (quickRetry()) e.stopImmediatePropagation(); }, true);
+$('gl').parentElement.addEventListener('pointerdown', (e) => { if (e.target.closest('#gl') && quickRetry()) e.stopPropagation(); }, true);
+
 /* ---------- controles ---------- */
 const gl = $('gl');
 gl.addEventListener('pointerdown', (e) => {
@@ -7233,8 +7531,8 @@ function frame(now) {
   if (state === 'push') { launchT += raw; if (launchT > .13) launch(); }
   if (state === 'roll') {
     accum += dt;
-    while (accum >= DT && state === 'roll' && hitstop <= 0) { accum -= DT; simStep(); }
-    syncBottle();
+    while (accum >= DT && state === 'roll' && !doom && hitstop <= 0) { accum -= DT; simStep(); }
+    if (!doom) syncBottle();
     frames.push({ t:S.t, p:S.p.slice(), q:S.q.slice() });
     audio.roll(Math.hypot(...S.v), S.grounded, cur.bottle, cur.house);
     $('sstep').textContent = Math.min(NUM_STEPS, S.maxStep) + '/' + NUM_STEPS;
@@ -7248,6 +7546,7 @@ function frame(now) {
   }
   if (state === 'end') { endT += raw; if (pending && endT > pending.delay) showResult(); }
 
+  juiceFrame(raw, clock);
   updateFx(dt); updatePuffs(dt); updateLiquid(Math.max(dt, .001));
   activeObstacles.forEach((o,i)=>{ if(!o.hit){ o.obj.rotation.y += raw*(o.type==='spinner'?2.8:0.7); o.obj.position.y=o.obj.userData.baseY+Math.sin(clock*2.2+o.phase)*.045; } else { o.obj.visible=false; } });
   if (state === 'roll') { $('tension').style.opacity = .95; $('tensionFill').style.transform = `scaleX(${clamp((100-integrity)/100,0,1)})`; $('danger').style.opacity = integrity < 25 ? .35 + Math.sin(clock*18)*.25 : 0; }
