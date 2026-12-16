@@ -6410,9 +6410,9 @@ const handRig = { wrist:null, fingers:[], thumb:[] };
     handRig.fingers.push(chain);
   });
   // eminencias de la palma y pulgar
-  cap([.045, -.008, .03], [.088, -.012, .11], .054, .046, 0); cap([-.058, -.006, .025], [-.075, -.004, .13], .046, .04, 0); cap([0, 0, .03], [0, .002, .14], .06, .055, 0);
+  cap([.038, 0, .03], [.072, 0, .105], .046, .04, 0); cap([-.058, -.006, .025], [-.075, -.004, .13], .046, .04, 0); cap([0, 0, .03], [0, .002, .14], .06, .055, 0);
   {
-    const pts = [[.07, -.012, .05], [.142, -.022, .104], [.176, -.03, .157], [.19, -.036, .197]], rad = [.048, .036, .0345, .033];
+    const pts = [[.082, .004, .068], [.146, .006, .106], [.19, .007, .136], [.226, .008, .162]], rad = [.035, .033, .032, .031];
     let parent = wrist, parentPos = [0, 0, 0];
     for (let k = 0; k < 3; k++) {
       const bone = newBone(pts[k], parent, parentPos), id = bones.length - 1;
@@ -6480,13 +6480,13 @@ const handRig = { wrist:null, fingers:[], thumb:[] };
   const forearm = new THREE.MeshPhysicalMaterial({ ...skinProps, color:0xffc400 });
   const a = tube(.078, .086, 0, .2, forearm); a.scale.set(1.2, 1, .82);
   mesh(new THREE.SphereGeometry(.078, 32, 20), forearm, 0, 0, 0, arm).scale.set(1.2, .82, 1);
-  mesh(new THREE.SphereGeometry(.086, 32, 20), forearm, 0, 0, .2, arm).scale.set(1.2, .82, .45);
+  mesh(new THREE.SphereGeometry(.086, 32, 20), forearm, 0, 0, -.2, arm).scale.set(1.2, .82, .45);
 }
 // pose: inclinación de la muñeca y flexión de los dedos
 function poseHand(pitch, curl) {
   handRig.wrist.rotation.x = pitch;
   handRig.fingers.forEach((f, i) => f.forEach((b, k) => { b.rotation.x = curl * [.75, 1.05, .8][k] * [.9, 1, 1.08, 1.18][i]; }));
-  handRig.thumb[0].rotation.set(curl * .5, -curl * .25, 0); handRig.thumb[1].rotation.x = curl * .45; handRig.thumb[2].rotation.x = curl * .4;
+  handRig.thumb[0].rotation.set(curl * .08, -curl * .06, 0); handRig.thumb[1].rotation.x = curl * .1; handRig.thumb[2].rotation.x = curl * .1;
 }
 // impulso → empujón → acompañamiento → retirada
 function animateHand(clock) {
