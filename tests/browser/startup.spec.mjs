@@ -5,7 +5,8 @@ const budgetMs = Number(process.env.PULSO_STARTUP_BUDGET_MS || 25_000);
 
 test('arranca con render WebGL y recupera la escena al recargar', async ({ page }, testInfo) => {
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', msg => { if (msg.text().startsWith('[pulso boot]') || msg.type() === 'error') console.log(msg.text()); });
+  page.on('pageerror', error => { errors.push(error.message); console.error('[pulso pageerror]', error.message); });
   async function waitForReady() {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect.poll(() => page.evaluate(() => window.__pulsoGameReady === true), {
