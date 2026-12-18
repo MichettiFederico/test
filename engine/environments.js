@@ -346,13 +346,32 @@ function cozyRain(id) {
     attr.needsUpdate=true;
   });
 }
+// Wall-side hearth accents: animated emissive flames without extra shadow passes.
+function cozyHearth(id) {
+  if (!['cabin','castle','hogwarts','saloon'].includes(id)) return;
+  const g = new THREE.Group(); houseGroup.add(g);
+  const x = -STAIR_W/2-.08, z = -.75, y = .45;
+  const frame = std(0x695044,.9), back = std(0x30251e,1);
+  box(.12,.56,.65,frame,x,y,z,g,false);
+  box(.035,.38,.47,back,x+.07,y-.04,z,g,false);
+  const flames = [], geo = new THREE.SphereGeometry(.065,8,6);
+  for(let i=0;i<5;i++){
+    const mat = new THREE.MeshBasicMaterial({color:i%2?0xffc36b:0xe77b32});
+    const o = mesh(geo,mat,x+.105,y-.12,z+(i-2)*.075,g,false);
+    flames.push(o);
+  }
+  houseAnim.push(t=>flames.forEach((o,i)=>{
+    const h=1.15+.35*Math.sin(t*3.1+i*2.3);
+    o.scale.set(.42,h,.7); o.position.y=y-.12+h*.025;
+  }));
+}
 function ambBuild(id) {
   const A = AMB[id];
   ambGrade(id);
   if (!A) { cozyHouse(id); return; }
   ambHaloTex ||= canvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
   houseGroup.traverse((o) => { if (o.isPoints && o.material.isPointsMaterial && !o.material.map) { o.material.map = ambHaloTex; o.material.needsUpdate = true; } });
-  ambStairs(A); ambSky(A); ambGround(A); ambParticles({...A,p:A.p ? [A.p[0],A.p[1]*.65,...A.p.slice(2)] : null}); ambLamps(A); cozyHouse(id); cozyRain(id);
+  ambStairs(A); ambSky(A); ambGround(A); ambParticles({...A,p:A.p ? [A.p[0],A.p[1]*.65,...A.p.slice(2)] : null}); ambLamps(A); cozyHouse(id); cozyRain(id); cozyHearth(id);
   houseAnim.forEach((f) => f(0));
 }
 /* ---------- pozos de la campaña ---------- */
