@@ -6313,7 +6313,7 @@ function makeBottle(group, id, contentId, plane) {
   const pts = out.profPts = profile(id, b.len, b.r);
   const glass = out.glassMat = g.metal
     ? new THREE.MeshPhysicalMaterial({ color:g.tint, metalness:1, roughness:.27, clearcoat:.6, envMapIntensity:1.6 })
-    : new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:id === 'kids' ? .07 : .03, metalness:0, transmission:1, thickness:.08, ior:1.5, attenuationColor:new THREE.Color(g.tint), attenuationDistance:g.dist * .16, clearcoat:.15, clearcoatRoughness:.03, envMapIntensity:.45, specularIntensity:.6 });
+    : new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:id === 'kids' ? .13 : .045, metalness:0, transmission:id === 'kids' ? .86 : 1, thickness:id === 'kids' ? .035 : .08, ior:id === 'kids' ? 1.46 : 1.5, attenuationColor:new THREE.Color(g.tint), attenuationDistance:g.dist * .16, clearcoat:.15, clearcoatRoughness:.03, envMapIntensity:.45, specularIntensity:.6 });
   mesh(new THREE.LatheGeometry(pts, 56), glass, 0, 0, 0, pivot);
   if (!g.metal && cont.color !== null) {
     const inner = [new THREE.Vector2(.001, -b.len * .44), new THREE.Vector2(b.r * .9, -b.len * .445), ...pts.filter((p) => p.y > -b.len * .43 && p.y < b.len * .3).map((p) => new THREE.Vector2(p.x * .9, p.y)), new THREE.Vector2(.001, b.len * .3)];
@@ -6366,7 +6366,7 @@ function buildBottle(id) {
     coinMat.envMap = roomRT.texture; coinMat.envMapIntensity = 1.6; coinMat.needsUpdate = true;
   }
   // gotitas de condensación en las bebidas frías con gas
-  if (CONTENTS[contentOf(id)].phys === 'fizz' && !GLASS[id].metal) { o.glassMat.normalMap = dewTex(); o.glassMat.normalScale.set(.5, .5); o.glassMat.roughness = .07; }
+  if (CONTENTS[contentOf(id)].phys === 'fizz' && !GLASS[id].metal) { o.glassMat.normalMap = dewTex().clone(); o.glassMat.normalMap.needsUpdate = true; o.glassMat.normalScale.set(.5, .5); o.glassMat.roughness = .07; }
   liquid = o.liquid; bubbles = o.bubbles; glassMat = o.glassMat; profPts = o.profPts; cracks = [];
 }
 function addCrack() {
@@ -6393,7 +6393,7 @@ function shatter() {
   // vidrio roto: translúcido y sin transmisión, para que no encandile con el bloom
   const mat = g.metal ? glassMat.clone() : new THREE.MeshStandardMaterial({ color:new THREE.Color(g.tint).multiplyScalar(.75), roughness:.22, metalness:.1, transparent:true, opacity:.6, envMapIntensity:.6 });
   mat.side = THREE.DoubleSide; $('sint').textContent = '0%';
-  if (g.metal) { spill(1); return; }   // el termo no estalla: se abre y se vuelca
+  if (g.metal || cur.bottle === 'kids') { mat.dispose(); spill(1); return; }   // el termo no estalla: se abre y se vuelca
   const toLocal = (p, a) => new THREE.Vector3(-p.y, p.x * Math.cos(a), p.x * Math.sin(a));
   const pts = [];
   for (let i = 0; i < profPts.length - 1; i++) { const a = profPts[i], c = profPts[i + 1], n = Math.max(1, Math.ceil(a.distanceTo(c) / .1)); for (let k = 0; k < n; k++) pts.push(a.clone().lerp(c, k / n)); }
@@ -8626,7 +8626,7 @@ function updateCamera(dt) {
   else if (state === 'end' && integrity === 0 && replayT < 0) { wantP.set(p.x * .4, p.y + 1.25, p.z - 1.35); wantL.set(p.x * .7, p.y - .3, p.z + .45); }
   else if (camMode === 1) { wantP.set(p.x < 0 ? 1.3 : -1.3, p.y + 1.05, p.z - .75); wantL.set(p.x, p.y - .1, p.z + .35); }
   else if (camMode === 2) { wantP.set(p.x * .9, p.y + .62, p.z - 1.05); wantL.set(p.x, p.y - .2, p.z + 1.2); }
-  else { const dangerZoom = state === 'roll' && integrity < 25 ? .72 : 1; wantP.set(p.x * .45 * dangerZoom, p.y + 1.55 * dangerZoom, p.z - 2.15 * dangerZoom); wantL.set(p.x * .7, p.y - .35, p.z + .8); }
+  else { const dangerZoom = state === 'roll' && integrity < 25 ? .82 : .92; wantP.set(p.x * .45 * dangerZoom, p.y + 1.55 * dangerZoom, p.z - 2.15 * dangerZoom); wantL.set(p.x * .7, p.y - .35, p.z + .8); }
   const k = 1 - Math.pow(state === 'aim' ? .02 : .006, dt);
   camPos.lerp(wantP, k); camLook.lerp(wantL, 1 - Math.pow(.001, dt));
   camera.position.copy(camPos);
