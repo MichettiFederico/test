@@ -1,32 +1,43 @@
-# Pulso Fino
+# Pulso Fino · Web
 
-Juego de precisión 3D para navegador con físicas, desafíos y progresión. El objetivo es convertirlo en un producto masivo **sin perder la mecánica original**: lanzar una botella escaleras abajo, controlar el riesgo y tratar de llegar intacto.
+Juego de precisión 3D que se ejecuta en **Chrome y Edge**. La plataforma principal es **HTML + CSS + JavaScript**, sin Unreal Engine, sin C++ y sin compilar ejecutables Windows. Para compartirlo por Internet se debe servir desde HTTPS (por ejemplo GitHub Pages).
 
-## Jugar
+## Ejecutar
 
-Abrí `index.html` desde un servidor web o publicá el repositorio mediante GitHub Pages. En dispositivos táctiles, arrastrá hacia atrás para elegir la potencia, ajustá el ángulo y soltá para lanzar.
+- **Online:** publicar la rama `main` en GitHub Pages y abrir la URL de Pages.
+- **Local:** `node scripts/serve.mjs` y abrir `http://127.0.0.1:4173`. No abrir `index.html` mediante `file://`: el motor descarga módulos con `fetch`.
+- **Pruebas estructurales:** `npm test` (Node.js 22).
+- **Pruebas visuales de inicio:** `npm install` y `npm run test:browsers` en una máquina con Chrome y Edge.
 
-## Arquitectura actual
+## Estructura principal
 
-- `index.html`: juego 3D completo y recursos integrados (~2,2 MB).
-- `startup-guard.js`: recuperación visual ante fallas de inicio y cargas atascadas; deja reintentar sin borrar el progreso local.
-- `performance-and-accessibility.js`: controles de calidad, accesibilidad y recuperación de WebGL.
-- `player-experience.js`: estadísticas locales y compartir voluntariamente.
-- `session-experience.js`: HUD discreto exclusivo de escritorio con tiros, precisión, victorias y rachas de la sesión. Sin red y sin modificar las físicas.
-- `tests/smoke.mjs`: validaciones mínimas del HTML y de la integración.
-- `.github/workflows/smoke.yml`: revisión automática en pushes y pull requests.
+| Ruta | Responsabilidad |
+| --- | --- |
+| `index.html` | Interfaz, estilos y arranque; no incluir aquí el motor ni bases de datos. |
+| `game-loader.js` | Lista ordenada de los 11 módulos; conserva el ámbito compartido del juego original. |
+| `engine/physics.js` | Movimiento y colisiones. |
+| `engine/scenarios.js`, `engine/environments.js` | Escenarios, obstáculos y ambientes. |
+| `engine/bottles.js` | Modelos y materiales de botellas. |
+| `engine/gameplay.js`, `engine/runtime.js`, `engine/finale.js` | Bucle del juego, controles, estados y finales. |
+| `engine/menus.js` | Menús y selección. |
+| `data/` | Datos pesados separados, descargables y cacheables. |
+| `vendor/three-bundle.js` | Renderizador 3D de terceros, servido localmente. |
+| `*-experience.js`, `startup-guard.js` | Mejoras opcionales de experiencia, accesibilidad y recuperación. |
+| `tests/`, `.github/workflows/` | Verificación automática sin compilar Unreal. |
 
-## Privacidad y diseño responsable
+**Lectura rápida para asistentes:** [docs/AI_CONTEXT.md](docs/AI_CONTEXT.md). Detalles de límites y dependencias: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-La información de progreso de `player-experience.js` permanece en el dispositivo, en `localStorage`. No hay envío remoto de datos ni anuncios. Las opciones de compartir se activan por iniciativa del jugador. La progresión debe recompensar habilidad y exploración, sin tácticas de presión sobre niños.
+## Principios de mantenimiento
 
-## Prioridades antes de lanzamiento comercial
+1. Mantener el juego utilizable en navegador, con su mecánica y progreso local.
+2. Modificar el módulo mínimo afectado; evitar volver a incrustar recursos grandes en el HTML.
+3. Cuidar el orden de `game-loader.js`: los fragmentos comparten un mismo ámbito léxico y no son todavía módulos ES independientes.
+4. Verificar `npm test` y los tests Chrome/Edge antes de lanzar versiones.
+5. Preferir fallos visibles y recuperación de WebGL antes que cargas infinitas.
+6. No introducir personajes, marcas, música o gráficos de terceros sin derechos.
 
-1. Probar al menos diez partidas seguidas en Android, iOS y escritorio y verificar la recuperación ante fallos, con pruebas reales en los dispositivos.
-2. Separar el motor de los grandes recursos inline, aplicar compresión y cacheo, y optimizar el tiempo hasta que el usuario pueda jugar.
-3. Validar el tutorial con jugadores nuevos, revisar el equilibrio de niveles y hacer pruebas de accesibilidad.
-4. Verificar derechos sobre imágenes, música, personajes y referencias a franquicias; sustituir las imitaciones no autorizadas por ambientes originales.
-5. Implementar telemetría agregada y voluntaria si se necesita medir retención, completitud de niveles y fallos reales. No incluir identificadores personales de menores.
-6. Definir una identidad visual, capturas, tráiler, ficha de publicación y condiciones de monetización aptas para público infantil.
+## Estado
 
-**Estado:** prototipo en mejora. Los smoke checks son estructurales: no prueban gráficos, físicas o rendimiento en dispositivos físicos.
+Este repositorio **no requiere Unreal Engine ni un runner Windows local** para desarrollar la web. La rama `unreal-engine-5` es un experimento histórico, no el producto activo. Las pruebas automáticas no sustituyen pruebas de jugabilidad, física y rendimiento con personas y dispositivos reales.
+
+Las métricas y el progreso del jugador permanecen localmente en el navegador, salvo que se integre explícitamente un servicio con consentimiento adecuado.

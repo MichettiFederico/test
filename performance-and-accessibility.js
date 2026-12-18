@@ -107,9 +107,10 @@
   // Avoid gameplay keyboard shortcuts while interacting with settings.
   controls.addEventListener('keydown', e => e.stopPropagation());
   // Detectar bloqueos antes de que una pantalla vacía parezca una carga eterna.
-  let loaded = !!window.__game && document.getElementById('loading')?.classList.contains('hide');
-  const originalReady = window.__bootOK;
-  window.__bootOK = (...args) => { loaded = true; originalReady?.(...args); };
+  // El guard de arranque es la única fuente de verdad: no volver a envolver
+  // __bootOK aquí, porque produce una recursión entre los dos wrappers.
+  let loaded = window.__pulsoGameReady === true || (!!window.__game && document.getElementById('loading')?.classList.contains('hide'));
+  window.addEventListener('pulso:ready', () => { loaded = true; }, { once: true });
   setTimeout(() => {
     if (!loaded && !lost && !(window.__game && document.getElementById('loading')?.classList.contains('hide'))) {
       const loading = document.getElementById('loading');
