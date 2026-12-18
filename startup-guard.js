@@ -1,80 +1,103 @@
-/* Pulso Fino — inicio fiable y recuperación progresiva, sin telemetría remota. */
+/* Pulso Fino — startup recovery. Never erase saved progress. */
 (() => {
   'use strict';
   if (window.__pulsoStartupGuard) return;
   window.__pulsoStartupGuard = true;
-  const started = performance.now();
+  const began = performance.now();
+  const clock = { warning: null, failure: null };
   let ready = false;
-  let failure = false;
-  const loading = () => document.getElementById('loading');
-  const hideLoading = () => {
-    const node = loading();
-    if (node) node.classList.add('hide');
+  let failed = false;
+  const clearClocks = () => {
+    clearTimeout(clock.warning);
+    clearTimeout(clock.failure);
   };
-  const showFallback = (message, details = '') => {
-    if (ready || failure) return;
-    failure = true;
+  const hideLoading = () => document.getElementById('loading')?.classList.add('hide');
+  function indicate(message) {
+    const sub = document.getElementById('loadsub');
+    if (sub) sub.textContent = message;
+    const retry = document.getElementById('loadretry');
+    if (retry) retry.style.display = 'inline-block';
+  }
+  function fallback(message, details = '') {
+    if (ready || failed || !document.body) return;
+    failed = true;
+    clearClocks();
     hideLoading();
     const panel = document.createElement('section');
     panel.id = 'pulso-startup-recovery';
     panel.setAttribute('role', 'alert');
-    panel.setAttribute('aria-live','assertive');
-    Object.assign(panel.style, {
-      position:'fixed',inset:'0',zIndex:'9999',display:'grid',placeItems:'center',
-      padding:'max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom))',
-      color:'#fff',background:'radial-gradient(circle at 50% 20%,#323b4e,#131722 75%)',
-      fontFamily:'system-ui,-apple-system,sans-serif'
-    });
+    panel.setAttribute('aria-live', 'assertive');
+    Object.assign(panel.style, {position:'fixed',inset:'0',zIndex:'9999',display:'grid',placeItems:'center',padding:'24px',color:'#fff',background:'radial-gradient(circle at 50% 20%,#323b4e,#131722 75%)',fontFamily:'system-ui,-apple-system,sans-serif'});
     const card = document.createElement('div');
     Object.assign(card.style,{maxWidth:'440px',width:'100%',padding:'25px',border:'1px solid #ffffff44',borderRadius:'22px',background:'#ffffff0d',boxShadow:'0 24px 80px #0006',textAlign:'center'});
-    const heading = document.createElement('h1'); heading.textContent = 'Pulso Fino';
-    heading.style.margin = '0 0 12px';
-    const explanation = document.createElement('p');
-    explanation.textContent = message;
-    explanation.style.lineHeight = '1.5';
+    const title = document.createElement('h1');
+    title.textContent = 'Pulso Fino';
+    const description = document.createElement('p');
+    description.textContent = message;
+    description.style.lineHeight = '1.5';
     const retry = document.createElement('button');
-    retry.type = 'button';retry.textContent = 'Volver a intentar';
+    retry.type = 'button';
+    retry.textContent = 'Volver a intentar';
     Object.assign(retry.style,{margin:'14px 0 8px',padding:'13px 22px',minHeight:'48px',border:0,borderRadius:'12px',background:'#ffe3a0',color:'#241d15',font:'700 16px system-ui',cursor:'pointer'});
     retry.addEventListener('click', () => location.reload());
     const tip = document.createElement('p');
+    tip.textContent = 'Tu progreso guardado se conserva. Si el error se repite, probá el modo Rendimiento.';
     tip.style.cssText = 'opacity:.8;font-size:13px;line-height:1.5';
-    tip.textContent = 'Si vuelve a ocurrir, abrí el juego en Chrome o Safari actualizado y probá el modo Rendimiento.';
-    card.append(heading, explanation, retry, tip);
-    if (details) { const small = document.createElement('small');small.textContent=String(details).slice(0,240);small.style.cssText='display:block;opacity:.55;overflow-wrap:anywhere';card.append(small); }
-    panel.append(card);document.body.append(panel);retry.focus();
-  };
+    card.append(title,description,retry,tip);
+    if (details) {
+      const small = document.createElement('small');
+      small.textContent = String(details).slice(0,180);
+      small.style.cssText = 'display:block;opacity:.55;overflow-wrap:anywhere';
+      card.append(small);
+    }
+    panel.append(card);
+    document.body.append(panel);
+    retry.focus();
+  }
+  function bootReady() {
+    if (ready) return;
+    ready = true;
+    clearClocks();
+    hideLoading();
+    document.getElementById('pulso-startup-recovery')?.remove();
+    window.dispatchEvent(new CustomEvent('pulso:ready',{detail:{elapsedMs:Math.round(performance.now()-began)}}));
+  }
+  function bootFailed(reason) {
+    fallback('No pudimos iniciar el escenario. Podés reintentar sin perder tu progreso.', reason);
+  }
   const oldReady = window.__bootOK;
   window.__bootOK = (...args) => {
-    ready = true;
-    try { oldReady?.(...args); } finally {
-      hideLoading();
-      window.dispatchEvent(new CustomEvent('pulso:ready',{detail:{elapsedMs:Math.round(performance.now()-started)}}));
-    }
+    try { oldReady?.(...args); } finally { bootReady(); }
   };
   const oldFail = window.__bootFail;
   window.__bootFail = (...args) => {
-    try { oldFail?.(...args); } finally { showFallback('No pudimos iniciar el escenario. Podés reiniciar sin perder tu progreso.', args[0]); }
+    try { oldFail?.(...args); } finally { bootFailed(args[0]); }
   };
+  // A prior version of the game may finish before this helper runs.
+  if (window.__pulsoGameReady === true) bootReady();
   window.addEventListener('error', event => {
-    if (ready) return;
-    const msg = String(event.message || '');
-    if (/ResizeObserver loop/i.test(msg)) return;
-    showFallback('Se produjo un error durante la carga.',msg);
+    if (ready || failed || /ResizeObserver loop/i.test(String(event.message || ''))) return;
+    // Asset failures aren't necessarily fatal; give the game time to recover.
+    indicate('Se detectó un problema de carga. Podés volver a intentar.');
   });
-  window.addEventListener('unhandledrejection',event => {
-    if (!ready) showFallback('Hubo un problema cargando los gráficos.',event.reason?.message || event.reason);
+  window.addEventListener('unhandledrejection', () => {
+    if (!ready && !failed) indicate('Hay recursos que todavía no se pudieron cargar.');
   });
-  let timeout = setTimeout(() => {
-    if (ready || failure || document.hidden) return;
-    const sub = document.getElementById('loadsub');
-    if (sub) sub.textContent = 'Esto está tardando más de lo normal. Podés reintentar.';
-    const retry = document.getElementById('loadretry');
-    if (retry) retry.style.display = 'inline-block';
-  },8000);
-  let hardTimeout = setTimeout(() => {
-    if (!ready && !failure && !document.hidden) showFallback('La carga tardó demasiado. Intentá abrir el juego nuevamente.');
-  },22000);
-  document.addEventListener('visibilitychange',() => {
-    if (document.hidden) {clearTimeout(timeout);clearTimeout(hardTimeout);}
+  function schedule() {
+    clearClocks();
+    if (ready || failed || document.hidden) return;
+    clock.warning = setTimeout(() => {
+      if (!ready && !failed && !document.hidden) indicate('La carga está tardando más de lo habitual. Podés reintentar.');
+    }, 8000);
+    clock.failure = setTimeout(() => {
+      if (!ready && !failed && !document.hidden) fallback('La carga tardó demasiado. Intentá iniciar nuevamente.');
+    }, 25000);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearClocks();
+    else schedule();
   });
+  window.addEventListener('pulso:ready', bootReady, {once:true});
+  window.addEventListener('pagehide', clearClocks);
+  schedule();
 })();

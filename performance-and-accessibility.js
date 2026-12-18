@@ -6,7 +6,7 @@
   'use strict';
   const key = 'pulso_quality_mode';
   const quality = (() => { try { return localStorage.getItem(key) || 'auto'; } catch { return 'auto'; } })();
-  let canvas, lost = false;
+  let canvas, lost = false, resumeAudio = false;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const style = document.createElement('style');
   style.textContent = `
@@ -74,12 +74,35 @@
   document.addEventListener('visibilitychange', () => {
     const ctx = window.__pulsoAudioContext;
     if (!ctx) return;
-    if (document.hidden && ctx.state === 'running') ctx.suspend().catch(() => {});
+    if (document.hidden) {
+      resumeAudio = ctx.state === 'running';
+      if (resumeAudio) ctx.suspend().catch(() => {});
+    } else if (resumeAudio) {
+      resumeAudio = false;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    }
   });
   window.addEventListener('pagehide', () => {
     const ctx = window.__pulsoAudioContext;
     if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
   });
+  const fullscreen = document.createElement('button');
+  fullscreen.type = 'button';
+  fullscreen.textContent = 'Pantalla completa';
+  if (document.documentElement.requestFullscreen && document.fullscreenEnabled) {
+    controls.querySelector('.line:last-child').append(fullscreen);
+    fullscreen.onclick = async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch { fullscreen.textContent = 'Pantalla completa no disponible'; }
+    };
+    document.addEventListener('fullscreenchange', () => {
+      fullscreen.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
+    });
+  }
+  // Avoid gameplay keyboard shortcuts while interacting with settings.
+  controls.addEventListener('keydown', e => e.stopPropagation());
   // Detectar bloqueos antes de que una pantalla vacía parezca una carga eterna.
   let loaded = false;
   const originalReady = window.__bootOK;
