@@ -258,7 +258,7 @@ function brakeStep() {
 $('photoBtn').onclick = (e) => {
   e.currentTarget.blur();
   if (pv || recorder) return;
-  try { composer.render(); } catch (err) { console.error('Error de renderizado', err); window.__bootFail?.('Error al dibujar la escena', err?.message || err); return; }
+  try { if (FULL_EFFECTS) composer.render(); else renderer.render(scene, camera); } catch (err) { console.error('Error de renderizado', err); window.__bootFail?.('Error al dibujar la escena', err?.message || err); return; }
   renderer.domElement.toBlob(async (blob) => {
     if (!blob) { toast('No se pudo sacar la foto'); return; }
     const file = new File([blob], `pulso-fino-${cur.house}.png`, { type:'image/png' });
