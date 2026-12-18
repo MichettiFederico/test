@@ -252,7 +252,16 @@ const audio = {
     let step = 0;
     this.musicT = setInterval(() => {
       if (!this.on || !this.songOn || !this.ctx || document.hidden) return;
+      if (this.ctx.state !== 'running') return;
       const t = this.ctx.currentTime;
+      if (mode === 'zen') {
+        // Original, slow pentatonic soundscape; no external audio assets.
+        const notes = [261.63,293.66,329.63,392,440,523.25];
+        if (step % 16 === 0) [130.81,196,261.63].forEach((f,i)=>this.tone(f,t+i*.12,5.5,.009,'sine'));
+        if (step % 4 === 0) this.tone(notes[(Math.floor(step/4)+Math.floor(step/16))%notes.length],t,2.8,.012,'sine',Math.sin(step*.3)*.25);
+        step = (step + 1) % 32;
+        return;
+      }
       if (step % 8 === 0) chords[(step / 8) % 4].forEach((f) => this.tone(f, t, 3.6, .018, 'sine'));
       if (Math.random() < .55) this.tone(scale[Math.floor(Math.random() * scale.length)], t + .02, 1.1, .022, 'triangle', rand(-.4, .4));
       step = (step + 1) % 32;
@@ -263,7 +272,7 @@ const audio = {
     if (!this.on || !this.ctx) return;
     const ph = CONTENTS[content].phys, ring = ph === 'empty' ? 1.7 : ph === 'honey' || ph === 'sand' ? .4 : 1;
     const t = this.ctx.currentTime, g = GLASS[bottle], v = clamp(k, .08, 1.1);
-    const soft = house === 'carpet' ? .35 : house === 'dojo' ? .55 : 1;
+    const soft = (house === 'carpet' ? .35 : house === 'dojo' ? .55 : 1) * (mode === 'zen' ? .55 : 1);
     this.surface(house, v, pan);
     g.f.forEach((f, i) => this.tone(f * rand(.985, 1.015), t, g.dec * ring / (i + 1) * (.5 + v * .6), v * .2 * soft / (i + 1), 'sine', pan));
     this.burst(t, .07 + (1 - soft) * .08, v * .55, house === 'carpet' ? 350 : LOOK[house].hz, 'lowpass', pan);
