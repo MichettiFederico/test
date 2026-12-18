@@ -410,6 +410,39 @@ function campaignTarget(ref) {
   const z = BOTTOM_Z+.65+(FLOOR_D-1.30)*depths[i%depths.length];
   return [x,z];
 }
+// Opening chapter art: independent of house cache and physical collision geometry.
+const openingArt = new THREE.Group();
+scene.add(openingArt);
+function refreshOpeningArt() {
+  const gs=new Set(), ms=new Set();
+  openingArt.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});
+  gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());openingArt.clear();
+  if(mode!=='level'||levelIdx>1)return;
+  const warm=levelIdx===0, accent=warm?0xffd19a:0xa6e8e2;
+  const trim=new THREE.MeshBasicMaterial({color:accent});
+  const dark=std(warm?0x81583b:0x375c63,.82);
+  const pale=std(warm?0xe8c89b:0xb6d8d3,.88);
+  const geo=new THREE.BoxGeometry(.12,.014,.16);
+  const marks=new THREE.InstancedMesh(geo,trim,NUM_STEPS*2);
+  const matrix=new THREE.Matrix4();let n=0;
+  for(let k=0;k<NUM_STEPS;k++)for(const side of [-1,1]){
+    matrix.makeTranslation(side*(STAIR_W/2-.13),-(k+1)*STEP_H+.025,(k+.75)*STEP_D);
+    marks.setMatrixAt(n++,matrix);
+  }
+  marks.instanceMatrix.needsUpdate=true;openingArt.add(marks);
+  const y=-NUM_STEPS*STEP_H;
+  // Flush decorative inlay, outside the target and playable contact surface.
+  for(const side of [-1,1]){
+    box(.055,.012,FLOOR_D-.18,dark,side*(STAIR_W/2-.12),y+.018,BOTTOM_Z+FLOOR_D/2,openingArt,false);
+    for(let j=0;j<4;j++){
+      const tile=box(.12,.012,.12,pale,side*(STAIR_W/2-.24),y+.022,BOTTOM_Z+.22+j*(FLOOR_D-.44)/3,openingArt,false);
+      tile.rotation.y=Math.PI/4;
+    }
+  }
+  // A soft concentric halo reinforces the actual target without changing its radius.
+  const halo=new THREE.Mesh(new THREE.RingGeometry(.59,.62,48),new THREE.MeshBasicMaterial({color:accent,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide}));
+  halo.rotation.x=-Math.PI/2;halo.position.set(target.position.x,y+.028,target.position.z);openingArt.add(halo);
+}
 function reset() {
   campaignTargetReached = false;
   audio.stopMotion(); audio.resetMotion();
@@ -428,6 +461,7 @@ function reset() {
   coins.forEach((c, i) => { c.visible = mode !== 'zen'; c.position.set(...ref.coins[i]); c.userData.golden = !(mode === 'level' && levelIdx < 10) && Math.random() < .15; if (c.material?.color) c.material.color.setHex(c.userData.golden ? 0xffd700 : 0xffc966); });
   const goal = mode === 'level' ? campaignTarget(ref) : ref.target;
   target.position.set(goal[0], surfaceY(goal[1]) + .012, goal[1]);
+  refreshOpeningArt();
   $('result').classList.add('hide'); $('bottom').classList.remove('hide'); $('tension').style.opacity = 0; $('danger').style.opacity = 0; $('sstep').textContent = '0/12'; $('sint').textContent = '100%';
   buildOddProps();
   syncHist(); powerUI(); hud();
