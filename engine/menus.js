@@ -54,12 +54,22 @@ function openSheet(kind, goingBack = false) {
     });
     sh.classList.remove('hide'); document.body.classList.add('sheet');
   }
+  if (kind === 'story-relics') {
+    const owned = Array.isArray(save.storyRelics) ? save.storyRelics : [];
+    head('Recuerdos de la última botella');
+    el('div','small', 'Completá un descenso de cada capítulo con al menos 90% de integridad. · '+owned.length+'/5');
+    const g = grid();
+    ['Corcho de medianoche','Etiqueta de la mudanza','Sello de la abuela','Recuerdo del brindis','Corcho dorado'].forEach((name,i)=>{
+      card(g,(owned.includes(i)?'✦ ':'🔒 ')+name,storyChapter(Math.ceil(i*LEVELS.length/5))[0],owned.includes(i),()=>{},true);
+    });
+  }
   if (kind === 'home') {
     head('Pulso Fino');
     const lv = Math.floor(Math.sqrt(save.xp / 250)) + 1, lo = 250 * (lv - 1) ** 2, hi = 250 * lv ** 2;
     el('div', 'small', `Nivel ${lv} · ${rankNames[Math.min(rankNames.length - 1, Math.floor((lv - 1) / 2))]}<div class="mini"><i style="width:${(save.xp - lo) / (hi - lo) * 100}%"></i></div>`);
     const first = el('button', 'card', `<b>Colección</b><small>Lugares, botellas y estilos · ${save.ownH.length}/${HOUSE_IDS.length} lugares</small>`);
     first.style.cssText = 'width:100%;margin:10px 0 8px'; first.onclick = () => openSheet('shop');
+    const memories = el('button','card','<b>✦ Recuerdos de la campaña</b><small>'+ (Array.isArray(save.storyRelics)?save.storyRelics.length:0) +'/5 encontrados</small>'); memories.style.cssText='width:100%;margin-bottom:8px'; memories.onclick=()=>openSheet('story-relics');
     const c = CONTENTS[contentOf(cur.bottle)], quick = el('div', 'quick');
     const bc = el('button', '', `<i class="sw" style="background:${c.color === null ? 'transparent' : '#' + c.color.toString(16).padStart(6, '0')}"></i>Contenido: ${c.name}`, quick);
     bc.disabled = mode === 'daily'; bc.onclick = () => openSheet('content');
