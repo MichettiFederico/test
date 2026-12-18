@@ -414,7 +414,7 @@ function reset() {
   if (newRound && !['level', 'daily', 'duel', 'tour', 'relay'].includes(mode)) { variant += 1 + Math.floor(Math.random() * 4); ghost.count = 0; }
   newRound = false;
   const ref = refOf(cur.house, cur.bottle);
-  coins.forEach((c, i) => { c.visible = mode !== 'zen'; c.position.set(...ref.coins[i]); c.userData.golden = Math.random() < .15; if (c.material?.color) c.material.color.setHex(c.userData.golden ? 0xffd700 : 0xffc966); });
+  coins.forEach((c, i) => { c.visible = mode !== 'zen'; c.position.set(...ref.coins[i]); c.userData.golden = !(mode === 'level' && levelIdx < 10) && Math.random() < .15; if (c.material?.color) c.material.color.setHex(c.userData.golden ? 0xffd700 : 0xffc966); });
   target.position.set(ref.target[0], surfaceY(ref.target[1]) + .012, ref.target[1]);
   $('result').classList.add('hide'); $('bottom').classList.remove('hide'); $('tension').style.opacity = 0; $('danger').style.opacity = 0; $('sstep').textContent = '0/12'; $('sint').textContent = '100%';
   buildOddProps();
@@ -433,10 +433,22 @@ const storyChapters = [
 ];
 function storyChapter(i) { return storyChapters[Math.min(4, Math.floor(i * 5 / Math.max(1, LEVELS.length)))]; }
 let storyTimer;
+const openingLessons = [
+  ['Primer descenso','Arrastrá suavemente y soltá. Llegar abajo ya es una victoria.'],
+  ['Un poco de calma','Mantené presionado durante el descenso para frenar.'],
+  ['El camino dorado','Probá recoger las tres monedas sin perder el control.'],
+  ['El primer borde','Apuntá hacia la parte sólida de los escalones.'],
+  ['Un toque de precisión','Pequeños cambios de ángulo pueden cambiar todo.'],
+  ['Encontrá tu ritmo','Probá una fuerza distinta si la botella se queda corta.'],
+  ['Rebotes con estilo','Controlá la velocidad antes de los impactos.'],
+  ['El salto','Observá la trayectoria antes de cruzar el hueco.'],
+  ['Tu mejor descenso','Buscá la diana y mejorá tus estrellas.'],
+  ['Dominio del pulso','Combiná dirección, fuerza y frenado.']
+];
 function storyIntro(i) {
   clearTimeout(storyTimer);
   document.getElementById('pulso-story-intro')?.remove();
-  const [name,line] = storyChapter(i);
+  const [name,line] = openingLessons[i] || storyChapter(i);
   const card = document.createElement('div');
   card.id = 'pulso-story-intro';
   card.setAttribute('role','status');
@@ -608,8 +620,9 @@ function finish(kind) {
     const left = NUM_STEPS - Math.min(NUM_STEPS, S.maxStep);
     title = kind === 'fell' ? '¡Se cayó al pozo!' : kind === 'broke' ? '¡Se hizo añicos!' : 'Se quedó corta';
     lines = [kind === 'fell' ? 'Esquivá el pozo: cambiá el ángulo o la fuerza' : left <= 0 ? 'Se rompió ya en la planta baja. ¡Casi!' : left <= 3 ? `¡A solo ${left} escalones de abajo!` : `Llegó al escalón ${S.maxStep} de 12`];
-    const d = lastShot.p - ref.p;
-    if (attempts >= 4) lines.push(Math.abs(d) <= 5 ? 'Estás muy cerca de la fuerza justa' : d > 0 ? 'Pista: probá con menos fuerza' : 'Pista: probá con más fuerza');
+    const d = (lastShot?.p ?? ref.p) - ref.p;
+    if (mode === 'level' && levelIdx < 10 && kind === 'fell') lines.push('Probá apuntar hacia el centro de la zona sólida.');
+    else if (attempts >= (mode === 'level' && levelIdx < 10 ? 1 : 4)) lines.push(Math.abs(d) <= 5 ? 'Estás muy cerca de la fuerza justa' : d > 0 ? 'Pista: probá con menos fuerza' : 'Pista: probá con más fuerza');
   }
   if (!win && !['level', 'duel', 'relay'].includes(mode)) { gain = Math.floor(S.maxStep / 3); if (kind === 'broke' && S.maxStep >= Math.ceil(NUM_STEPS * .75)) { const rescue = 8 + Math.floor(S.maxStep / 2); gain += rescue; lines.push(`💎 Rotura espectacular: +${rescue} monedas`); } save.coins += gain; }
   if (mode === 'level') {
@@ -639,7 +652,7 @@ function finish(kind) {
     if (duelOver()) { title = a === b ? '¡Empate!' : `🏆 Ganó el Jugador ${a > b ? 1 : 2}`; lines = [`Final: ${a} a ${b}`]; }
     else lines.push(`J1 ${a} · J2 ${b}`);
   }
-  if (win && (inT || mode === 'tour')) fireworks(perfect ? 9 : 5);
+  if (win && (inT || mode === 'tour' || (mode === 'level' && levelIdx < 10 && integrity === 100))) fireworks(perfect ? 9 : 5);
   if (mod?.id === 'double' && gain) { save.coins += gain; gain *= 2; lines.push('💰 Doble de monedas'); }
   if (mod?.id === 'fragile' && win && gain) { save.coins += gain * 2; gain *= 3; lines.push('💠 Monedas x3'); }
   lines.push(...medalFinish(win));
