@@ -68,6 +68,31 @@
   welcome.textContent = data.sessions === 1 ? 'Pulso Fino · ¡Tu primera partida!' : '¡Qué bueno verte de nuevo! · '+ data.sessions + ' sesiones';
   document.body.appendChild(welcome);
   setTimeout(() => welcome.remove(),4200);
+  // Optional, non-blocking first-play guide. Never intercept gameplay input.
+  function firstPlayGuide() {
+    if (data.shots > 0 || document.getElementById('pulso-first-play')) return;
+    const guide = document.createElement('aside');
+    guide.id = 'pulso-first-play';
+    guide.setAttribute('aria-label','Controles de Pulso Fino');
+    guide.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:18;width:min(300px,calc(100vw - 32px));box-sizing:border-box;background:#171b25ee;color:#fff;border:1px solid #ffffff44;border-radius:16px;padding:14px;font:14px/1.5 system-ui;box-shadow:0 8px 24px #0005';
+    const title = document.createElement('strong');
+    title.textContent = 'Tu primer lanzamiento';
+    const instructions = document.createElement('p');
+    instructions.textContent = 'Arrastrá hacia abajo para dar potencia, hacia los lados para apuntar y soltá. También podés usar las flechas y Espacio.';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Entendido';
+    close.style.cssText = 'font:inherit;color:#171b25;background:#ffe3a0;border:0;border-radius:8px;padding:8px 14px;cursor:pointer';
+    const dismiss = () => { guide.remove(); window.removeEventListener('pulso:progress', onProgress); };
+    const onProgress = e => { if (e.detail?.kind === 'shot') dismiss(); };
+    close.onclick = dismiss;
+    guide.addEventListener('keydown', e => e.stopPropagation());
+    guide.append(title,instructions,close);
+    document.body.append(guide);
+    window.addEventListener('pulso:progress',onProgress);
+  }
+  window.addEventListener('pulso:ready',firstPlayGuide,{once:true});
+  if (document.getElementById('loading')?.classList.contains('hide') && window.__game) firstPlayGuide();
   function addStats() {
     const parent = document.getElementById('pulso-settings');
     if (!parent || document.getElementById('pulso-insights')) return !!parent;
