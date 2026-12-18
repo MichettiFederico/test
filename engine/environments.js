@@ -230,7 +230,7 @@ function ambLamps(A) {
       noAO(mesh(geo, mats[i % cols.length], s * (x0 + .1), y, z, houseGroup, false));
       if (i % 2) { const h = new THREE.Sprite(halos[i % cols.length]); h.scale.setScalar(.42); h.position.set(s * (x0 + .1), y, z); houseGroup.add(noAO(h)); }
     }
-    houseAnim.push((t) => halos.forEach((h, j) => { h.opacity = .42 + .3 * Math.sin(t * 2.4 + j * 1.9); }));
+    houseAnim.push((t) => halos.forEach((h, j) => { h.opacity = .48 + .10 * Math.sin(t * 1.1 + j * 1.9); }));
     return;
   }
   const shapes = {
@@ -326,13 +326,33 @@ function cozyHouse(id) {
     mesh(new THREE.SphereGeometry(.065,8,6),glow,x,y+.39,end,g,false);
   }
 }
+// Lightweight decorative rain, outside the playable lane. One draw call.
+function cozyRain(id) {
+  if (!['tokyo','paris','newyork','loft'].includes(id)) return;
+  const count = LOW_POWER ? 48 : 110;
+  const positions = new Float32Array(count*6), seeds = [];
+  for(let i=0;i<count;i++) seeds.push([(i%2?1:-1)*(STAIR_W/2+.55+Math.random()*.65),Math.random()*BOTTOM_Z,Math.random()*4, .9+Math.random()*.7]);
+  const geo = new THREE.BufferGeometry();
+  const attr = new THREE.BufferAttribute(positions,3); attr.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('position',attr);
+  const mat = new THREE.LineBasicMaterial({color:0xb7d2e2,transparent:true,opacity:.28,depthWrite:false});
+  const rain = new THREE.LineSegments(geo,mat); rain.frustumCulled=false; houseGroup.add(rain);
+  let last=-Infinity;
+  houseAnim.push(t=>{
+    if(t>=last && t-last<.05)return; last=t;
+    for(let i=0;i<count;i++){
+      const [x,z,phase,speed]=seeds[i], y=surfaceY(z)+.3+((phase-t*speed)%4+4)%4;
+      positions.set([x,y,z,x+.035,y-.19,z+.025],i*6);
+    }
+    attr.needsUpdate=true;
+  });
+}
 function ambBuild(id) {
   const A = AMB[id];
   ambGrade(id);
   if (!A) { cozyHouse(id); return; }
   ambHaloTex ||= canvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
   houseGroup.traverse((o) => { if (o.isPoints && o.material.isPointsMaterial && !o.material.map) { o.material.map = ambHaloTex; o.material.needsUpdate = true; } });
-  ambStairs(A); ambSky(A); ambGround(A); ambParticles({...A,p:A.p ? [A.p[0],A.p[1]*.65,...A.p.slice(2)] : null}); ambLamps(A); cozyHouse(id);
+  ambStairs(A); ambSky(A); ambGround(A); ambParticles({...A,p:A.p ? [A.p[0],A.p[1]*.65,...A.p.slice(2)] : null}); ambLamps(A); cozyHouse(id); cozyRain(id);
   houseAnim.forEach((f) => f(0));
 }
 /* ---------- pozos de la campaña ---------- */
