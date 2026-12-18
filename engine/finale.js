@@ -174,7 +174,7 @@ function fallFrame(dt) {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(A.w[0] * d, A.w[1] * d, A.w[2] * d));
     A.q.premultiply(q).normalize();
     bottle.position.set(A.p[0], A.p[1], A.p[2]); bottle.quaternion.copy(A.q);
-    $('vig').style.opacity = Math.min(.55, A.t * .4);
+    $('vig').style.opacity = 0;
     if (A.p[1] <= A.floorY + .12) {
       A.hit = true; A.hitAt = A.t; S.p = [A.p[0], A.p[1], A.p[2]]; S.q = [A.q.x, A.q.y, A.q.z, A.q.w];
       fallBurst([A.p[0], A.p[1] + .1, A.p[2]], A.th);
