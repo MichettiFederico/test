@@ -345,7 +345,7 @@ function hud() {
   else if (mode === 'relay') { html = `<b>🏃 Relevos</b><div class="small">${BOTTLES[cur.bottle].name}</div>`; $('s3l').textContent = 'Botella'; $('s3').textContent = (relay.i + 1) + '/' + RELAY_BOTTLES.length; }
   else if (mode === 'duel') { html = `<b>⚔️ Turno: Jugador ${duel.turn + 1}</b><div class="small">J1 ${duel.scores[0]} · J2 ${duel.scores[1]}</div>`; $('s3l').textContent = 'Tiro'; $('s3').textContent = Math.min(DUEL_N, duel.shots[duel.turn] + 1) + '/' + DUEL_N; }
   else if (mode === 'daily') { html = `<b>Desafío del día</b><div class="small">Mejor: ${save.daily[today()].best} pts</div>`; $('s3l').textContent = 'Tiros'; $('s3').textContent = 5 - save.daily[today()].used; }
-  else { html = `<b>Libre</b><div class="small">${HOUSES[cur.house].name}</div>`; $('s3l').textContent = 'Racha'; $('s3').textContent = save.streak; }
+  else { html = `<b>${mode === 'zen' ? 'Zen' : 'Libre'}</b><div class="small">${HOUSES[cur.house].name}</div>`; $('s3l').textContent = 'Racha'; $('s3').textContent = save.streak; }
   $('info').innerHTML = html;
   document.body.classList.toggle('fire', mode !== 'level' && save.streak >= 3);
 }
@@ -525,8 +525,8 @@ function simStep() {
     shake = Math.max(shake, Math.max(0, eff / b.brk - .3) * .09);
     const stress = eff / b.brk;
     if (stress >= .90 && stress < 1.02 && S.t - lastStressCue > .45) { lastStressCue = S.t; audio.stress(stress); $('vig').style.opacity = .42; setTimeout(() => { if (state === 'roll') $('vig').style.opacity = 0; }, 110); }
-    if (eff >= b.brk || integrity - dmg <= 0) { return startDoom(); }
-    else if (dmg > 0) {
+    if (mode !== 'zen' && (eff >= b.brk || integrity - dmg <= 0)) { return startDoom(); }
+    else if (mode !== 'zen' && dmg > 0) {
       integrity -= dmg; if (!GLASS[cur.bottle].metal) addCrack();
       flash(); slowT = .5; timeScale = .3;
       toast(stress >= .9 ? '¡CASI SE ROMPE!' : 'Se rajó…', '#ffc966');
@@ -565,6 +565,11 @@ function finish(kind) {
   if (state !== 'roll') return;
   if (kind === 'fell') fallStart();
   if (mode === 'extreme') return xtFinish(kind);
+  if (mode === 'zen') {
+    state = 'end'; endT = 0; audio.stopMotion(); audio.roll(0,false,cur.bottle,cur.house);
+    pending = {win:kind==='win',title:kind==='win'?'Un momento de calma':'A tu ritmo',pts:0,lines:['Respirá tranquilo. Podés volver a intentarlo cuando quieras.'],stars:[0,0,0],gain:0,perfect:false,delay:kind==='fell'?2.3:.25};
+    return;
+  }
   state = 'end'; endT = 0; if (lastShot) { hist.push({ p:lastShot.p, kind }); hist = hist.slice(-12); renderHist(); } audio.stopMotion(); audio.roll(0, false, cur.bottle, cur.house);
   if (frames.length) setGhost(frames.filter((_, i) => i % 3 === 0).map((f) => f.p));
   window.PulsoInsights?.record(kind === 'win' ? 'win' : 'fail',{mode,level:levelIdx+1,reason:kind});
@@ -680,8 +685,8 @@ function showResult() {
   $('rretry').classList.toggle('hide', ['run', 'infinite', 'duel', 'relay'].includes(mode));
   $('rshare').classList.toggle('hide', !(mode === 'daily' && save.daily[today()].best > 0));
   if (mode === 'extreme') $('rnear').innerHTML = ''; else nearUI(r);
-  for (const t of unlockOnWin(r)) { const d = document.createElement('div'); d.className = 'unlock'; d.textContent = t; $('rlines').appendChild(d); }
-  const again = r.win && mode === 'free';
+  for (const t of (mode === 'zen' ? [] : unlockOnWin(r))) { const d = document.createElement('div'); d.className = 'unlock'; d.textContent = t; $('rlines').appendChild(d); }
+  const again = mode === 'zen' || (r.win && mode === 'free');
   $('rretry').textContent = again ? 'Otra ronda ▶' : 'Reintentar (R)'; $('rretry').classList.toggle('main', again);
   $('rtune').classList.toggle('hide', !lastShot || ['run', 'infinite', 'duel', 'relay'].includes(mode) || (mode === 'daily' && save.daily[today()].used >= 5));
   $('result').classList.remove('hide'); $('bottom').classList.add('hide');
