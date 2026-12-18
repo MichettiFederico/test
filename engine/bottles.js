@@ -57,14 +57,37 @@ function makeBottle(group, id, contentId, plane) {
   const lab = canvasTex(1024, 384, (c, w, h) => {
     c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = fg; c.lineWidth = 7; c.strokeRect(20, 20, w - 40, h - 40); c.lineWidth = 2; c.strokeRect(36, 36, w - 72, h - 72);
     c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (const x of [w * .25, w * .75]) { c.font = '800 92px Fraunces, Georgia, serif'; c.fillText(title, x, h * .43); c.font = '700 30px Nunito, sans-serif'; c.fillText(sub, x, h * .7); }
+    for (const x of [w * .25, w * .75]) { c.font = '800 92px Fraunces, Georgia, serif'; c.fillText(title, x, h * .43,w*.43); c.font = '700 30px Nunito, sans-serif'; c.fillText(sub, x, h * .7,w*.43); }
     for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(90,60,30,${Math.random() * .09})`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
   });
   const labLen = b.len * (id === 'perfume' ? .3 : .34);
-  mesh(new THREE.CylinderGeometry(b.r * 1.008, b.r * 1.008, labLen, 56, 1, true), std(0xffffff, .6, 0, { map:lab }), 0, -b.len * .16, 0, pivot);
+  // Wrap the printed label around the actual silhouette instead of a floating cylinder.
+  const low=-b.len*.16-labLen/2, high=low+labLen;
+  function radiusAt(y){
+    for(let i=1;i<pts.length;i++){
+      const a=pts[i-1],b=pts[i];
+      if(y>=Math.min(a.y,b.y)&&y<=Math.max(a.y,b.y)&&Math.abs(b.y-a.y)>1e-7)
+        return Math.max(.001,lerp(a.x,b.x,(y-a.y)/(b.y-a.y)));
+    }
+    return b.r;
+  }
+  const labelProfile=Array.from({length:17},(_,i)=>{
+    const y=lerp(low,high,i/16);return new THREE.Vector2(radiusAt(y)+.0015,y);
+  });
+  mesh(new THREE.LatheGeometry(labelProfile,LOW_POWER?28:56),std(0xffffff,.48,0,{map:lab}),0,0,0,pivot);
   const cap = std(skin.cap ?? g.cap, .32, id === 'kids' ? 0 : .75);
   const cr = b.r * (id === 'thermos' ? .66 : .47), ch = b.len * (id === 'perfume' ? .15 : .08);
   mesh(new THREE.CylinderGeometry(cr * .94, cr, ch, 32), cap, 0, b.len * .5 + ch * .3, 0, pivot);
+  // Molded cap ridges in one draw call, with a fine tamper ring.
+  if(!LOW_POWER){
+    const ribs=new THREE.InstancedMesh(new THREE.BoxGeometry(cr*.055,ch*.72,cr*.055),cap,32);
+    const m=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3(1,1,1);
+    for(let i=0;i<32;i++){
+      const a=i*Math.PI/16;p.set(Math.sin(a)*cr*.98,b.len*.5+ch*.3,Math.cos(a)*cr*.98);
+      q.setFromAxisAngle(new THREE.Vector3(0,1,0),a);m.compose(p,q,sc);ribs.setMatrixAt(i,m);
+    }
+    ribs.instanceMatrix.needsUpdate=true;pivot.add(ribs);
+  }
   if (id === 'champagne') mesh(new THREE.CylinderGeometry(b.r * .39, b.r * .45, b.len * .14, 32, 1, true), cap, 0, b.len * .42, 0, pivot);
   if (id === 'thermos') for (const y of [-.4, .2]) mesh(new THREE.TorusGeometry(b.r * 1.005, .006, 8, 48), std(0x222428, .5), 0, y * b.len, 0, pivot).rotation.x = Math.PI / 2;
   return out;
