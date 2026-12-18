@@ -57,7 +57,13 @@ test('arranca con render WebGL y recupera la escena al recargar', async ({ page 
     window.__game.level(0);
   });
   await expect.poll(() => page.evaluate(() => window.__game?.info()?.state)).toBe('aim');
-  await page.evaluate(() => window.__game.shot(60, 0));
+  // Exercise the new collection screen and Zen entry point before the campaign shot.
+  await page.evaluate(() => window.__game.open('story-relics'));
+  await expect(page.locator('#sheet')).toContainText('Recuerdos de la última botella');
+  await page.evaluate(() => window.__game.mode('zen'));
+  await expect.poll(() => page.evaluate(() => window.__game?.info()?.state)).toBe('aim');
+  await page.evaluate(() => window.__game.level(0));
+  await page.evaluate(() => window.__game.shot(.60, 0));
   await expect.poll(() => page.evaluate(() => {
     const state = window.__game?.info()?.state;
     return state === 'roll' || state === 'end';
