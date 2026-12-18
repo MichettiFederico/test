@@ -304,7 +304,7 @@ addEventListener('keydown', (e) => { const g = $('goal'); if (!g) return; e.stop
 $('brake').style.fontSize = '11px';
 /* ---------- bucle ---------- */
 const wantP = new THREE.Vector3(), wantL = new THREE.Vector3();
-const slosh = { a:0, v:0, pz:0, av:0 };
+const slosh = { a:0, v:0, pz:0, ax:0, vx:0, px:0, body:null };
 function updateCamera(dt) {
   const p = bottle.position, portrait = camera.aspect < .8;
   camera.fov = portrait ? 68 : 50;
@@ -322,12 +322,26 @@ function updateCamera(dt) {
 }
 function updateLiquid(dt) {
   if (!liquid) return;
-  const vz = replayT >= 0 ? 0 : S.v[2], acc = (vz - slosh.pz) / Math.max(dt, .001); slosh.pz = vz;
-  const ph = CONTENTS[contentOf(cur.bottle)].phys, visc = ph === 'honey' ? [30, 11, .06] : ph === 'sand' ? [20, 14, .03] : ph === 'milk' ? [90, 5, .24] : [90, 3.5, .28];
-  slosh.v += (-slosh.a * visc[0] - slosh.v * visc[1] + clamp(acc, -30, 30) * visc[2] + (state === 'roll' && ph !== 'sand' ? rand(-1, 1) * .3 : 0)) * dt;
-  slosh.a = clamp(slosh.a + slosh.v * dt, -.45, .45);
+  const active = state === 'roll' && replayT < 0;
+  const vx = active ? S.v[0] : 0, vz = active ? S.v[2] : 0;
+  if (slosh.body !== S || state === 'aim') {
+    Object.assign(slosh,{body:S,a:0,v:0,ax:0,vx:0,px:vx,pz:vz});
+  }
+  const accX = clamp((vx-slosh.px)/Math.max(dt,.001),-30,30);
+  const accZ = clamp((vz-slosh.pz)/Math.max(dt,.001),-30,30);
+  slosh.px=vx; slosh.pz=vz;
+  const ph = CONTENTS[contentOf(cur.bottle)].phys;
+  const [spring,damping,response] = ph === 'honey' ? [30,11,.06] : ph === 'sand' ? [20,14,.03] : ph === 'milk' ? [90,5,.24] : [90,3.5,.28];
+  // Substeps keep the visual oscillator stable during fast-forward and frame spikes.
+  const n=Math.max(1,Math.ceil(dt/.012)), h=dt/n;
+  for(let i=0;i<n;i++){
+    slosh.v+=(-spring*slosh.a-damping*slosh.v+accZ*response)*h;
+    slosh.vx+=(-spring*slosh.ax-damping*slosh.vx+accX*response)*h;
+    slosh.a=clamp(slosh.a+slosh.v*h,-.45,.45);
+    slosh.ax=clamp(slosh.ax+slosh.vx*h,-.45,.45);
+  }
   const b = BOTTLES[cur.bottle];
-  liqPlane.normal.set(0, -1, slosh.a).normalize();
+  liqPlane.normal.set(slosh.ax,-1,slosh.a).normalize();
   const level = bottle.position.y + b.r * (GLASS[cur.bottle].fill * 2 - 1) * .8;
   liqPlane.constant = -(liqPlane.normal.x * bottle.position.x + liqPlane.normal.y * level + liqPlane.normal.z * bottle.position.z);
   if (bubbles) {
