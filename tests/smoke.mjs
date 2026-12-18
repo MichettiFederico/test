@@ -15,6 +15,11 @@ for(const file of ['startup-guard.js','performance-and-accessibility.js','player
   assert.ok(existsSync(file),file+' must exist');
   assert.ok(html.includes('src="./'+file+'"'),file+' must be linked from index');
 }
-assert.ok(html.indexOf('src="./startup-guard.js"')<html.indexOf('src="./performance-and-accessibility.js"'),'startup guard should load before deferred helpers');
+assert.ok(html.indexOf('src="./startup-guard.js"') < html.indexOf('let finished = false, timer = null'), 'startup guard must run before the HTML bootstrap');
+assert.ok(html.indexOf('src="./startup-guard.js"') < html.indexOf('<script type="module">'), 'startup guard must run before the main game module');
+assert.equal((html.match(/src="\.\/startup-guard\.js"/g) || []).length, 1, 'startup guard must be loaded exactly once');
+const guard = readFileSync('startup-guard.js', 'utf8');
+assert.match(guard, /Object\.defineProperty\(window, '__bootOK'/, 'late boot assignments should be captured');
+assert.match(guard, /pulso:ready/, 'readiness event must be emitted');
 assert.ok(html.length>100000,'Existing full game must not be replaced by a placeholder');
 console.log('Pulso Fino smoke checks passed.');
