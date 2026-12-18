@@ -273,8 +273,9 @@ function world({ sky, fog = [20, 58], sunC = 0xffe0b0, sunI = 2.1, amb = .75, gr
     box(W, .025, .035, rm, 0, -k * STEP_H - .015, z + .012);
   }
   box(W, .5, FLOOR_D, tread, 0, fy - .25, BOTTOM_Z + FLOOR_D / 2);
-  for (const s of [-1, 1]) balustrade(rm, s * (W / 2 + .06), houseGroup, .6, rm);
-  box(W, .6, .18, rm, 0, fy + .3, END_Z + .09);
+  const edges = openEdges(builtHouse);
+  for (const s of [-1, 1]) if (!(s < 0 ? edges.left : edges.right)) balustrade(rm, s * (W / 2 + .06), houseGroup, .6, rm);
+  if (!edges.end) box(W, .6, .18, rm, 0, fy + .3, END_Z + .09);
   for (const z of [-1.5, 2.5, 6, 10]) { const y = (z < 0 ? 0 : surfaceY(z)) - .5; box(W * .8, y - gy, .7, side, 0, (y + gy) / 2, z, houseGroup, false); }
   if (ground != null) { const g = mesh(new THREE.PlaneGeometry(160, 160), std(ground, 1), 0, gy, 12, houseGroup, false); g.rotation.x = -Math.PI / 2; g.castShadow = false; }
   const add = (geo, mat, x, y, z, p = houseGroup) => mesh(geo, mat, x, y, z, p, false);
