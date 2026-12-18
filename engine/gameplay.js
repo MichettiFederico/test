@@ -400,6 +400,16 @@ function buildOddProps() {
     else box(w,.006,STEP_D*.75,mat,kind==='split'?-STAIR_W*.25:0,y+.004,z,oddProps,false);
   }
 }
+// Stable per-level target: varied positions without moving the goal on retries.
+function campaignTarget(ref) {
+  const i = levelIdx;
+  const lanes = [0,-.48,.48,-.72,.72,0,.85,-.85,.38,-.38];
+  const xLimit = Math.min(STAIR_W/2-.65, i<3?.48:i<10?.85:.95);
+  const x = clamp(lanes[i%lanes.length] + (i>=10 ? .12*Math.sin(i*2.39996) : 0),-xLimit,xLimit);
+  const depths = [.82,.72,.91,.58,.78,.44,.67,.86,.53,.95];
+  const z = BOTTOM_Z+.65+(FLOOR_D-1.30)*depths[i%depths.length];
+  return [x,z];
+}
 function reset() {
   campaignTargetReached = false;
   audio.stopMotion(); audio.resetMotion();
@@ -416,11 +426,12 @@ function reset() {
   newRound = false;
   const ref = refOf(cur.house, cur.bottle);
   coins.forEach((c, i) => { c.visible = mode !== 'zen'; c.position.set(...ref.coins[i]); c.userData.golden = !(mode === 'level' && levelIdx < 10) && Math.random() < .15; if (c.material?.color) c.material.color.setHex(c.userData.golden ? 0xffd700 : 0xffc966); });
-  target.position.set(ref.target[0], surfaceY(ref.target[1]) + .012, ref.target[1]);
+  const goal = mode === 'level' ? campaignTarget(ref) : ref.target;
+  target.position.set(goal[0], surfaceY(goal[1]) + .012, goal[1]);
   $('result').classList.add('hide'); $('bottom').classList.remove('hide'); $('tension').style.opacity = 0; $('danger').style.opacity = 0; $('sstep').textContent = '0/12'; $('sint').textContent = '100%';
   buildOddProps();
   syncHist(); powerUI(); hud();
-  placeBalloons(refOf(cur.house, cur.bottle)); catState.mood = 0; catState.jump = 0;
+  placeBalloons({...ref, target:goal}); catState.mood = 0; catState.jump = 0;
   juiceReset(); lostAt = 0; xtSync();
   camPos.set(0, 3.9, -3.05); camLook.set(0, -2.45, 2.7); shake = 0;
 }
