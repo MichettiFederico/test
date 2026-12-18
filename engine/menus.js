@@ -24,18 +24,23 @@ function houseThumb(id) {
   c.strokeStyle = L.trim; c.lineWidth = 7; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(160 + s * 50, 10); c.lineTo(160 + s * 165, 135); c.stroke(); }
   return (thumbs['h' + id] = cv.toDataURL());
 }
-const closeSheet = () => $('modal').classList.add('hide');
+const sheetHistory = [];
+let currentSheet = null;
+const closeSheet = () => { $('modal').classList.add('hide'); sheetHistory.length = 0; currentSheet = null; };
+function backSheet() { const previous = sheetHistory.pop(); if (previous) openSheet(previous, true); else closeSheet(); }
 let tab = 'houses';
 function buy(price, list, id, name) {
   if (save.coins < price) { toast(`Te faltan ${price - save.coins} monedas`, '#ffc966'); return false; }
   save.coins -= price; list.push(id); persist(); audio.chime([523, 659, 784, 1047, 1319], .07); confetti(); toast(`¡${name} desbloqueado!`, '#8fe3b8'); return true;
 }
-function openSheet(kind) {
+function openSheet(kind, goingBack = false) {
   if (state === 'roll' || state === 'push') return;
+  if (!goingBack && currentSheet && currentSheet !== kind && !$('modal').classList.contains('hide')) sheetHistory.push(currentSheet);
+  currentSheet = kind;
   const sh = $('sheet'); sh.innerHTML = '';
   const el = (tag, cls, html, parent = sh) => { const e = document.createElement(tag); e.className = cls || ''; e.innerHTML = html || ''; parent.appendChild(e); return e; };
   endContentPreview();
-  const head = (t) => { if (kind !== 'shop') { const bk = el('button', 'backbtn', kind === 'home' ? '‹ Lugares' : '‹ Volver'); bk.onclick = () => openSheet(kind === 'home' ? 'shop' : 'home'); } const h = el('h2', '', `<span>${t}</span>`); const r = el('span', 'hr', `<span class="chip">● ${save.coins}</span>`, h); const x = el('button', '', '✕', r); x.onclick = closeSheet; };
+  const head = (t) => { { const bk = el('button', 'backbtn', '‹ Volver'); bk.onclick = backSheet; } const h = el('h2', '', `<span>${t}</span>`); const r = el('span', 'hr', `<span class="chip">● ${save.coins}</span>`, h); const x = el('button', '', '✕', r); x.onclick = closeSheet; };
   const grid = () => el('div', 'grid');
   const card = (g, title, text, on, fn, dis, img, locked) => { const b = el('button', 'card' + (on ? ' on' : '') + (locked ? ' locked' : ''), `${img ? `<img src="${img}" alt="">` : ''}<b>${title}</b><small>${text}</small>`, g); b.disabled = !!dis; b.onclick = fn; return b; };
   if (kind === 'extreme') {
