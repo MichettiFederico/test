@@ -233,6 +233,7 @@ body.precision #meter #aval{display:block}
 <div id="chips"></div>
 <div id="puff" class="hide"><button data-dir="1" aria-label="Soplar a la izquierda">◀</button><span id="puffN" class="panel"></span><button data-dir="-1" aria-label="Soplar a la derecha">▶</button><button id="brake" aria-label="Freno">✋</button></div>
 <div id="modal" class="hide"><div id="sheet" class="panel"></div></div>
+<script src="./startup-guard.js"></script>
 <script>
 (() => {
   let finished = false, timer = null;
@@ -8755,7 +8756,7 @@ try {
   window.__bootFail?.('No se pudo armar este escenario.', err?.message || err);
 }
 </script>
-<script src="./startup-guard.js"></script>
+
 <script src="./performance-and-accessibility.js" defer></script>
 <script src="./player-experience.js" defer></script>
 </body>
