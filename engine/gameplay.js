@@ -417,12 +417,14 @@ function refreshOpeningArt() {
   const gs=new Set(), ms=new Set();
   openingArt.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});
   gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());openingArt.clear();
-  if(mode!=='level'||levelIdx>3)return;
+  if(mode!=='level'||levelIdx>5)return;
   const palettes=[
     [0xffd19a,0x81583b,0xe8c89b],
     [0xa6e8e2,0x375c63,0xb6d8d3],
     [0xffdf78,0x82652b,0xf5e5b5],
-    [0xc9b5ff,0x51466e,0xd9d0ec]
+    [0xc9b5ff,0x51466e,0xd9d0ec],
+    [0xb9e69a,0x496344,0xdce6ba],
+    [0xffad8e,0x824d46,0xf3c6ae]
   ];
   const [accent,base,detail]=palettes[levelIdx];
   const trim=new THREE.MeshBasicMaterial({color:accent});
@@ -450,10 +452,11 @@ function refreshOpeningArt() {
   }
   if(levelIdx>=2){
     // Flat ornamental motifs on the final landing, away from the goal.
-    const motif=new THREE.CircleGeometry(levelIdx===2?.095:.075,levelIdx===2?6:4);
+    const motif=levelIdx===4?new THREE.RingGeometry(.045,.095,12):new THREE.CircleGeometry(levelIdx===2?.095:.075,levelIdx===2?6:levelIdx===5?3:4);
     for(const side of [-1,1])for(let j=0;j<5;j++){
       const m=mesh(motif,trim,side*(STAIR_W/2-.20),y+.032,BOTTOM_Z+.48+j*.78,openingArt,false);
       m.rotation.x=-Math.PI/2;
+      if(levelIdx===5)m.rotation.z=side*Math.PI/2;
     }
   }
   // A soft concentric halo reinforces the actual target without changing its radius.
