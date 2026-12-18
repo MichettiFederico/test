@@ -10,6 +10,7 @@
   function recovery(message, details='') {
     if (ready || failed) return;
     failed = true;
+    clearTimeout(timer); clearTimeout(hard);
     loading()?.classList.add('hide');
     document.getElementById('pulso-startup-recovery')?.remove();
     const screen = document.createElement('section');
@@ -34,7 +35,7 @@
   let underlyingOk, underlyingFail;
   const ok = (...args) => {
     if (ready || failed) return;
-    ready = true; clearTimeout(timer);
+    ready = true; clearTimeout(timer); clearTimeout(hard);
     try { underlyingOk?.(...args); } finally {
       loading()?.classList.add('hide');
       window.dispatchEvent(new CustomEvent('pulso:ready',{detail:{elapsedMs:Math.round(performance.now()-started)}}));
