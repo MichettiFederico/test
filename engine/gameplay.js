@@ -337,7 +337,7 @@ function hud() {
   let html;
   if (mode === 'level') {
     const L = LEVELS[levelIdx], st = save.stars[L.id] || [0, 0, 0];
-    html = `<b>${L.id}. ${L.name}</b><div class="stars">${st.map((s) => s ? '★' : '☆').join('')}</div>`;
+    html = `<b>${L.id}. ${L.name}</b><div class="stars">${st.map((s) => s ? '★' : '☆').join('')}</div><div class="small">Frená dentro del redondel</div>`;
     $('s3l').textContent = 'Intento'; $('s3').textContent = attempts + 1;
   } else if (mode === 'run' || mode === 'infinite') { html = mode === 'infinite' ? `<b>♾️ Modo infinito</b><div class="small">Récord ${save.bestInf} · ${run.score} pts</div>` : `<b>Racha</b> ${'♥'.repeat(run.lives)}${'♡'.repeat(3 - run.lives)}<div class="small">${run.score} pts</div>`; $('s3l').textContent = mode === 'infinite' ? 'Nivel' : 'Racha'; $('s3').textContent = run.count + 1; }
   else if (mode === 'tour') { html = `<b>🌍 Gira Mundial</b><div class="small">${HOUSES[cur.house].name} · ${save.stamps.length}/${TOUR.length} sellos</div>`; $('s3l').textContent = 'Intento'; $('s3').textContent = attempts + 1; }
@@ -401,6 +401,7 @@ function buildOddProps() {
   }
 }
 function reset() {
+  campaignTargetReached = false;
   audio.stopMotion(); audio.resetMotion();
   if (mode === 'daily' && save.daily[today()].used >= 5) { toast('Volvé mañana por otro desafío', '#ffc966'); mode = 'level'; loadLevel(levelIdx); return; }
   lvSync();
@@ -434,7 +435,7 @@ const storyChapters = [
 function storyChapter(i) { return storyChapters[Math.min(4, Math.floor(i * 5 / Math.max(1, LEVELS.length)))]; }
 let storyTimer;
 const openingLessons = [
-  ['Primer descenso','Arrastrá suavemente y soltá. Llegar abajo ya es una victoria.'],
+  ['Primer descenso','Arrastrá suavemente y soltá. Frená dentro del redondel para ganar.'],
   ['Un poco de calma','Mantené presionado durante el descenso para frenar.'],
   ['El camino dorado','Probá recoger las tres monedas sin perder el control.'],
   ['El primer borde','Apuntá hacia la parte sólida de los escalones.'],
@@ -507,6 +508,10 @@ function shoot() {
 function launch() {
   S = newBody(effective(cur.house, cur.bottle, contentOf(cur.bottle)).b, power, angle); state = 'roll'; brakeLeft = BRAKE_MAX; audio.whoosh(power);
 }
+let campaignTargetReached = false;
+function campaignOnTarget() {
+  return integrity > 0 && S.grounded && S.still > .45 && Math.hypot(S.p[0]-target.position.x,S.p[2]-target.position.z) <= .55 && Math.abs(S.p[1]-target.position.y) < BOTTLES[cur.bottle].r + .15;
+}
 function simStep() {
   const { b, h } = effective(cur.house, cur.bottle, contentOf(cur.bottle));
   modPhys(b, h);
@@ -557,7 +562,7 @@ function simStep() {
       toast(n === 3 ? '¡Las 3 monedas!' : `Moneda ${n}/3`, '#ffc966');
     }
   });
-  if (S.still > .45 || S.t > 14) finish(S.p[2] >= BOTTOM_Z ? 'win' : 'short');
+  if (S.still > .45 || S.t > 14) finish(mode === 'level' ? (campaignOnTarget() ? 'win' : 'miss') : (S.p[2] >= BOTTOM_Z ? 'win' : 'short'));
 }
 function flash() { $('vig').style.opacity = 1; setTimeout(() => $('vig').style.opacity = 0, 180); navigator.vibrate?.(40); }
 
@@ -577,6 +582,10 @@ function checkAch(x) {
 let pending = null;
 function finish(kind) {
   if (state !== 'roll') return;
+  if (mode === 'level') {
+    if (kind === 'win' && !campaignOnTarget()) kind = 'miss';
+    campaignTargetReached = kind === 'win';
+  }
   if (kind === 'fell') fallStart();
   if (mode === 'extreme') return xtFinish(kind);
   if (mode === 'zen') {
@@ -590,7 +599,7 @@ function finish(kind) {
   const win = kind === 'win', n = got.filter(Boolean).length;
   const ref = refOf(cur.house, cur.bottle);
   const dist = Math.hypot(S.p[0] - target.position.x, S.p[2] - target.position.z);
-  const inT = win && dist < .55, perfect = win && dist < .18;
+  const inT = win && dist <= .55, perfect = win && dist < .18;
   cleanStop = win && S.grounded && Math.abs(S.v[0]) + Math.abs(S.v[2]) < .12 && Math.abs((S.p[2] % STEP_D) - .02) < .02;
   if (kind === 'broke') { shatter(); audio.shatter(cur.bottle); flash(); shake = .12; slowT = .9; timeScale = .28; save.breaks++; }
   let gain = 0, pts = 0, lines = [], stars = [0, 0, 0], title;
@@ -620,6 +629,7 @@ function finish(kind) {
     const left = NUM_STEPS - Math.min(NUM_STEPS, S.maxStep);
     title = kind === 'fell' ? '¡Se cayó al pozo!' : kind === 'broke' ? '¡Se hizo añicos!' : 'Se quedó corta';
     lines = [kind === 'fell' ? 'Esquivá el pozo: cambiá el ángulo o la fuerza' : left <= 0 ? 'Se rompió ya en la planta baja. ¡Casi!' : left <= 3 ? `¡A solo ${left} escalones de abajo!` : `Llegó al escalón ${S.maxStep} de 12`];
+    if (kind === 'miss') { title = 'Fuera de la diana'; lines = [`Terminá dentro del redondel para avanzar. Distancia al centro: ${dist.toFixed(2)} m.`, 'Mantené presionado para frenar.']; }
     const d = (lastShot?.p ?? ref.p) - ref.p;
     if (mode === 'level' && levelIdx < 10 && kind === 'fell') lines.push('Probá apuntar hacia el centro de la zona sólida.');
     else if (attempts >= (mode === 'level' && levelIdx < 10 ? 1 : 4)) lines.push(Math.abs(d) <= 5 ? 'Estás muy cerca de la fuerza justa' : d > 0 ? 'Pista: probá con menos fuerza' : 'Pista: probá con más fuerza');
@@ -695,7 +705,7 @@ function showResult() {
   const el = $('rpts'); el.textContent = '';
   if (r.win && mode !== 'zen') { const t0 = performance.now(); const tick = (t) => { const k = clamp((t - t0) / 700, 0, 1); el.textContent = '+' + Math.round(r.pts * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
   const nx = $('rnext');
-  nx.classList.toggle('hide', !((mode === 'extreme' && r.win && xtI + 1 < XT_LEVELS.length) || mode === 'duel' || mode === 'relay' || (mode === 'tour' && r.win) || (mode === 'level' && save.unlocked > LEVELS[levelIdx].id && levelIdx + 1 < LEVELS.length) || mode === 'run' || mode === 'infinite'));
+  nx.classList.toggle('hide', !((mode === 'extreme' && r.win && xtI + 1 < XT_LEVELS.length) || mode === 'duel' || mode === 'relay' || (mode === 'tour' && r.win) || (mode === 'level' && r.win && campaignTargetReached && save.unlocked > LEVELS[levelIdx].id && levelIdx + 1 < LEVELS.length) || mode === 'run' || mode === 'infinite'));
   nx.textContent = mode === 'relay' ? (relay.over ? 'Otro relevo ▶' : 'Siguiente botella ▶') : mode === 'duel' ? (duelOver() ? 'Revancha ▶' : `Le toca al Jugador ${2 - duel.turn} ▶`) : mode === 'tour' ? (tourNext(TOUR.indexOf(cur.house)) < 0 ? 'Gira completa 🏆' : 'Próximo destino ✈️') : (mode === 'run' || mode === 'infinite') ? (run.lives ? 'Seguir ▶' : mode === 'infinite' ? 'Nuevo récord ♾️' : 'Nueva racha') : (levelIdx === LEVELS.length - 1 ? 'Campaña completa' : 'Siguiente ▶');
   $('rretry').classList.toggle('hide', ['run', 'infinite', 'duel', 'relay'].includes(mode));
   $('rshare').classList.toggle('hide', !(mode === 'daily' && save.daily[today()].best > 0));
@@ -749,7 +759,7 @@ function next() {
     if (save.stamps.includes(cur.house)) setup(TOUR[i], 'kids'); else reset();
     return;
   }
-  if (mode === 'level') { if (save.unlocked > LEVELS[levelIdx].id && levelIdx + 1 < LEVELS.length) loadLevel(levelIdx + 1); }
+  if (mode === 'level') { if (state === 'end' && !pending && campaignTargetReached && save.unlocked > LEVELS[levelIdx].id && levelIdx + 1 < LEVELS.length) loadLevel(levelIdx + 1); }
   else if (mode === 'run' || mode === 'infinite') { if (run.lives) nextRun(); else startMode(mode); }
   else reset();
 }
