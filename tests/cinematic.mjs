@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+const html=readFileSync('index.html','utf8');
+const module='cinematic-experience.js';
+assert.ok(existsSync(module));
+assert.ok(html.includes('src="./'+module+'"'));
+const js=readFileSync(module,'utf8');
+assert.match(js,/prefers-reduced-motion/);
+assert.match(js,/clearInterval\(clock\)/);
+assert.match(js,/pulso_cinema_v1/);
+assert.match(js,/window\.PulsoCinema/);
+const checked=spawnSync(process.execPath,['--check',module],{encoding:'utf8'});
+assert.equal(checked.status,0,checked.stderr);
+console.log('Cinematic module smoke checks passed.');
