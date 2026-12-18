@@ -22,10 +22,7 @@ jobs:
           node --check cinematic-experience.js
           node --check desktop-experience.js
           node --check session-experience.js
-      - name: Validate entry point and linked scripts
-        run: |
-          node tests/smoke.mjs
-          node tests/cinematic.mjs
-          node tests/desktop.mjs
-          node tests/session.mjs
-          node tests/assets.mjs
+      - name: Check browser loader syntax
+        run: node --check game-loader.js
+      - name: Run complete web test suite
+        run: npm test
