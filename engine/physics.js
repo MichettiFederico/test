@@ -208,7 +208,38 @@ function invI(S, b, a, v) {
 }
 
 // Avanza un paso DT. Devuelve la velocidad del golpe (0 si no hubo golpe nuevo)
+// Deterministic household hazards; shared by trajectory preview and live physics.
+const oddStepTypes = ['wax','carpet','spring','drum','slope','sock','wet','wind','robot','cable','split','lip'];
+function oddStepKind(k) {
+  if (mode !== 'level' || levelIdx < 3 || k < 0 || k >= NUM_STEPS) return null;
+  if (k === NUM_STEPS - 1 && levelIdx >= 8) return 'lip';
+  if (k !== 2 && k !== 5 && k !== 8) return null;
+  return oddStepTypes[(levelIdx + k * 2) % oddStepTypes.length];
+}
+function oddSurface(k, x) {
+  const kind = oddStepKind(k);
+  if (kind === 'wax' || kind === 'wet') return { friction:.12, roll:.12, rest:1 };
+  if (kind === 'carpet' || (kind === 'split' && x < 0)) return { friction:1.5, roll:2.8, rest:.35 };
+  if (kind === 'spring') return { friction:1, roll:1, rest:1.45 };
+  return { friction:1, roll:1, rest:1 };
+}
+function oddForces(S,b,k) {
+  const kind = oddStepKind(k);
+  if (!kind) return;
+  if (kind === 'wind') S.v[0] += .35 * Math.sin(S.t*2) * DT / Math.max(.15,b.mass);
+  if (!S.grounded || S.oddLast === k) return;
+  S.oddLast = k;
+  const x = S.p[0];
+  if (kind === 'spring') S.v[1] += .22;
+  if (kind === 'slope') S.v[2] *= .91;
+  if (kind === 'sock' && Math.abs(x-.35)<.32) { S.v[0] -= .25; S.w[1] += .7; }
+  if (kind === 'robot' && Math.abs(x+.35)<.35) { S.v[0] += .32; S.v[2] *= .8; }
+  if (kind === 'cable' || kind === 'lip') { S.v[2] *= .88; S.v[1] += .12; }
+}
 function physStep(S, b, h) {
+  const oddK = Math.floor(S.p[2] / STEP_D);
+  const odd = oddSurface(oddK,S.p[0]);
+  oddForces(S,b,oddK);
   S.v[1] -= GRAV * DT;
   if (HZ) hzForces(S);
   const a = axisOf(S.q);
@@ -224,7 +255,7 @@ function physStep(S, b, h) {
   for (const c of cs) {
     const vn = dot(pointVel(c.r), c.n);
     c.m = effMass(c.r, c.n);
-    c.target = vn < -1.0 ? -vn * h.restitution : 0;
+    c.target = vn < -1.0 ? -vn * Math.min(.8,h.restitution * odd.rest) : 0;
     c.jn = 0;
     if (-vn > impact) { impact = -vn; hit = c; }
   }
@@ -246,7 +277,7 @@ function physStep(S, b, h) {
       const tl = Math.sqrt(t[0] * t[0] + t[1] * t[1] + t[2] * t[2]);
       if (tl > 1e-5 && c.jn > 0) {
         const tn = [t[0] / tl, t[1] / tl, t[2] / tl];
-        const jt = Math.min(tl * effMass(c.r, tn), h.friction * c.jn) * 0.8;
+        const jt = Math.min(tl * effMass(c.r, tn), h.friction * odd.friction * c.jn) * 0.8;
         impulse(c.r, [-tn[0] * jt, -tn[1] * jt, -tn[2] * jt]);
       }
     }
@@ -268,7 +299,7 @@ function physStep(S, b, h) {
     if (b.wobble) S.v[0] += b.wobble * Math.sin(S.t * 3.1) * DT;
     // resistencia a la rodadura según superficie (alfombra frena, mármol no)
     const sp = Math.sqrt(S.v[0] * S.v[0] + S.v[2] * S.v[2]);
-    const dec = h.roll * GRAV * DT * (S.p[2] > BOTTOM_Z ? 1.6 : 1);
+    const dec = h.roll * odd.roll * GRAV * DT * (S.p[2] > BOTTOM_Z ? 1.6 : 1);
     const f = sp > dec ? (sp - dec) / sp : 0;
     S.v[0] *= f; S.v[2] *= f;
     S.w[0] *= f; S.w[1] *= 0.994; S.w[2] *= f;
