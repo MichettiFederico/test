@@ -10,6 +10,10 @@
     } catch { return {}; }
   };
   const data = Object.assign({ sessions:0, shots:0, wins:0, fails:0, lastPlay:'', streak:0, bestStreak:0, startedAt:Date.now() },read());
+  for (const key of ['sessions','shots','wins','fails','streak','bestStreak']) {
+    if (!Number.isSafeInteger(data[key]) || data[key] < 0) data[key] = 0;
+  }
+  if (!data.levels || typeof data.levels !== 'object' || Array.isArray(data.levels)) data.levels = {};
   const save = () => { try { localStorage.setItem(KEY,JSON.stringify(data)); } catch {} };
   const localDay = () => {
     const d = new Date();
@@ -23,6 +27,9 @@
     if (kind === 'shot') data.shots++;
     if (kind === 'win') data.wins++;
     if (kind === 'fail') data.fails++;
+    if (kind === 'win' && detail.mode === 'level' && Number.isInteger(detail.level) && detail.level > 0 && detail.level <= 10000) {
+      data.levels[detail.level] = true;
+    }
     if (kind === 'win' || kind === 'shot') {
       const now = localDay();
       if (data.lastPlay !== now) {
@@ -38,8 +45,12 @@
   save();
   window.PulsoInsights = Object.freeze({
     record,
-    get: () => ({...data}),
-    reset: () => { try { localStorage.removeItem(KEY); } catch {} }
+    get: () => ({...data, levels:{...data.levels}}),
+    reset: () => {
+      Object.assign(data,{sessions:0,shots:0,wins:0,fails:0,lastPlay:'',streak:0,bestStreak:0,levels:{},startedAt:Date.now()});
+      save();
+      window.dispatchEvent(new CustomEvent('pulso:progress',{detail:{kind:'reset'}}));
+    }
   });
   const css = document.createElement('style');
   css.textContent = `
@@ -68,7 +79,9 @@
     stats.className='stats';
     const refresh = () => {
       const s = window.PulsoInsights.get();
-      stats.textContent = 'Partidas iniciadas: '+s.shots+' · Victorias: '+s.wins+' · Racha diaria: '+s.streak+' · Mejor racha: '+s.bestStreak;
+      const completed = Object.keys(s.levels).length;
+      const rate = s.wins+s.fails ? Math.round(100*s.wins/(s.wins+s.fails))+'%' : '—';
+      stats.textContent = 'Tiros: '+s.shots+' · Victorias: '+s.wins+' · Niveles superados: '+completed+' · Éxito: '+rate;
     };
     const share = document.createElement('button');
     share.textContent='Compartir mi progreso';
@@ -80,7 +93,20 @@
         else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(message+' '+location.href); share.textContent='¡Copiado!'; }
       } catch (error) { if (error.name!=='AbortError') console.warn('Compartir:',error); }
     };
-    box.append(heading,stats,share);
+    const help = document.createElement('details');
+    const helpTitle = document.createElement('summary');
+    helpTitle.textContent = 'Cómo jugar en PC';
+    const instructions = document.createElement('p');
+    instructions.textContent = 'Arrastrá el mouse hacia abajo para ajustar la potencia y hacia los lados para apuntar. Soltá para lanzar. Con teclado: flechas para ajustar, Espacio para lanzar, R para reintentar, C para cambiar cámara y Enter para continuar al terminar.';
+    instructions.style.lineHeight = '1.6';
+    help.append(helpTitle,instructions);
+    const erase = document.createElement('button');
+    erase.type = 'button';
+    erase.textContent = 'Borrar estadísticas locales';
+    erase.onclick = () => {
+      if (confirm('¿Borrar solo las estadísticas? Tus niveles y compras del juego se conservan.')) window.PulsoInsights.reset();
+    };
+    box.append(heading,stats,share,help,erase);
     parent.appendChild(box);
     box.addEventListener('toggle',refresh);
     window.addEventListener('pulso:progress',refresh);
