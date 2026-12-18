@@ -132,7 +132,10 @@ function fallClear() {
 function fallStart() {
   fallClear();
   const th = mode === 'extreme' ? PIT_THEMES.dark : pitThemeFor(cur.house);
-  fallA = { t:0, hit:false, th, y0:S.p[1], p:[S.p[0], S.p[1], S.p[2]], v:[S.v[0] * .45, Math.min(S.v[1], 0) - .6, S.v[2] * .45], w:[rand(-7, 7), rand(-3, 3), rand(-7, 7)], q:new THREE.Quaternion(S.q[0], S.q[1], S.q[2], S.q[3]) };
+  const rect = HZ?.lv ? pitRects(HZ.rows).find(r => r.ch !== 'n' && S.p[0] >= r.x0 && S.p[0] <= r.x1 && S.p[2] >= r.k0 * STEP_D - .075 && S.p[2] <= (r.k1 + 1) * STEP_D) : null;
+  const floorY = rect ? -(rect.k1 + 1) * STEP_H - (th.surf ? 1.5 : 5) : S.p[1] - (th.surf ? 1.9 : 5);
+  bottle.visible = true;
+  fallA = { t:0, hit:false, th, floorY, rect, y0:S.p[1], p:[S.p[0], S.p[1], S.p[2]], v:[S.v[0] * .45, Math.min(S.v[1], 0) - .6, S.v[2] * .45], w:[rand(-7, 7), rand(-3, 3), rand(-7, 7)], q:new THREE.Quaternion(S.q[0], S.q[1], S.q[2], S.q[3]) };
   slowT = 0; timeScale = 1; audio.fall(th.kind);
 }
 function fallBurst(p, th) {
@@ -163,12 +166,17 @@ function fallFrame(dt) {
   if (!A.hit) {
     const d = dt * (A.t < 1.2 ? .42 : .8);
     A.v[1] -= 30 * d; for (let i = 0; i < 3; i++) A.p[i] += A.v[i] * d;
+    if (A.rect) {
+      A.p[0] = clamp(A.p[0], A.rect.x0 + .02, A.rect.x1 - .02);
+      A.p[2] = clamp(A.p[2], A.rect.k0 * STEP_D + .02, (A.rect.k1 + 1) * STEP_D - .02);
+    }
+    A.p[1] = Math.max(A.floorY + .12, A.p[1]);
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(A.w[0] * d, A.w[1] * d, A.w[2] * d));
     A.q.premultiply(q).normalize();
     bottle.position.set(A.p[0], A.p[1], A.p[2]); bottle.quaternion.copy(A.q);
     $('vig').style.opacity = Math.min(.55, A.t * .4);
-    if (A.y0 - A.p[1] > (A.th.surf ? 1.9 : 3.4)) {
-      A.hit = true; S.p = [A.p[0], A.p[1], A.p[2]]; S.q = [A.q.x, A.q.y, A.q.z, A.q.w];
+    if (A.p[1] <= A.floorY + .12) {
+      A.hit = true; A.hitAt = A.t; S.p = [A.p[0], A.p[1], A.p[2]]; S.q = [A.q.x, A.q.y, A.q.z, A.q.w];
       fallBurst([A.p[0], A.p[1] + .1, A.p[2]], A.th);
       bottle.visible = false; $('sint').textContent = '0%'; audio.shatter(cur.bottle); audio.fallHit(A.th.kind); integrity = 0; shake = .16; flash();
       $('vig').style.opacity = 0;
@@ -301,7 +309,7 @@ function updateCamera(dt) {
   const p = bottle.position, portrait = camera.aspect < .8;
   camera.fov = portrait ? 68 : 50;
   if (state === 'aim' || state === 'push') { wantP.set(0, portrait ? 4.25 : 3.1, portrait ? -2.75 : -3.05); wantL.set(0, portrait ? -3.3 : -1.8, portrait ? 3.5 : 2.7); if (portrait) camera.fov = 70; wantP.y += ORIGIN.y; wantL.y += ORIGIN.y; wantP.z += ORIGIN.z - START_Z; wantL.z += ORIGIN.z - START_Z; if (HZ) { wantP.y += portrait ? 1.5 : 1.9; wantL.y -= .5; } }
-  else if (fallA) { if (!fallA.hit) { wantP.set(p.x * .5, fallA.y0 + 3.3, p.z - 2.5); wantL.set(p.x, p.y + .6, p.z); } else { wantP.set(p.x * .4, fallA.y0 + 3.7, p.z - 2.9); wantL.set(p.x, fallA.y0 - .8, p.z); } }
+  else if (fallA) { if (!fallA.hit) { wantP.set(p.x, p.y + 1.35, p.z - 1.65); wantL.set(p.x, p.y, p.z); } else { wantP.set(p.x, p.y + 1.6, p.z - 1.8); wantL.set(p.x, p.y, p.z); } }
   else if (state === 'end' && integrity === 0 && replayT < 0) { wantP.set(p.x * .4, p.y + 1.25, p.z - 1.35); wantL.set(p.x * .7, p.y - .3, p.z + .45); }
   else if (camMode === 1) { wantP.set(p.x < 0 ? 1.3 : -1.3, p.y + 1.05, p.z - .75); wantL.set(p.x, p.y - .1, p.z + .35); }
   else if (camMode === 2) { wantP.set(p.x * .9, p.y + .62, p.z - 1.05); wantL.set(p.x, p.y - .2, p.z + 1.2); }
@@ -380,7 +388,7 @@ function frame(now) {
     bottle.position.set(...frames[i].p); bottle.quaternion.set(...frames[i].q);
     if (replayT > frames[frames.length - 1].t + .5) { replayT = -1; $('result').classList.remove('hide'); if (recorder?.state === 'recording') recorder.stop(); }
   }
-  if (state === 'end') { endT += raw; if (pending && endT > pending.delay) showResult(); }
+  if (state === 'end') { endT += raw; if (pending && endT > pending.delay && (!fallA || (fallA.hit && fallA.t - fallA.hitAt >= .65))) showResult(); }
 
   fallFrame(raw); juiceFrame(raw, clock); gagFrame(dt); readableFrame(clock); xtFrame(raw, clock); gloveFrame(raw);
   updateFx(dt); updatePuffs(dt); updateLiquid(Math.max(dt, .001));
