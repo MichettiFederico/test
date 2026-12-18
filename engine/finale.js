@@ -265,7 +265,7 @@ addEventListener('keydown', (e) => {
     powerUI(); if (k === ' ') shoot();
   }
 });
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (!directRender) composer.setSize(innerWidth, innerHeight); });
 
 $('goal').addEventListener('click', () => $('goal').remove());
 addEventListener('keydown', (e) => { const g = $('goal'); if (!g) return; e.stopImmediatePropagation(); if ([' ', 'Enter', 'Escape'].includes(e.key)) { e.preventDefault(); g.remove(); } }, true);
@@ -334,7 +334,7 @@ function updateLiquid(dt) {
 let last = performance.now(), clock = 0, firstFrameRendered = false;
 document.addEventListener('visibilitychange', () => { last = performance.now(); accum = 0; });
 const perf = { t:0, n:0, level:0, warm:2 };
-let directRender = DIRECT_RENDER || !FULL_EFFECTS;
+const directRender = DIRECT_RENDER || !FULL_EFFECTS;
 function autoQuality(dt) {
   if (document.hidden || dt > .5 || perf.level >= 3 || recorder || QUALITY_MODE !== 'auto') return;
   if (perf.warm > 0) { perf.warm -= dt; return; }
@@ -342,9 +342,8 @@ function autoQuality(dt) {
   if (perf.t < 3) return;
   if (perf.n / perf.t < (mobile ? 42 : 38)) {
     perf.level++;
-    if (mobile) { const r = Math.min(devicePixelRatio || 1, [1.75, 1.35, 1][perf.level - 1]); renderer.setPixelRatio(r); composer.setPixelRatio(r); if (perf.level >= 2 && ao) ao.enabled = false; if (perf.level >= 3 && bloom) bloom.enabled = false; perf.warm = 1.5; perf.t = 0; perf.n = 0; return; }
     const r = Math.min(renderer.getPixelRatio(), [0.85, 0.7, 0.6][perf.level - 1]);
-    renderer.setPixelRatio(r); composer.setPixelRatio(r);
+    renderer.setPixelRatio(r); if (!directRender) composer.setPixelRatio(r);
     if (perf.level >= 2) renderer.shadowMap.enabled = false;
     perf.warm = 1.5;
   }
