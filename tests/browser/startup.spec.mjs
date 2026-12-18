@@ -50,6 +50,22 @@ test('arranca con render WebGL y recupera la escena al recargar', async ({ page 
   await expect(page.locator('#loading')).toHaveClass(/hide/);
   expect(errors, errors.join('\n')).toEqual([]);
 
+  // Regression: repeated level changes and a shot must not break the game API.
+  await page.evaluate(() => {
+    window.__game.level(1);
+    window.__game.level(2);
+    window.__game.level(0);
+  });
+  await expect.poll(() => page.evaluate(() => window.__game?.info()?.state)).toBe('aim');
+  await page.evaluate(() => window.__game.shot(60, 0));
+  await expect.poll(() => page.evaluate(() => {
+    const state = window.__game?.info()?.state;
+    return state === 'roll' || state === 'end';
+  }), { timeout: 12_000 }).toBe(true);
+  await page.evaluate(() => window.__game.level(0));
+  await expect.poll(() => page.evaluate(() => window.__game?.info()?.state)).toBe('aim');
+  expect(errors, errors.join('\\n')).toEqual([]);
+
   await mkdir('test-results', { recursive: true });
   // A real newline is required for machine-readable NDJSON.
   await appendFile('test-results/startup-metrics.ndjson',
