@@ -333,7 +333,8 @@ function updateLiquid(dt) {
 
 let last = performance.now(), clock = 0, firstFrameRendered = false;
 document.addEventListener('visibilitychange', () => { last = performance.now(); accum = 0; });
-const perf = { t:0, n:0, level:0, warm:4 };
+const perf = { t:0, n:0, level:0, warm:2 };
+let directRender = DIRECT_RENDER || !FULL_EFFECTS;
 function autoQuality(dt) {
   if (document.hidden || dt > .5 || perf.level >= 3 || recorder || QUALITY_MODE !== 'auto') return;
   if (perf.warm > 0) { perf.warm -= dt; return; }
@@ -342,9 +343,9 @@ function autoQuality(dt) {
   if (perf.n / perf.t < (mobile ? 42 : 38)) {
     perf.level++;
     if (mobile) { const r = Math.min(devicePixelRatio || 1, [1.75, 1.35, 1][perf.level - 1]); renderer.setPixelRatio(r); composer.setPixelRatio(r); if (perf.level >= 2 && ao) ao.enabled = false; if (perf.level >= 3 && bloom) bloom.enabled = false; perf.warm = 1.5; perf.t = 0; perf.n = 0; return; }
-    if (perf.level === 1 && ao) ao.enabled = false;
-    if (perf.level === 2 && bloom) bloom.enabled = false;
-    if (perf.level === 3) { renderer.setPixelRatio(.8); composer.setPixelRatio(.8); }
+    const r = Math.min(renderer.getPixelRatio(), [0.85, 0.7, 0.6][perf.level - 1]);
+    renderer.setPixelRatio(r); composer.setPixelRatio(r);
+    if (perf.level >= 2) renderer.shadowMap.enabled = false;
     perf.warm = 1.5;
   }
   perf.t = 0; perf.n = 0;
@@ -418,7 +419,7 @@ function frame(now) {
   $('midretry').classList.toggle('hide', !canMidRetry());
   pitFrame(clock);
   film.uniforms.time.value = clock % 10;
-  composer.render();
+  if (directRender) renderer.render(scene, camera); else composer.render();
   window.PulsoCinema?.onFrame?.({state,power,angle,step:S.maxStep,totalSteps:NUM_STEPS,integrity});
   if (!firstFrameRendered) { firstFrameRendered = true; window.__bootOK?.(); }
 }
