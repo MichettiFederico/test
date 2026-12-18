@@ -6898,7 +6898,7 @@ function shoot() {
   if (state !== 'aim' || power < .005) return;
   const p = Math.round(power * 100), deg = Math.round(angle * 360 / Math.PI) / 2;
   power = p / 100; angle = deg * Math.PI / 180;
-  lastShot = { p, a:deg }; attempts++;
+  lastShot = { p, a:deg }; attempts++; window.PulsoInsights?.record('shot',{mode,level:levelIdx+1});
   wildShot();
   state = 'push'; launchT = 0; $('hint').classList.add('hide');
   if (!save.seen) { save.seen = true; persist(); }
@@ -6982,6 +6982,7 @@ function finish(kind) {
   if (mode === 'extreme') return xtFinish(kind);
   state = 'end'; endT = 0; if (lastShot) { hist.push({ p:lastShot.p, kind }); hist = hist.slice(-12); renderHist(); } audio.stopMotion(); audio.roll(0, false, cur.bottle, cur.house);
   if (frames.length) setGhost(frames.filter((_, i) => i % 3 === 0).map((f) => f.p));
+  window.PulsoInsights?.record(kind === 'win' ? 'win' : 'fail',{mode,level:levelIdx+1,reason:kind});
   const win = kind === 'win', n = got.filter(Boolean).length;
   const ref = refOf(cur.house, cur.bottle);
   const dist = Math.hypot(S.p[0] - target.position.x, S.p[2] - target.position.z);
@@ -8755,5 +8756,6 @@ try {
 }
 </script>
 <script src="./performance-and-accessibility.js" defer></script>
+<script src="./player-experience.js" defer></script>
 </body>
 </html>
