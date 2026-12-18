@@ -5,7 +5,7 @@
   'use strict';
   if (window.PulsoDesktop) return;
   const KEY='pulso_desktop_preferences_v1';
-  const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}};
+  const read=()=>{try{const value=JSON.parse(localStorage.getItem(KEY)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch{return {}}};
   const prefs={showGuide:read().showGuide!==false,showShortcuts:read().showShortcuts!==false};
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}};
   const css=document.createElement('style');
@@ -35,6 +35,7 @@
   }
   function coach(){
     if(!desktop.matches||!prefs.showGuide||hasPlayed()||document.getElementById('pf-desktop-coach'))return;
+    document.getElementById('pulso-first-play')?.remove();
     const panel=document.createElement('section');panel.id='pf-desktop-coach';panel.setAttribute('aria-label','Guía para comenzar');
     panel.innerHTML='<h2>Tu primera bajada</h2><p>La botella es la protagonista. Ajustá la fuerza y el ángulo para llegar intacto al final de la escalera.</p><p><kbd>←</kbd> <kbd>→</kbd> ángulo &nbsp; <kbd>↑</kbd> <kbd>↓</kbd> potencia<br><kbd>Espacio</kbd> lanzar &nbsp; <kbd>R</kbd> repetir</p>';
     const start=document.createElement('button');start.textContent='¡A jugar!';start.onclick=()=>dismissCoach();
@@ -76,6 +77,12 @@
     guide.onclick=()=>{prefs.showGuide=true;save();coach();target.open=false;};
     options.append(guide);target.append(options);return true;
   }
-  if(!attachSettings())window.addEventListener('pulso:ready',attachSettings,{once:true});
+  if(!attachSettings()){
+    window.addEventListener('pulso:ready',attachSettings,{once:true});
+    // Guard against a late settings mount without polling forever.
+    const observer=new MutationObserver(()=>{if(attachSettings())observer.disconnect();});
+    observer.observe(document.body,{childList:true,subtree:true});
+    window.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
+  }
   window.PulsoDesktop=Object.freeze({getSettings:()=>({...prefs}),showGuide:()=>{prefs.showGuide=true;save();coach();}});
 })();
