@@ -305,15 +305,17 @@ const memoryGB = Number(navigator.deviceMemory || 8);
 // En celulares: siempre calidad completa. Solo si el teléfono llegó a cortar WebGL por memoria, se baja la resolución (no los efectos).
 let gpuSafe = false; try { gpuSafe = Date.now() - (+localStorage.getItem('pulso_gpu_safe') || 0) < 864e5; } catch (_) {}
 const QUALITY_MODE = (() => { try { return localStorage.getItem('pulso_quality_mode') || 'auto'; } catch { return 'auto'; } })();
-const LOW_POWER = QUALITY_MODE === 'low' || (QUALITY_MODE !== 'high' && !mobile && (cores <= 4 || memoryGB <= 4));
+const LOW_POWER = QUALITY_MODE === 'low' || (QUALITY_MODE === 'auto' && (cores <= 4 || memoryGB <= 4 || gpuSafe));
+const FULL_EFFECTS = QUALITY_MODE === 'high';
+const DIRECT_RENDER = LOW_POWER;
 const renderer = new THREE.WebGLRenderer({ antialias:!LOW_POWER, powerPreference:LOW_POWER ? 'low-power' : 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, QUALITY_MODE === 'low' ? .8 : QUALITY_MODE === 'balanced' ? 1.25 : mobile ? (gpuSafe ? 1.5 : 2) : LOW_POWER ? 1 : 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, QUALITY_MODE === 'low' ? .8 : LOW_POWER ? .85 : FULL_EFFECTS ? 1.5 : 1));
 renderer.domElement.addEventListener('webglcontextlost', () => {
   if (!mobile || gpuSafe) return;
   try { localStorage.setItem('pulso_gpu_safe', Date.now()); if (localStorage.getItem('pulso_gpu_safe')) location.reload(); } catch (_) {}
 });
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = !LOW_POWER; renderer.shadowMap.type = FULL_EFFECTS ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 renderer.localClippingEnabled = true;
 $('gl').appendChild(renderer.domElement);
@@ -327,7 +329,7 @@ scene.environmentIntensity = .5;
 const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3b2a1e, .55); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe0b0, 2.3);
 sun.position.set(2.6, 6.5, 6.5); sun.target.position.set(0, -2.2, 3.6);
-sun.castShadow = true; sun.shadow.mapSize.setScalar(LOW_POWER ? 1024 : 2048);
+sun.castShadow = true; sun.shadow.mapSize.setScalar(FULL_EFFECTS ? 2048 : 1024);
 Object.assign(sun.shadow.camera, { left:-6, right:6, top:7, bottom:-7, near:.5, far:20 });
 sun.shadow.bias = -.0003; sun.shadow.normalBias = .015; sun.shadow.radius = 4;
 scene.add(sun, sun.target);
@@ -335,14 +337,14 @@ scene.add(sun, sun.target);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 let ao = null;
-if (!LOW_POWER) {
+if (FULL_EFFECTS) {
   ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
   ao.updateGtaoMaterial({ radius:.22, distanceExponent:1.5, thickness:1, scale:1.0, samples:8 });
   const hideAO = ao.overrideVisibility.bind(ao);
   ao.overrideVisibility = function () { hideAO(); this.scene.traverse((o) => { if (o.userData.noAO) o.visible = false; }); };
   composer.addPass(ao);
 }
-const bloom = LOW_POWER ? null : new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .18, .4, .98);
+const bloom = !FULL_EFFECTS ? null : new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .18, .4, .98);
 if (bloom) composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const film = new ShaderPass({
@@ -357,7 +359,7 @@ const film = new ShaderPass({
       c += (fract(sin(dot(vUv * 913.7 + time, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .028;
       gl_FragColor = vec4(c, 1.0); }`
 });
-if (!LOW_POWER) composer.addPass(film);
+if (FULL_EFFECTS) composer.addPass(film);
 
 /* ---------- texturas procedurales (color + relieve) ---------- */
 const perm = Array.from({ length:512 }, () => Math.random());
