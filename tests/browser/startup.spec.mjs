@@ -1,26 +1,60 @@
 import { test, expect } from '@playwright/test';
 import { mkdir, appendFile } from 'node:fs/promises';
+
 const budgetMs = Number(process.env.PULSO_STARTUP_BUDGET_MS || 25_000);
-test('inicia, dibuja y permite reiniciar sin error fatal', async ({page}, testInfo) => {
-  const errors=[];
-  page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('/', {waitUntil:'domcontentloaded'});
-  const start=await page.evaluate(()=>performance.timeOrigin);
-  await expect.poll(async()=>page.evaluate(()=>window.__pulsoGameReady===true), {timeout:budgetMs}).toBe(true);
+
+test('arranca con render WebGL y recupera la escena al recargar', async ({ page }, testInfo) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  async function waitForReady() {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect.poll(() => page.evaluate(() => window.__pulsoGameReady === true), {
+      timeout: budgetMs,
+    }).toBe(true);
+    await expect(page.locator('#pulso-startup-recovery')).toHaveCount(0);
+    await expect(page.locator('#loading')).toHaveClass(/hide/);
+    await expect.poll(() => page.evaluate(() =>
+      !!window.__game && document.querySelectorAll('canvas').length > 0
+    )).toBe(true);
+  }
+
+  await waitForReady();
+  const metrics = await page.evaluate(() => {
+    const navigation = performance.getEntriesByType('navigation')[0];
+    return {
+      browser: navigator.userAgent,
+      startupMs: Math.round(performance.now()),
+      firstContentfulPaintMs: performance.getEntriesByType('paint')
+        .find(p => p.name === 'first-contentful-paint')?.startTime ?? null,
+      domContentLoadedMs: navigation ? Math.round(navigation.domContentLoadedEventEnd) : null,
+      resources: performance.getEntriesByType('resource').map(r => ({
+        path: new URL(r.name).pathname,
+        durationMs: Math.round(r.duration),
+        transferBytes: r.transferSize,
+        decodedBytes: r.decodedBodySize,
+      })),
+      canvasCount: document.querySelectorAll('canvas').length,
+      gameAvailable: !!window.__game,
+    };
+  });
+  expect(metrics.startupMs).toBeLessThan(budgetMs);
+  expect(errors, errors.join('\n')).toEqual([]);
+
+  // Reload is the player-visible recovery route: a broken reload must fail CI.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => window.__pulsoGameReady === true), {
+    timeout: budgetMs,
+  }).toBe(true);
   await expect(page.locator('#pulso-startup-recovery')).toHaveCount(0);
   await expect(page.locator('#loading')).toHaveClass(/hide/);
-  const metrics=await page.evaluate(()=>({
-    browser:navigator.userAgent,
-    startupMs: Math.round(performance.now()),
-    resources: performance.getEntriesByType('resource').map(r=>({name:new URL(r.name).pathname,durationMs:Math.round(r.duration),transferBytes:r.transferSize,decodedBytes:r.decodedBodySize})),
-    firstPaint:performance.getEntriesByType('paint').find(p=>p.name==='first-contentful-paint')?.startTime ?? null,
-    canvasCount:document.querySelectorAll('canvas').length,
-    gameAvailable:!!window.__game
-  }));
-  expect(metrics.gameAvailable).toBe(true);
-  expect(metrics.canvasCount).toBeGreaterThan(0);
-  expect(errors,errors.join('\\n')).toEqual([]);
-  await mkdir('test-results',{recursive:true});
-  await appendFile('test-results/startup-metrics.ndjson',JSON.stringify({project:testInfo.project.name,...metrics})+'\\n');
-  await testInfo.attach('startup-metrics',{body:JSON.stringify(metrics,null,2),contentType:'application/json'});
+  expect(errors, errors.join('\n')).toEqual([]);
+
+  await mkdir('test-results', { recursive: true });
+  // A real newline is required for machine-readable NDJSON.
+  await appendFile('test-results/startup-metrics.ndjson',
+    JSON.stringify({ project: testInfo.project.name, ...metrics }) + '\n');
+  await testInfo.attach('startup-metrics', {
+    body: JSON.stringify(metrics, null, 2),
+    contentType: 'application/json',
+  });
 });
