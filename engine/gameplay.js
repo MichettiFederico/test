@@ -527,8 +527,52 @@ function refreshOpeningArt() {
       else if(levelIdx>=6)m.rotation.z=(levelIdx%5)*Math.PI/10;
     }
   }
+  // Architectural detailing: batch the tread inlays, landing border and riser panels.
+  // All pieces are flush visual overlays, never colliders or artificial walls.
+  const chapter=Math.floor(levelIdx/12), pattern=levelIdx%6;
+  const panels=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),dark,NUM_STEPS*10+8);
+  const accents=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),pale,NUM_STEPS*20+16);
+  const q=new THREE.Quaternion(), p=new THREE.Vector3(), scale=new THREE.Vector3();
+  let pn=0,an=0;
+  function inset(batch,index,x,yy,z,w,h,d){
+    p.set(x,yy,z);scale.set(w,h,d);matrix.compose(p,q,scale);batch.setMatrixAt(index,matrix);
+  }
+  const cw=STAIR_W/10;
+  for(let k=0;k<NUM_STEPS;k++){
+    const row=HZ?.rows?.[k]||'##########', top=-(k+1)*STEP_H;
+    for(let j=0;j<10;j++){
+      if(row[j]!=='#')continue;
+      const x=-STAIR_W/2+(j+.5)*cw;
+      inset(panels,pn++,x,top+.012,(k+.12)*STEP_D,cw-.018,.008,.045);
+      if((j+pattern)%3===0){
+        inset(accents,an++,x,top+.016,(k+.12)*STEP_D,.055,.009,.047);
+      }
+      if(chapter>=2 && (j===0||j===9)){
+        inset(accents,an++,x,top+.016,(k+.48)*STEP_D,.025,.009,.19);
+      }
+    }
+  }
+  for(const side of [-1,1]){
+    for(let j=0;j<4;j++){
+      inset(panels,pn++,side*(STAIR_W/2-.075),y+.012,BOTTOM_Z+(j+.5)*FLOOR_D/4,.085,.008,FLOOR_D/4-.045);
+      inset(accents,an++,side*(STAIR_W/2-.075),y+.017,BOTTOM_Z+(j+.5)*FLOOR_D/4,.035,.008,.16);
+    }
+  }
+  panels.count=pn;accents.count=an;
+  panels.instanceMatrix.needsUpdate=true;accents.instanceMatrix.needsUpdate=true;
+  openingArt.add(panels,accents);
+  // Goal is a readable, exact-radius disc with a restrained outer accent.
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(.55,64),new THREE.MeshBasicMaterial({color:accent,transparent:true,opacity:.13,depthWrite:false,side:THREE.DoubleSide}));
+  disc.rotation.x=-Math.PI/2;disc.position.set(target.position.x,y+.009,target.position.z);openingArt.add(disc);
+  const ticks=new THREE.InstancedMesh(new THREE.BoxGeometry(.025,.008,.045),trim,12);
+  for(let j=0;j<12;j++){
+    const a=j*Math.PI/6;
+    p.set(target.position.x+Math.sin(a)*.53,y+.023,target.position.z+Math.cos(a)*.53);
+    q.setFromAxisAngle(new THREE.Vector3(0,1,0),a);scale.set(1,1,1);matrix.compose(p,q,scale);ticks.setMatrixAt(j,matrix);
+  }
+  ticks.instanceMatrix.needsUpdate=true;openingArt.add(ticks);
   // A soft concentric halo reinforces the actual target without changing its radius.
-  const halo=new THREE.Mesh(new THREE.RingGeometry(.59,.62,48),new THREE.MeshBasicMaterial({color:accent,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide}));
+  const halo=new THREE.Mesh(new THREE.RingGeometry(.535,.55,64),new THREE.MeshBasicMaterial({color:accent,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide}));
   halo.rotation.x=-Math.PI/2;halo.position.set(target.position.x,y+.028,target.position.z);openingArt.add(halo);
 }
 function reset() {
