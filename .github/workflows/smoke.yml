@@ -19,5 +19,10 @@ jobs:
           node --check performance-and-accessibility.js
           node --check player-experience.js
           node --check startup-guard.js
+          node --check cinematic-experience.js
+          node --check desktop-experience.js
       - name: Validate entry point and linked scripts
-        run: node tests/smoke.mjs
+        run: |
+          node tests/smoke.mjs
+          node tests/cinematic.mjs
+          node tests/desktop.mjs

@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+const html=readFileSync('index.html','utf8');
+const file='desktop-experience.js';
+assert.ok(existsSync(file),'PC experience module exists');
+assert.ok(html.includes('src="./'+file+'"'),'PC experience loads in game');
+const code=readFileSync(file,'utf8');
+for(const term of ['pulso:ready','pulso:progress','fullscreenEnabled','showGuide','prefers-reduced-motion','pulso-settings'])assert.ok(code.includes(term),'missing '+term);
+assert.equal(spawnSync(process.execPath,['--check',file],{encoding:'utf8'}).status,0,'Desktop module has valid syntax');
+console.log('PC experience smoke checks passed.');
