@@ -424,7 +424,29 @@ function reset() {
   camPos.set(0, 3.9, -3.05); camLook.set(0, -2.45, 2.7); shake = 0;
 }
 function syncBottle() { bottle.position.set(...S.p); bottle.quaternion.set(...S.q); }
-function loadLevel(i) { i = Math.max(0, Math.min(LEVELS.length - 1, Number.isFinite(+i) ? Math.trunc(+i) : 0)); mode = 'level'; levelIdx = i; save.level = i + 1; persist(); attempts = 0; const L = LEVELS[i]; dailyContent = null; setup(L.house, L.bottle); }
+const storyChapters = [
+  ['La cocina de madrugada','03:14 AM — No hagas ruido','La alfombra del living te espera.'],
+  ['El departamento en mudanza','Última caja — No te quedes atrás','El camión está por salir.'],
+  ['La casona de la abuela','La reliquia — Que nadie se entere','Hasta el reloj contiene la respiración.'],
+  ['La terraza de la fiesta','Falta un minuto para el brindis','La fiesta te espera abajo.'],
+  ['La bodega subterránea','La última botella — Hacé historia','El estante dorado te espera.']
+];
+function storyChapter(i) { return storyChapters[Math.min(4, Math.floor(i * 5 / Math.max(1, LEVELS.length)))]; }
+let storyTimer;
+function storyIntro(i) {
+  clearTimeout(storyTimer);
+  document.getElementById('pulso-story-intro')?.remove();
+  const [name,line] = storyChapter(i);
+  const card = document.createElement('div');
+  card.id = 'pulso-story-intro';
+  card.setAttribute('role','status');
+  card.style.cssText = 'position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;text-align:center;color:#fff;text-shadow:0 2px 5px #000;font:600 15px system-ui;max-width:80vw';
+  const title = document.createElement('div'); title.textContent = name; title.style.cssText='font-size:22px;color:#ffd36a';
+  const subtitle = document.createElement('div'); subtitle.textContent = line;
+  card.append(title,subtitle); document.body.append(card);
+  storyTimer = setTimeout(()=>card.remove(),2400);
+}
+function loadLevel(i) { i = Math.max(0, Math.min(LEVELS.length - 1, Number.isFinite(+i) ? Math.trunc(+i) : 0)); mode = 'level'; levelIdx = i; save.level = i + 1; persist(); attempts = 0; const L = LEVELS[i]; dailyContent = null; setup(L.house, L.bottle); storyIntro(i); }
 function nextRun() {
   // la dificultad sube con la racha
   const n = comboKeys.length, lo = Math.min(n - 8, run.count * 3), k = comboKeys[lo + Math.floor(Math.random() * 8)].split('_');
@@ -631,6 +653,7 @@ function showResult() {
   $('rtitle').textContent = r.title; $('rtitle').style.color = r.win ? '#8fe3b8' : '#ff8a8a';
   $('rstars').innerHTML = r.win && mode === 'level' ? r.stars.map((s, i) => `<span class="${s ? 'got' : ''}" style="animation-delay:${i * .22}s">★</span>`).join('') : '';
   $('rlines').innerHTML = r.lines.join(' · ');
+  if (mode === 'level') { const line = document.createElement('div'); line.textContent = r.win ? (integrity >= 99 ? 'Impecable. Ni una gota de drama.' : 'Casi… todavía sirve.') : 'La última botella merece otra oportunidad.'; $('rlines').append(line); }
   const nu = nextUnlock();
   $('rcoins').innerHTML = r.gain ? `<b>+${r.gain}</b> monedas${nu ? `<div class="mini"><i style="width:${Math.min(100, save.coins / nu[1] * 100)}%"></i></div><span class="small">${save.coins >= nu[1] ? `¡Ya podés desbloquear ${nu[0]}!` : `Faltan ${nu[1] - save.coins} para ${nu[0]}`}</span>` : ''}` : '';
   if (r.gain) flyCoins(Math.min(12, r.gain));
