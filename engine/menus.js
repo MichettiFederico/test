@@ -77,6 +77,7 @@ function openSheet(kind, goingBack = false) {
     const g = grid(); g.classList.add('big');
     card(g, '🏆 Niveles', `${LEVEL_CAP} niveles · ${totalStars()}/${LEVEL_CAP * 3} ★ · desbloqueado ${Math.min(save.unlocked, LEVEL_CAP)}/${LEVEL_CAP}`, mode === 'level', () => openSheet('levels'));
     card(g, '💀 Niveles extremos', `40 niveles, de fácil a extremo<br>${Object.keys(save.xt2).length}/${XT_LEVELS.length} superados`, mode === 'extreme', () => openSheet('extreme'));
+    card(g, '🌿 Zen', 'Practicá a tu ritmo · sin daño por impactos ni presión por puntos', mode === 'zen', () => { closeSheet(); startMode('zen'); });
     card(g, '🏠 Libre', `Ganá monedas con tus casas y botellas<br>${save.ownH.length}/${HOUSE_IDS.length} casas · ${save.ownB.length}/${Object.keys(BOTTLES).length} botellas`, mode === 'free', () => { closeSheet(); startMode('free'); });
     card(g, '🔥 Racha', `3 vidas, monedas extra. Récord ${save.bestRun}`, mode === 'run', () => { closeSheet(); startMode('run'); });
     card(g, '♾️ Modo infinito', `Obstáculos aleatorios, dificultad creciente y récord: ${save.bestInf} pts`, mode === 'infinite', () => { closeSheet(); startMode('infinite'); });
