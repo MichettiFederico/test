@@ -414,13 +414,35 @@ function architecturalFinish(id,A) {
     batch.count=n;batch.instanceMatrix.needsUpdate=true;batch.receiveShadow=true;group.add(batch);
   }
 }
+// Distant silhouettes add parallax and scale without touching the playable stairs.
+function landscapeDepth(id,A){
+  const natural=['rio','beach','ovejas','maya','cabin','dojo','egypt','pirata'];
+  const urban=['tokyo','newyork','paris','cyber','loft'];
+  if(!natural.includes(id)&&!urban.includes(id))return;
+  const city=urban.includes(id), count=LOW_POWER?12:24;
+  const tint=new THREE.Color(A.k?.[1]||A.s[2]);
+  const mat=std(tint.clone().lerp(new THREE.Color(A.s[1]),.25),.94);
+  const geo=city?new THREE.BoxGeometry(1,1,1):new THREE.ConeGeometry(1,1,5);
+  const batch=new THREE.InstancedMesh(geo,mat,count);
+  const m=new THREE.Matrix4(), p=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3();
+  for(let i=0;i<count;i++){
+    const side=i%2?1:-1,j=Math.floor(i/2),z=4+j*3.1;
+    const wave=.5+.5*Math.sin(i*2.399+id.length);
+    const h=city?3+wave*9:2+wave*5;
+    p.set(side*(10+wave*7),-10+h/2,z);
+    q.setFromAxisAngle(new THREE.Vector3(0,1,0),city?0:i*.7);
+    sc.set(city?1.5+wave*2:3+wave*3,h,city?2+wave*2:3+wave*3);
+    m.compose(p,q,sc);batch.setMatrixAt(i,m);
+  }
+  batch.instanceMatrix.needsUpdate=true;houseGroup.add(batch);
+}
 function ambBuild(id) {
   const A = AMB[id];
   ambGrade(id);
   if (!A) { cozyHouse(id); return; }
   ambHaloTex ||= canvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
   houseGroup.traverse((o) => { if (o.isPoints && o.material.isPointsMaterial && !o.material.map) { o.material.map = ambHaloTex; o.material.needsUpdate = true; } });
-  ambStairs(A); architecturalFinish(id,A); ambSky(A); ambGround(A); ambParticles({...A,p:A.p ? [A.p[0],A.p[1]*.65,...A.p.slice(2)] : null}); ambLamps(A); cozyHouse(id); cozyRain(id); cozyHearth(id);
+  ambStairs(A); architecturalFinish(id,A); landscapeDepth(id,A); ambSky(A); ambGround(A); ambParticles({...A,p:A.p ? [A.p[0],A.p[1]*.65,...A.p.slice(2)] : null}); ambLamps(A); cozyHouse(id); cozyRain(id); cozyHearth(id);
   houseAnim.forEach((f) => f(0));
 }
 /* ---------- pozos de la campaña ---------- */
