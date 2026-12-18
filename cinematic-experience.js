@@ -7,7 +7,7 @@
   if (window.PulsoCinema) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const saved = (() => { try { return JSON.parse(localStorage.getItem('pulso_cinema_v1') || '{}'); } catch { return {}; } })();
-  const settings = { effects: saved?.effects !== false, sound: saved?.sound !== false };
+  const settings = { effects: saved?.effects !== false, sound: saved?.sound !== false, hud: saved?.hud !== false, haptics: saved?.haptics !== false };
   const persist = () => { try { localStorage.setItem('pulso_cinema_v1',JSON.stringify(settings)); } catch {} };
   const css = document.createElement('style');
   css.textContent = `
@@ -42,6 +42,17 @@
   chip.setAttribute('aria-hidden','true');
   chip.hidden = true;
   document.body.append(chip);
+  const precision=document.createElement('div');
+  precision.id='pf-precision-hud';precision.setAttribute('aria-hidden','true');
+  precision.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:7;pointer-events:none;color:#ffe5ad;background:#101521b8;padding:6px 12px;border-radius:10px;font:600 12px system-ui';
+  precision.hidden=true;document.body.append(precision);
+  let lastImpact=0,lastFrame=0;
+  function onFrame({state,power,angle,step,totalSteps,integrity}){
+    const now=performance.now();if(now-lastFrame<100)return;lastFrame=now;
+    precision.hidden=!settings.hud||!['aim','roll'].includes(state);
+    if(!precision.hidden)precision.textContent=state==='aim'?Math.round(power*100)+'% potencia · '+(angle*180/Math.PI).toFixed(1)+'°':step+'/'+totalSteps+' escalones · '+Math.max(0,Math.round(integrity))+'%';
+  }
+  function onImpact(strength){const now=performance.now();if(now-lastImpact<250||strength<.55)return;lastImpact=now;if(settings.haptics&&!reduce.matches)try{navigator.vibrate?.(strength>.85?18:8)}catch{};}
   let timer = 0, previousState = null, previousIntegrity = 100, lastShot = 0;
   function clearEffect() {
     clearTimeout(timer);
@@ -133,8 +144,10 @@
     audioCheck.type='checkbox';audioCheck.checked=settings.sound;
     audio.append(audioCheck,document.createTextNode(' Audio de impactos extra'));
     audioCheck.onchange=()=>{settings.sound=audioCheck.checked;persist();};
-    wrap.append(fx,audio);settingsPanel.append(wrap);return true;
+    wrap.append(fx,audio);
+    for(const [key,label] of [['hud',' HUD de precisión'],['haptics',' Vibración de impactos']]){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=settings[key];i.onchange=()=>{settings[key]=i.checked;persist();};l.append(i,document.createTextNode(label));wrap.append(l);}
+    settingsPanel.append(wrap);return true;
   }
   if(!addSettings())window.addEventListener('pulso:ready',addSettings,{once:true});
-  window.PulsoCinema=Object.freeze({play:effect,settings:()=>({...settings})});
+  window.PulsoCinema=Object.freeze({play:effect,onFrame,onImpact,settings:()=>({...settings})});
 })();
