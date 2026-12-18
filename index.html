@@ -6898,7 +6898,7 @@ function shoot() {
   if (state !== 'aim' || power < .005) return;
   const p = Math.round(power * 100), deg = Math.round(angle * 360 / Math.PI) / 2;
   power = p / 100; angle = deg * Math.PI / 180;
-  lastShot = { p, a:deg }; attempts++;
+  lastShot = { p, a:deg }; attempts++; window.PulsoInsights?.record('shot',{mode,level:levelIdx+1});
   wildShot();
   state = 'push'; launchT = 0; $('hint').classList.add('hide');
   if (!save.seen) { save.seen = true; persist(); }
@@ -8755,5 +8755,6 @@ try {
 }
 </script>
 <script src="./performance-and-accessibility.js" defer></script>
+<script src="./player-experience.js" defer></script>
 </body>
 </html>
