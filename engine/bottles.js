@@ -18,7 +18,16 @@ let previewC = null;
 const contentOf = (id) => previewC || (mode === 'daily' && dailyContent) || (mode === 'level' || mode === 'extreme' ? DEFAULT_CONTENT[id] : save.content[id]) || DEFAULT_CONTENT[id];
 let sandTex = null;
 function makeBottle(group, id, contentId, plane) {
-  group.traverse((o) => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach((m) => { for (const v of Object.values(m)) if (v && v.isTexture && !v.isRenderTargetTexture) v.dispose(); m.dispose(); }); });
+  const geometries = new Set(), materials = new Set(), textures = new Set();
+  group.traverse(o=>{
+    if(o.geometry) geometries.add(o.geometry);
+    if(o.material) [].concat(o.material).forEach(m=>materials.add(m));
+  });
+  materials.forEach(m=>{
+    for(const v of Object.values(m)) if(v?.isTexture && !v.isRenderTargetTexture && v !== dew && v !== sandTex && v !== scene.environment) textures.add(v);
+    m.dispose();
+  });
+  geometries.forEach(g=>g.dispose()); textures.forEach(t=>t.dispose());
   group.clear();
   const out = { liquid:null, bubbles:null };
   const b = BOTTLES[id], g = GLASS[id], cont = CONTENTS[contentId], skin = SKINS.find((s) => s.id === save.skin) || SKINS[0];
@@ -27,10 +36,10 @@ function makeBottle(group, id, contentId, plane) {
   const glass = out.glassMat = g.metal
     ? new THREE.MeshPhysicalMaterial({ color:g.tint, metalness:1, roughness:.27, clearcoat:.6, envMapIntensity:1.6 })
     : new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:id === 'kids' ? .07 : .03, metalness:0, transmission:1, thickness:.08, ior:1.5, attenuationColor:new THREE.Color(g.tint), attenuationDistance:g.dist * .16, clearcoat:.15, clearcoatRoughness:.03, envMapIntensity:.45, specularIntensity:.6 });
-  mesh(new THREE.LatheGeometry(pts, 56), glass, 0, 0, 0, pivot);
+  mesh(new THREE.LatheGeometry(pts, LOW_POWER ? 28 : 56), glass, 0, 0, 0, pivot);
   if (!g.metal && cont.color !== null) {
     const inner = [new THREE.Vector2(.001, -b.len * .44), new THREE.Vector2(b.r * .9, -b.len * .445), ...pts.filter((p) => p.y > -b.len * .43 && p.y < b.len * .3).map((p) => new THREE.Vector2(p.x * .9, p.y)), new THREE.Vector2(.001, b.len * .3)];
-    const geo = new THREE.LatheGeometry(inner, 40);
+    const geo = new THREE.LatheGeometry(inner, LOW_POWER ? 20 : 40);
     const sand = contentId === 'sand', milk = contentId === 'milk';
     if (sand && !sandTex) sandTex = canvasTex(256, 256, (c) => { c.fillStyle = '#d9bd84'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 7000; i++) { c.fillStyle = ['#a8854c', '#f0ddb0', '#8a6a3a'][i % 3]; c.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); } });
     const front = std(sand ? 0xffffff : cont.color, sand ? 1 : milk ? .45 : .08, 0, { map:sand ? sandTex.clone() : null, clippingPlanes:[plane], emissive:cont.color, emissiveIntensity:cont.glow ? 1.6 : sand ? .02 : milk ? .06 : .08, envMapIntensity:.35 });
@@ -100,7 +109,7 @@ function addCrack() {
 /* ---------- restos: astillas de la botella real, gotas y charco ---------- */
 let debris = [], drops = [], puddles = [];
 const fx = new THREE.Group(); scene.add(fx);
-function clearFx() { fx.traverse((o) => { if (o !== fx) { o.geometry?.dispose(); o.material?.dispose(); } }); fx.clear(); debris = []; drops = []; puddles = []; }
+function clearFx() { const gs=new Set(),ms=new Set(); fx.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>ms.add(m));});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());fx.clear();debris=[];drops=[];puddles=[]; }
 function shatter() {
   const g = GLASS[cur.bottle];
   // vidrio roto: translúcido y sin transmisión, para que no encandile con el bloom
