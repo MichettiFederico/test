@@ -323,7 +323,7 @@ const ANISO = Math.min(LOW_POWER ? 2 : 6, renderer.capabilities.getMaxAnisotropy
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
-const pm = LOW_POWER ? null : new THREE.PMREMGenerator(renderer);
+const pm = FULL_EFFECTS ? new THREE.PMREMGenerator(renderer) : null;
 if (pm) scene.environment = pm.fromScene(new RoomEnvironment(), .03).texture;
 scene.environmentIntensity = .5;
 const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3b2a1e, .55); scene.add(hemi);
@@ -334,8 +334,8 @@ Object.assign(sun.shadow.camera, { left:-6, right:6, top:7, bottom:-7, near:.5, 
 sun.shadow.bias = -.0003; sun.shadow.normalBias = .015; sun.shadow.radius = 4;
 scene.add(sun, sun.target);
 
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
+const composer = FULL_EFFECTS ? new EffectComposer(renderer) : null;
+composer?.addPass(new RenderPass(scene, camera));
 let ao = null;
 if (FULL_EFFECTS) {
   ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
@@ -346,7 +346,7 @@ if (FULL_EFFECTS) {
 }
 const bloom = !FULL_EFFECTS ? null : new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .18, .4, .98);
 if (bloom) composer.addPass(bloom);
-composer.addPass(new OutputPass());
+if (composer) composer.addPass(new OutputPass());
 const film = new ShaderPass({
   uniforms:{ tDiffuse:{ value:null }, time:{ value:0 }, tint:{ value:new THREE.Color(1, 1, 1) }, sat:{ value:1 } },
   vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
