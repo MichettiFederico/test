@@ -138,9 +138,9 @@ document.querySelectorAll('[data-tune]').forEach((b) => b.onclick = () => {
   if (state !== 'aim') return;
   power = p / 100; angle = a * Math.PI / 180; shoot();
 });
-const CAMS = ['Clásica', 'Lateral', 'Botella'];
-let camMode = CAMS[save.cam] ? save.cam : 0;
-function cycleCam() { camMode = (camMode + 1) % CAMS.length; save.cam = camMode; persist(); $('camBtn').textContent = '🎥 ' + CAMS[camMode]; toast('Cámara ' + CAMS[camMode].toLowerCase()); }
+const CAMS = ['Clásica'];
+let camMode = 0; save.cam = 0;
+function cycleCam() { camMode = 0; }
 $('camBtn').textContent = '🎥 ' + CAMS[camMode];
 $('camBtn').onclick = (e) => { e.currentTarget.blur(); cycleCam(); };
 let recorder = null;
