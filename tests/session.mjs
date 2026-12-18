@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+const html=readFileSync('index.html','utf8');
+const path='session-experience.js';
+assert.ok(existsSync(path),'session HUD module must exist');
+assert.match(html,/src="\.\/session-experience\.js" defer/,'module loaded without blocking first render');
+const source=readFileSync(path,'utf8');
+for(const term of ['pulso:progress','localStorage','personalBest','session.shots','session.wins','session.fails','pointer-events:none']) assert.ok(source.includes(term),'missing '+term);
+assert.doesNotMatch(source,/\bfetch\s*\(|XMLHttpRequest|sendBeacon/,'session module must not transmit data');
+const check=spawnSync(process.execPath,['--check',path],{encoding:'utf8'});
+assert.equal(check.status,0,check.stderr);
+console.log('Pulso Fino session checks passed.');
