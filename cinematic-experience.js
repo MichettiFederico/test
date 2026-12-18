@@ -7,7 +7,7 @@
   if (window.PulsoCinema) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const saved = (() => { try { return JSON.parse(localStorage.getItem('pulso_cinema_v1') || '{}'); } catch { return {}; } })();
-  const settings = { effects: saved.effects !== false, sound: saved.sound !== false };
+  const settings = { effects: saved?.effects !== false, sound: saved?.sound !== false };
   const persist = () => { try { localStorage.setItem('pulso_cinema_v1',JSON.stringify(settings)); } catch {} };
   const css = document.createElement('style');
   css.textContent = `
