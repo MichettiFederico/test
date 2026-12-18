@@ -230,6 +230,8 @@ let ambHaloTex = null;
 function ambLamps(A) {
   if (!A.l) return;
   const [kind, ...cols] = A.l, W = STAIR_W, x0 = W / 2 + .06;
+  const edges=openEdges(builtHouse), sides=[-1,1].filter(s=>!(s<0?edges.left:edges.right));
+  if(!sides.length)return;
   ambHaloTex ||= canvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
   const top = (z) => -clamp(z, 0, BOTTOM_Z) * STEP_H / STEP_D + .72;
   const basic = (c, k = 1.8) => new THREE.MeshBasicMaterial({ color:new THREE.Color(c).multiplyScalar(k) });
@@ -240,7 +242,7 @@ function ambLamps(A) {
   if (kind === 'bulbs') {
     const geo = new THREE.SphereGeometry(.042, 10, 8), mats = cols.map((c) => basic(c, 2));
     let i = 0;
-    for (const s of [-1, 1]) for (let z = -.9; z < END_Z - .2; z += .34, i++) {
+    for (const s of sides) for (let z = -.9; z < END_Z - .2; z += .34, i++) {
       const y = top(z) + .02 - Math.abs(Math.sin(z * 2.3)) * .2;
       noAO(mesh(geo, mats[i % cols.length], s * (x0 + .1), y, z, houseGroup, false));
       if (i % 2) { const h = new THREE.Sprite(halos[i % cols.length]); h.scale.setScalar(.42); h.position.set(s * (x0 + .1), y, z); houseGroup.add(noAO(h)); }
@@ -256,7 +258,7 @@ function ambLamps(A) {
   };
   const [body, cap] = shapes[kind], dark = std(0x1c1512, .5, .6), mats = cols.map((c) => basic(c, kind === 'torch' ? 2.4 : 1.7));
   let i = 0;
-  for (const z of [.15, 2.05, 3.95, 5.85, 7.65]) for (const s of [-1, 1]) {
+  for (const z of [.15, 2.05, 3.95, 5.85, 7.65]) for (const s of sides) {
     const k = (i + (s > 0 ? 1 : 0)) % cols.length, y = top(z) + .3, x = s * x0;
     mesh(new THREE.CylinderGeometry(.022, .022, .34, 8), dark, x, y - .2, z, houseGroup, false);
     const b = noAO(mesh(body, mats[k], x, y + .04, z, houseGroup, false));
@@ -380,13 +382,45 @@ function cozyHearth(id) {
     o.scale.set(.42,h,.7); o.position.y=y-.12+h*.025;
   }));
 }
+// Architectural depth below the playable surface. No geometry rises into the lane.
+function architecturalFinish(id,A) {
+  const group=new THREE.Group();houseGroup.add(group);
+  const stone=std(new THREE.Color(A.s[1]).multiplyScalar(.65),.82);
+  const edge=std(new THREE.Color(A.s[2]),.58);
+  const detail=std(new THREE.Color(A.s[3]).multiplyScalar(.8),.66);
+  const geo=new THREE.BoxGeometry(1,1,1);
+  const base=new THREE.InstancedMesh(geo,stone,NUM_STEPS*2+4);
+  const trim=new THREE.InstancedMesh(geo,edge,NUM_STEPS*2+4);
+  const caps=new THREE.InstancedMesh(geo,detail,NUM_STEPS*2+4);
+  const m=new THREE.Matrix4(), p=new THREE.Vector3(), q=new THREE.Quaternion(), sc=new THREE.Vector3();
+  let n=0;
+  function part(batch,x,y,z,w,h,d){
+    p.set(x,y,z);sc.set(w,h,d);m.compose(p,q,sc);batch.setMatrixAt(n,m);
+  }
+  for(let k=0;k<NUM_STEPS;k++)for(const side of [-1,1]){
+    const x=side*(STAIR_W/2+.025),y=-(k+1)*STEP_H,z=(k+.5)*STEP_D;
+    part(base,x,y-.19,z,.07,.27,STEP_D-.025);
+    part(trim,x,y-.055,z,.085,.045,STEP_D-.035);
+    part(caps,x,y-.28,z,.09,.025,STEP_D-.04);n++;
+  }
+  for(const side of [-1,1])for(const z of [-LAND_D/2,BOTTOM_Z+FLOOR_D/2]){
+    const landing=z>0, y=landing?-NUM_STEPS*STEP_H:0,d=landing?FLOOR_D:LAND_D;
+    const x=side*(STAIR_W/2+.025);
+    part(base,x,y-.15,z,.07,.23,d-.04);
+    part(trim,x,y-.045,z,.085,.035,d-.04);
+    part(caps,x,y-.25,z,.09,.025,d-.04);n++;
+  }
+  for(const batch of [base,trim,caps]){
+    batch.count=n;batch.instanceMatrix.needsUpdate=true;batch.receiveShadow=true;group.add(batch);
+  }
+}
 function ambBuild(id) {
   const A = AMB[id];
   ambGrade(id);
   if (!A) { cozyHouse(id); return; }
   ambHaloTex ||= canvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
   houseGroup.traverse((o) => { if (o.isPoints && o.material.isPointsMaterial && !o.material.map) { o.material.map = ambHaloTex; o.material.needsUpdate = true; } });
-  ambStairs(A); ambSky(A); ambGround(A); ambParticles({...A,p:A.p ? [A.p[0],A.p[1]*.65,...A.p.slice(2)] : null}); ambLamps(A); cozyHouse(id); cozyRain(id); cozyHearth(id);
+  ambStairs(A); architecturalFinish(id,A); ambSky(A); ambGround(A); ambParticles({...A,p:A.p ? [A.p[0],A.p[1]*.65,...A.p.slice(2)] : null}); ambLamps(A); cozyHouse(id); cozyRain(id); cozyHearth(id);
   houseAnim.forEach((f) => f(0));
 }
 /* ---------- pozos de la campaña ---------- */
