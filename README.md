@@ -38,6 +38,6 @@ Juego de precisión 3D que se ejecuta en **Chrome y Edge**. La plataforma princi
 
 ## Estado
 
-Este repositorio **no requiere Unreal Engine ni un runner Windows local** para desarrollar la web. La rama `unreal-engine-5` es un experimento histórico, no el producto activo. Las pruebas automáticas no sustituyen pruebas de jugabilidad, física y rendimiento con personas y dispositivos reales.
+Este repositorio **no requiere Unreal Engine ni un runner Windows local** para desarrollar la web. El prototipo Unreal se conserva exclusivamente como respaldo en la rama `archive/unreal-engine-2026-12`. La rama `unreal-engine-5` fue alineada con la versión web para que no vuelva a exigir compilaciones nativas. Las pruebas automáticas no sustituyen pruebas de jugabilidad, física y rendimiento con personas y dispositivos reales.
 
 Las métricas y el progreso del jugador permanecen localmente en el navegador, salvo que se integre explícitamente un servicio con consentimiento adecuado.
