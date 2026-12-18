@@ -148,7 +148,13 @@ function hzForces(S) {
   if (S.zap) { S.v[0] += S.zap * 1.1; S.v[1] += 1.3; S.zap = 0; }
 }
 const hzFell = (S) => S.p[1] < surfaceY(clamp(S.p[2], -1, END_Z)) - .55 || Math.abs(S.p[0]) > 2.6;
-function gatherContacts(S, b) {
+// Open boundaries are shared by scenery and physics.
+function openEdges(id) {
+  return { left:id==='rio', right:id==='rio'||id==='beach', end:['egypt','rio','beach','paris'].includes(id) };
+}
+function gatherContacts(S, b, h) {
+  const edges = openEdges(h?.id);
+  const solidX = x => x >= -STAIR_W/2 && x <= STAIR_W/2;
   const a = axisOf(S.q), ax = a[0], ay = a[1], az = a[2], P = S.p, out = [];
   const add = (x, y, z, nx, ny, nz, depth) => out.push({ r: [x - P[0], y - P[1], z - P[2]], n: [nx, ny, nz], depth });
   // factores del punto más profundo de un aro contra cada eje
@@ -160,7 +166,7 @@ function gatherContacts(S, b) {
     // huellas
     const ky = ly > 1e-5 ? rad / ly : 0;
     const px = cx + ky * ay * ax, py = cy - ky * (1 - ay * ay), pz = cz + ky * ay * az;
-    if (pz > -LAND_D && pz < END_Z) {
+    if (pz > -LAND_D && pz < END_Z && solidX(px)) {
       const y = surfaceY(pz);
       if (py < y && py > y - 0.2 && (!HZ || hzSolid(S, px, pz, true))) add(px, py, pz, 0, 1, 0, y - py);
     }
@@ -172,21 +178,21 @@ function gatherContacts(S, b) {
         const dy = ey - cy, dz = ez - cz, da = dy * ay + dz * az;
         const qx = -da * ax, qy = dy - da * ay, qz = dz - da * az;
         const l = Math.sqrt(qx * qx + qy * qy + qz * qz);
-        if (l < rad && l > 1e-5 && (!HZ || hzSolid(S, cx + qx, ez - .01, true))) add(cx + qx, cy + qy, cz + qz, -qx / l, -qy / l, -qz / l, rad - l);
+        if (l < rad && l > 1e-5 && solidX(cx + qx) && (!HZ || hzSolid(S, cx + qx, ez - .01, true))) add(cx + qx, cy + qy, cz + qz, -qx / l, -qy / l, -qz / l, rad - l);
       }
       if (cz - rad < ez && cz > ez - rad - 0.16) {
         const kz = lz > 1e-5 ? rad / lz : 0;
         const bx = cx + kz * az * ax, by = cy + kz * az * ay, bz = cz - kz * (1 - az * az);
-        if (bz < ez && bz > ez - 0.16 && by < ey && by > ey - STEP_H && (!HZ || hzSolid(S, bx, ez - .01, false))) add(bx, by, bz, 0, 0, 1, ez - bz);
+        if (bz < ez && bz > ez - 0.16 && by < ey && by > ey - STEP_H && solidX(bx) && (!HZ || hzSolid(S, bx, ez - .01, false))) add(bx, by, bz, 0, 0, 1, ez - bz);
       }
     }
     // paredes
-    if (Math.abs(cx) + rad > STAIR_W / 2 && !(HZ && HZ.open && cz > 0 && cz < BOTTOM_Z)) {
+    if (!(cx > 0 ? edges.right : edges.left) && Math.abs(cx) + rad > STAIR_W / 2 && !(HZ && HZ.open && cz > 0 && cz < BOTTOM_Z)) {
       const sg = cx > 0 ? 1 : -1, ex = cx + sg * rad * lx;
       const depth = sg * ex - STAIR_W / 2;
       if (depth > 0) { const kx = lx > 1e-5 ? rad / lx : 0; add(ex, cy - sg * kx * ax * ay, cz - sg * kx * ax * az, -sg, 0, 0, depth); }
     }
-    if (cz - rad < -LAND_D || cz + rad > END_Z) {
+    if (cz - rad < -LAND_D || (!edges.end && cz + rad > END_Z)) {
       const sg = cz > 0 ? 1 : -1, ez2 = cz + sg * rad * lz;
       const depth = sg > 0 ? ez2 - END_Z : -LAND_D - ez2;
       if (depth > 0) { const kz = lz > 1e-5 ? rad / lz : 0; add(cx - sg * kz * az * ax, cy - sg * kz * az * ay, ez2, 0, 0, -sg, depth); }
@@ -245,7 +251,7 @@ function physStep(S, b, h) {
   S.v[1] -= GRAV * DT;
   if (HZ) hzForces(S);
   const a = axisOf(S.q);
-  const cs = gatherContacts(S, b);
+  const cs = gatherContacts(S, b, h);
   let impact = 0, hit = null;
   const pointVel = (r) => { const t = cross(S.w, r); return [S.v[0] + t[0], S.v[1] + t[1], S.v[2] + t[2]]; };
   const impulse = (r, J) => {
