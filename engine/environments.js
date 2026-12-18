@@ -101,7 +101,22 @@ function ambSkinTex(kind, a, b, d) {
       for (let i = 0; i < 260; i++) { e.fillStyle = c.fillStyle = R() > .3 ? '#fff' : d; const x = R() * N, y = R() * N, r = (.8 + R() * 2.4) * N / 512; for (const t of [c, e]) { t.beginPath(); t.arc(x, y, r, 0, 7); t.fill(); } } glow = 2; rough = .2; metal = .4; scale = 2.6; break;
   }
   const mk2 = (canvas, srgb) => { const t = new THREE.CanvasTexture(canvas); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; return t; };
-  return { map:mk2(cv, true), bump:mk2(cv, false), emissive:glow ? mk2(ev, true) : null, glow, rough, metal, scale };
+  // Separate micro-relief from painted color: dark pigments are not deep holes.
+  const relief=document.createElement('canvas');relief.width=relief.height=N;
+  const rc=relief.getContext('2d'), image=rc.createImageData(N,N), source=c.getImageData(0,0,N,N).data;
+  const roughness=document.createElement('canvas');roughness.width=roughness.height=N;
+  const rr=roughness.getContext('2d'), ri=rr.createImageData(N,N);
+  const grain=kind==='planks'||kind==='tatami', polished=rough<.4;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const i=(y*N+x)*4, lum=(source[i]*.2126+source[i+1]*.7152+source[i+2]*.0722)/255;
+    const noise=R()-.5, fiber=grain?Math.sin(y*.65+Math.sin(x*.025)*2)*5:0;
+    const h=Math.round(clamp(128+(lum-.5)*(polished?18:48)+noise*(polished?5:16)+fiber,0,255));
+    const rv=Math.round(clamp(rough+(lum-.5)*.12+noise*.045,.08,1)*255);
+    image.data[i]=image.data[i+1]=image.data[i+2]=h;image.data[i+3]=255;
+    ri.data[i]=ri.data[i+1]=ri.data[i+2]=rv;ri.data[i+3]=255;
+  }
+  rc.putImageData(image,0,0);rr.putImageData(ri,0,0);
+  return { map:mk2(cv,true), bump:mk2(relief,false), roughMap:LOW_POWER?null:mk2(roughness,false), emissive:glow?mk2(ev,true):null, glow, rough, metal, scale };
 }
 function ambStairs(A) {
   const [kind, c1, c2, c3] = A.s, T = ambSkinTex(kind, c1, c2, c3), W = STAIR_W, D = STEP_D;
@@ -114,12 +129,12 @@ function ambStairs(A) {
     }
   };
   quad(.004, -(LAND_D + 1.75), 0, [[0, 1], [.93, 1.04], [1, 1.3]]);
-  for (let k = 0; k < NUM_STEPS; k++) quad(-(k + 1) * STEP_H + .004, k * D, (k + 1) * D, [[0, .38], [.2, .82], [.5, 1], [.91, 1.06], [1, 1.45]]);
+  for (let k = 0; k < NUM_STEPS; k++) quad(-(k + 1) * STEP_H + .004, k * D, (k + 1) * D, [[0,.60],[.07,.82],[.22,.96],[.78,1],[.94,1.04],[1,1.12]]);
   quad(-NUM_STEPS * STEP_H + .004, BOTTOM_Z, BOTTOM_Z + FLOOR_D, [[0, .38], [.06, .85], [.15, 1], [1, 1]]);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.MeshStandardMaterial({ map:T.map, bumpMap:T.bump, bumpScale:1.6, roughness:T.rough, metalness:T.metal, vertexColors:true, envMapIntensity:.7 });
+  const m = new THREE.MeshStandardMaterial({ map:T.map, bumpMap:T.bump, bumpScale:.065, roughnessMap:T.roughMap, roughness:T.roughMap?1:T.rough, metalness:T.metal, vertexColors:true, envMapIntensity:.7 });
   if (T.emissive) { m.emissive.set(0xffffff); m.emissiveMap = T.emissive; m.emissiveIntensity = T.glow; houseAnim.push((t) => { m.emissiveIntensity = T.glow * (.82 + .18 * Math.sin(t * 2.1)); }); }
   const o = mesh(g, m, 0, 0, 0, houseGroup, false); o.userData.ambSkin = true;
 }
