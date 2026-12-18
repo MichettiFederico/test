@@ -6838,6 +6838,7 @@ function setup(house, bottleId) {
   if (arrive && state === 'aim') intro = { t:0 };
 }
 function reset() {
+  window.PulsoCinematic?.onReset?.();
   audio.resetMotion();
   if (mode === 'daily' && save.daily[today()].used >= 5) { toast('Volvé mañana por otro desafío', '#ffc966'); mode = 'level'; loadLevel(levelIdx); return; }
   lvSync();
@@ -6899,7 +6900,8 @@ function shoot() {
   const p = Math.round(power * 100), deg = Math.round(angle * 360 / Math.PI) / 2;
   power = p / 100; angle = deg * Math.PI / 180;
   lastShot = { p, a:deg }; attempts++; window.PulsoInsights?.record('shot',{mode,level:levelIdx+1});
-  wildShot();
+  // La trayectoria depende del ángulo y la potencia elegidos, nunca de desvíos automáticos.
+  window.PulsoCinematic?.onLaunch?.({power,angle});
   state = 'push'; launchT = 0; $('hint').classList.add('hide');
   if (!save.seen) { save.seen = true; persist(); }
   if (mode === 'daily') { save.daily[today()].used++; persist(); }
@@ -6932,22 +6934,20 @@ function simStep() {
   if (imp && S.t > armed) {
     armed = S.t + .05;
     const eff = imp * h.impact, dmg = damageFor(eff, b.brk);
+    window.PulsoCinematic?.onImpact?.({strength:clamp(eff / b.brk,0,2),speed:Math.hypot(...S.v),material:cur.bottle});
     hard = eff; impactFx(Math.min(1.2, eff / b.brk));
     audio.hit(cur.bottle, cur.house, eff / b.brk, clamp(S.p[0] / 1.6, -1, 1), contentOf(cur.bottle));
     shake = Math.max(shake, Math.max(0, eff / b.brk - .3) * .09);
     const stress = eff / b.brk;
     if (stress >= .90 && stress < 1.02 && S.t - lastStressCue > .45) { lastStressCue = S.t; audio.stress(stress); $('vig').style.opacity = .42; setTimeout(() => { if (state === 'roll') $('vig').style.opacity = 0; }, 110); }
-    if ((eff >= b.brk || integrity - dmg <= 0) && !nearMissUsed && !FAIR_MODES.includes(mode) && stress < 1.05 && Math.random() < .20) {
-      nearMissUsed = true; integrity = Math.max(1, integrity - 35); addCrack();
-      toast('¡ÚLTIMO SUSPIRO!', '#ffc966'); slowT = .3; timeScale = .22;
-    } else if (eff >= b.brk || integrity - dmg <= 0) { return startDoom(); }
+    if (eff >= b.brk || integrity - dmg <= 0) { return startDoom(); }
     else if (dmg > 0) {
       integrity -= dmg; if (!GLASS[cur.bottle].metal) addCrack();
       flash(); slowT = .5; timeScale = .3;
       toast(stress >= .9 ? '¡CASI SE ROMPE!' : 'Se rajó…', '#ffc966');
     }
     if (stress >= .9) { $('danger').style.opacity = .8; slowT = Math.max(slowT, .3); timeScale = .35; }
-    hitstop = Math.max(hitstop, stress > .65 ? .045 : .018);
+    hitstop = Math.max(hitstop, stress > .65 ? .038 : .014);
     $('sint').textContent = integrity + '%';
   }
   watchTricks(hard, b.brk);
@@ -6978,6 +6978,7 @@ function checkAch(x) {
 let pending = null;
 function finish(kind) {
   if (state !== 'roll') return;
+  window.PulsoCinematic?.onFinish?.({kind,integrity});
   if (kind === 'fell') fallStart();
   if (mode === 'extreme') return xtFinish(kind);
   state = 'end'; endT = 0; if (lastShot) { hist.push({ p:lastShot.p, kind }); hist = hist.slice(-12); renderHist(); } audio.stopMotion(); audio.roll(0, false, cur.bottle, cur.house);
@@ -8740,6 +8741,7 @@ function frame(now) {
   pitFrame(clock);
   film.uniforms.time.value = clock % 10;
   composer.render();
+  window.PulsoCinematic?.onFrame?.({state,integrity,power,angle,step:S.maxStep,totalSteps:NUM_STEPS,speed:Math.hypot(...S.v),quality:QUALITY_MODE});
   if (!firstFrameRendered) { firstFrameRendered = true; window.__bootOK?.(); }
 }
 
@@ -8758,5 +8760,6 @@ try {
 <script src="./startup-guard.js"></script>
 <script src="./performance-and-accessibility.js" defer></script>
 <script src="./player-experience.js" defer></script>
+<script src="./cinematic-feedback.js" defer></script>
 </body>
 </html>
