@@ -27,7 +27,7 @@
   shortcut.id='pf-desktop-shortcuts';
   shortcut.setAttribute('aria-label','Atajos de teclado');
   shortcut.textContent='← → apuntar · ↑ ↓ potencia · Espacio lanzar · R reintentar · C cámara · F pantalla completa';
-  if(prefs.showShortcuts) document.body.append(shortcut);
+  // Keyboard shortcuts remain active; the overlay is intentionally hidden.
   const hasPlayed=()=>{try{return Number(window.PulsoInsights?.get()?.shots||0)>0}catch{return false}};
   function dismissCoach(permanent=false){
     document.getElementById('pf-desktop-coach')?.remove();
@@ -72,7 +72,7 @@
     const options=document.createElement('div');options.id='pf-desktop-options';options.className='line';
     const label=document.createElement('label');const box=document.createElement('input');box.type='checkbox';box.checked=prefs.showShortcuts;
     label.append(box,document.createTextNode(' Mostrar atajos de PC'));options.append(label);
-    box.addEventListener('change',()=>{prefs.showShortcuts=box.checked;save();if(box.checked)document.body.append(shortcut);else shortcut.remove();});
+    box.addEventListener('change',()=>{prefs.showShortcuts=box.checked;save();shortcut.remove();});
     const guide=document.createElement('button');guide.type='button';guide.textContent='Ver tutorial PC';
     guide.onclick=()=>{prefs.showGuide=true;save();coach();target.open=false;};
     options.append(guide);target.append(options);return true;
