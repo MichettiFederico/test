@@ -1,80 +1,62 @@
-/* Pulso Fino — inicio fiable y recuperación progresiva, sin telemetría remota. */
+/* Pulso Fino — guardia de arranque para PC, instalada antes del motor 3D.
+   El inicio se confirma únicamente cuando el motor renderiza su primer cuadro. */
 (() => {
   'use strict';
   if (window.__pulsoStartupGuard) return;
   window.__pulsoStartupGuard = true;
   const started = performance.now();
-  let ready = false;
-  let failure = false;
+  let ready = false, failed = false;
   const loading = () => document.getElementById('loading');
-  const hideLoading = () => {
-    const node = loading();
-    if (node) node.classList.add('hide');
-  };
-  const showFallback = (message, details = '') => {
-    if (ready || failure) return;
-    failure = true;
-    hideLoading();
-    const panel = document.createElement('section');
-    panel.id = 'pulso-startup-recovery';
-    panel.setAttribute('role', 'alert');
-    panel.setAttribute('aria-live','assertive');
-    Object.assign(panel.style, {
-      position:'fixed',inset:'0',zIndex:'9999',display:'grid',placeItems:'center',
-      padding:'max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom))',
-      color:'#fff',background:'radial-gradient(circle at 50% 20%,#323b4e,#131722 75%)',
-      fontFamily:'system-ui,-apple-system,sans-serif'
-    });
+  function recovery(message, details='') {
+    if (ready || failed) return;
+    failed = true;
+    loading()?.classList.add('hide');
+    document.getElementById('pulso-startup-recovery')?.remove();
+    const screen = document.createElement('section');
+    screen.id = 'pulso-startup-recovery';
+    screen.setAttribute('role','alert');
+    screen.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 20%,#30384b,#12151c 80%);font:16px system-ui;color:white';
     const card = document.createElement('div');
-    Object.assign(card.style,{maxWidth:'440px',width:'100%',padding:'25px',border:'1px solid #ffffff44',borderRadius:'22px',background:'#ffffff0d',boxShadow:'0 24px 80px #0006',textAlign:'center'});
-    const heading = document.createElement('h1'); heading.textContent = 'Pulso Fino';
-    heading.style.margin = '0 0 12px';
-    const explanation = document.createElement('p');
-    explanation.textContent = message;
-    explanation.style.lineHeight = '1.5';
-    const retry = document.createElement('button');
-    retry.type = 'button';retry.textContent = 'Volver a intentar';
-    Object.assign(retry.style,{margin:'14px 0 8px',padding:'13px 22px',minHeight:'48px',border:0,borderRadius:'12px',background:'#ffe3a0',color:'#241d15',font:'700 16px system-ui',cursor:'pointer'});
-    retry.addEventListener('click', () => location.reload());
-    const tip = document.createElement('p');
-    tip.style.cssText = 'opacity:.8;font-size:13px;line-height:1.5';
-    tip.textContent = 'Si vuelve a ocurrir, abrí el juego en Chrome o Safari actualizado y probá el modo Rendimiento.';
-    card.append(heading, explanation, retry, tip);
-    if (details) { const small = document.createElement('small');small.textContent=String(details).slice(0,240);small.style.cssText='display:block;opacity:.55;overflow-wrap:anywhere';card.append(small); }
-    panel.append(card);document.body.append(panel);retry.focus();
-  };
-  const oldReady = window.__bootOK;
-  window.__bootOK = (...args) => {
-    ready = true;
-    try { oldReady?.(...args); } finally {
-      hideLoading();
+    card.style.cssText='max-width:470px;width:100%;padding:28px;border:1px solid #ffffff44;border-radius:20px;background:#ffffff0b;text-align:center;box-shadow:0 24px 70px #0007';
+    const title = document.createElement('h1');title.textContent='Pulso Fino';
+    const msg = document.createElement('p');msg.textContent=message;msg.style.margin='16px 0';
+    const retry = document.createElement('button');retry.textContent='Reiniciar juego';
+    retry.style.cssText='padding:12px 20px;border:0;border-radius:10px;background:#ffce78;color:#25170b;font:800 15px system-ui;cursor:pointer';
+    retry.onclick=()=>location.reload();
+    const tip = document.createElement('p');tip.textContent='Usá Chrome o Edge actualizado y activá la aceleración por hardware. Si el problema persiste, elegí Calidad: Rendimiento.';
+    tip.style.cssText='font-size:13px;line-height:1.5;opacity:.8;margin:18px 0 0';
+    card.append(title,msg,retry,tip);
+    if (details) {const line=document.createElement('small');line.textContent=String(details).slice(0,240);line.style.cssText='display:block;opacity:.6;overflow-wrap:anywhere;margin-top:12px';card.append(line);}
+    screen.append(card);document.body.append(screen);retry.focus();
+  }
+  // El index original instala sus propios callbacks más adelante. Encadenamos
+  // sus funciones cada vez que cambian, en lugar de depender del orden de scripts.
+  let underlyingOk, underlyingFail;
+  const ok = (...args) => {
+    if (ready || failed) return;
+    ready = true; clearTimeout(timer);
+    try { underlyingOk?.(...args); } finally {
+      loading()?.classList.add('hide');
       window.dispatchEvent(new CustomEvent('pulso:ready',{detail:{elapsedMs:Math.round(performance.now()-started)}}));
     }
   };
-  const oldFail = window.__bootFail;
-  window.__bootFail = (...args) => {
-    try { oldFail?.(...args); } finally { showFallback('No pudimos iniciar el escenario. Podés reiniciar sin perder tu progreso.', args[0]); }
+  const fail = (...args) => {
+    if (ready || failed) return;
+    try { underlyingFail?.(...args); } finally {
+      recovery('No se pudo iniciar el juego. Tu progreso local no se borró.', args.filter(Boolean).join(' · '));
+    }
   };
-  window.addEventListener('error', event => {
-    if (ready) return;
-    const msg = String(event.message || '');
-    if (/ResizeObserver loop/i.test(msg)) return;
-    showFallback('Se produjo un error durante la carga.',msg);
-  });
-  window.addEventListener('unhandledrejection',event => {
-    if (!ready) showFallback('Hubo un problema cargando los gráficos.',event.reason?.message || event.reason);
-  });
-  let timeout = setTimeout(() => {
-    if (ready || failure || document.hidden) return;
-    const sub = document.getElementById('loadsub');
-    if (sub) sub.textContent = 'Esto está tardando más de lo normal. Podés reintentar.';
-    const retry = document.getElementById('loadretry');
-    if (retry) retry.style.display = 'inline-block';
-  },8000);
-  let hardTimeout = setTimeout(() => {
-    if (!ready && !failure && !document.hidden) showFallback('La carga tardó demasiado. Intentá abrir el juego nuevamente.');
-  },22000);
-  document.addEventListener('visibilitychange',() => {
-    if (document.hidden) {clearTimeout(timeout);clearTimeout(hardTimeout);}
-  });
+  Object.defineProperty(window,'__bootOK',{configurable:true,get:()=>ok,set:fn=>{if (fn !== ok) underlyingOk=fn;}});
+  Object.defineProperty(window,'__bootFail',{configurable:true,get:()=>fail,set:fn=>{if (fn !== fail) underlyingFail=fn;}});
+  window.addEventListener('error',e=>{if(!ready && !failed && !/ResizeObserver loop/i.test(String(e.message||'')))fail('Error de JavaScript',e.message||'');},true);
+  window.addEventListener('unhandledrejection',e=>{if(!ready && !failed)fail('Error de inicialización',e.reason?.message||String(e.reason||''));});
+  let timer = setTimeout(()=>{
+    if (ready || failed || document.hidden) return;
+    const msg = document.getElementById('loadsub');
+    if(msg)msg.textContent='La carga está tardando más de lo esperado.';
+    const retry=document.getElementById('loadretry');if(retry)retry.style.display='inline-block';
+  },9000);
+  // No forzamos una falsa falla por tiempo si la pestaña quedó en segundo plano.
+  const hard=setTimeout(()=>{if(!ready && !failed && !document.hidden)fail('Tiempo de carga agotado');},25000);
+  window.addEventListener('pulso:ready',()=>clearTimeout(hard),{once:true});
 })();
