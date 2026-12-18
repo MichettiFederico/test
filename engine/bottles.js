@@ -92,18 +92,33 @@ function buildBottle(id) {
   liquid = o.liquid; bubbles = o.bubbles; glassMat = o.glassMat; profPts = o.profPts; cracks = [];
 }
 function addCrack() {
+  if (GLASS[cur.bottle].metal || cracks.length >= (LOW_POWER ? 5 : 9)) return;
   const b = BOTTLES[cur.bottle];
-  const x0 = rand(-.1, .3) * b.len, a0 = rand(0, 6.28), pts = [];
-  for (let br = 0; br < 6; br++) {
-    let x = x0, a = a0; const dir = br * 1.05 + rand(0, .5);
-    for (let i = 0; i < 6; i++) {
-      pts.push(new THREE.Vector3(x, Math.cos(a) * b.r * 1.015, Math.sin(a) * b.r * 1.015));
-      x += Math.cos(dir) * .018 + rand(-.008, .008); a += Math.sin(dir) * .13 + rand(-.05, .05);
-      pts.push(new THREE.Vector3(x, Math.cos(a) * b.r * 1.015, Math.sin(a) * b.r * 1.015));
+  const damage = clamp((100-integrity)/100,0,1);
+  const x0 = rand(-.12,.25)*b.len, a0=rand(0,Math.PI*2), pts=[];
+  const branches=3+Math.floor(damage*4), segments=4+Math.floor(damage*4);
+  // Sample the actual bottle profile so fractures follow the shoulder and body.
+  function radiusAt(x) {
+    const y=-x;
+    for(let i=1;i<profPts.length;i++){
+      const p=profPts[i-1],q=profPts[i];
+      if(y>=Math.min(p.y,q.y)&&y<=Math.max(p.y,q.y)&&Math.abs(q.y-p.y)>.00001)
+        return Math.max(.001,lerp(p.x,q.x,(y-p.y)/(q.y-p.y)))*1.018;
+    }
+    return b.r*1.018;
+  }
+  const point=(x,a)=>{const r=radiusAt(x);return new THREE.Vector3(x,Math.cos(a)*r,Math.sin(a)*r);};
+  for(let br=0;br<branches;br++){
+    let x=x0,a=a0;const dir=br*Math.PI*2/branches+rand(-.2,.2);
+    for(let i=0;i<segments;i++){
+      pts.push(point(x,a));
+      x=clamp(x+Math.cos(dir)*(.012+damage*.014)+rand(-.004,.004),-b.len*.28,b.len*.40);
+      a+=Math.sin(dir)*(.09+damage*.10)+rand(-.025,.025);
+      pts.push(point(x,a));
     }
   }
-  const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color:0xffffff, transparent:true, opacity:.85 }));
-  bottle.add(l); cracks.push(l);
+  const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xe9f4ff,transparent:true,opacity:.48+damage*.4,depthWrite:false}));
+  bottle.add(l);cracks.push(l);
 }
 
 /* ---------- restos: astillas de la botella real, gotas y charco ---------- */
