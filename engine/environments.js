@@ -174,7 +174,7 @@ const ambAdd = (o) => (ambTo ? ambTo.g : houseGroup).add(o);
 const ambOn = (f) => (ambTo ? ambTo.fns : houseAnim).push(f);
 function ambParticles(A) {
   if (!A.p) return;
-  const [kind, size, add, ...cols] = A.p, n = LOW_POWER ? 140 : 340;
+  const [kind, size, add, ...cols] = A.p, n = LOW_POWER ? 55 : 130;
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), sd = new Float32Array(n), C = new THREE.Color();
   for (let i = 0; i < n; i++) {
     pos.set([rand(-7, 7), Math.random(), rand(-2.6, 15)], i * 3); C.set(cols[i % cols.length]); col.set([C.r, C.g, C.b], i * 3); sd[i] = Math.random();
@@ -279,13 +279,39 @@ function ambXt(L, g, fns) {
     ambParticles({ p:A.p });
   } finally { ambTo = null; }
 }
+// Cozy art pass: static, inexpensive details outside the playable lane.
+function cozyHouse(id) {
+  hemi.color.lerp(new THREE.Color(0xffecd2), .28);
+  hemi.groundColor.setHex(0x80624c);
+  hemi.intensity = Math.max(.85, hemi.intensity);
+  sun.color.lerp(new THREE.Color(0xffd6a0), .24);
+  const pot = std(0xb97b59,.88), leaf = std(0x52754b,.92), leaf2 = std(0x83965a,.9);
+  const wood = std(0x966744,.85), cream = std(0xe9d4ad,.95);
+  const glow = new THREE.MeshBasicMaterial({color:0xffd69a});
+  const leafGeo = new THREE.SphereGeometry(.10,7,5);
+  const potGeo = new THREE.CylinderGeometry(.13,.09,.20,10);
+  const g = new THREE.Group(); houseGroup.add(g);
+  for (const side of [-1,1]) {
+    const x = side*(STAIR_W/2+.30), z = -.65;
+    mesh(potGeo,pot,x,.10,z,g,false);
+    for(let j=0;j<5;j++){
+      const a=j*2.399;
+      const o=mesh(leafGeo,j%2?leaf:leaf2,x+Math.cos(a)*.085,.25+(j%3)*.055,z+Math.sin(a)*.085,g,false);
+      o.scale.set(.65,1.35,.48); o.rotation.z=Math.cos(a)*.65;
+    }
+    const y=-NUM_STEPS*STEP_H, end= BOTTOM_Z+.55;
+    box(.22,.30,.22,wood,x,y+.15,end,g,false);
+    mesh(new THREE.CylinderGeometry(.13,.18,.17,10),cream,x,y+.43,end,g,false);
+    mesh(new THREE.SphereGeometry(.065,8,6),glow,x,y+.39,end,g,false);
+  }
+}
 function ambBuild(id) {
   const A = AMB[id];
   ambGrade(id);
-  if (!A) return;
+  if (!A) { cozyHouse(id); return; }
   ambHaloTex ||= canvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
   houseGroup.traverse((o) => { if (o.isPoints && o.material.isPointsMaterial && !o.material.map) { o.material.map = ambHaloTex; o.material.needsUpdate = true; } });
-  ambStairs(A); ambSky(A); ambGround(A); ambParticles(A); ambLamps(A);
+  ambStairs(A); ambSky(A); ambGround(A); ambParticles({...A,p:A.p ? [A.p[0],A.p[1]*.65,...A.p.slice(2)] : null}); ambLamps(A); cozyHouse(id);
   houseAnim.forEach((f) => f(0));
 }
 /* ---------- pozos de la campaña ---------- */
