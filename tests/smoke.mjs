@@ -31,4 +31,17 @@ const player=readFileSync('player-experience.js','utf8');
 assert.match(player,/pointer:fine/,'PC does not stack onboarding tutorials');
 assert.match(html,/window\.PulsoInsights\?\.record\('shot'/,'game records shots when insights module is available');
 assert.match(html,/window\.PulsoInsights\?\.record\(kind === 'win'/,'game records final outcomes');
+assert.ok(html.indexOf('src="./startup-guard.js"')<html.indexOf('let finished = false'),'guard precedes bootstrap');
+assert.match(guard,/Object\.defineProperty\(window,'__bootOK'/);
+assert.match(html,/audio\.stopMotion\(\); audio\.resetMotion\(\)/);
+assert.match(html,/if \(!r\) return;/);
+assert.doesNotMatch(html,/\bwildShot\(\);/);
+assert.match(html,/PulsoCinema\?\.onFrame/);
+assert.match(html,/PulsoCinema\?\.onImpact/);
+assert.match(html,/const mid = \(lo \+ hi\) >>> 1/);
+for(const file of ['cinematic-experience.js','desktop-experience.js']){
+  assert.ok(html.includes('src="./'+file+'"'));
+  const checked=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});
+  assert.equal(checked.status,0,checked.stderr);
+}
 console.log('Pulso Fino smoke checks passed.');
