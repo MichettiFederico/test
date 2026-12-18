@@ -70,6 +70,8 @@
   setTimeout(() => welcome.remove(),4200);
   // Optional, non-blocking first-play guide. Never intercept gameplay input.
   function firstPlayGuide() {
+    // PC has a dedicated guide: do not stack two tutorials over gameplay.
+    if (matchMedia('(min-width:901px) and (pointer:fine)').matches) return;
     if (data.shots > 0 || document.getElementById('pulso-first-play')) return;
     const guide = document.createElement('aside');
     guide.id = 'pulso-first-play';
