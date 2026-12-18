@@ -417,19 +417,28 @@ function refreshOpeningArt() {
   const gs=new Set(), ms=new Set();
   openingArt.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});
   gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());openingArt.clear();
-  if(mode!=='level'||levelIdx>1)return;
-  const warm=levelIdx===0, accent=warm?0xffd19a:0xa6e8e2;
+  if(mode!=='level'||levelIdx>3)return;
+  const palettes=[
+    [0xffd19a,0x81583b,0xe8c89b],
+    [0xa6e8e2,0x375c63,0xb6d8d3],
+    [0xffdf78,0x82652b,0xf5e5b5],
+    [0xc9b5ff,0x51466e,0xd9d0ec]
+  ];
+  const [accent,base,detail]=palettes[levelIdx];
   const trim=new THREE.MeshBasicMaterial({color:accent});
-  const dark=std(warm?0x81583b:0x375c63,.82);
-  const pale=std(warm?0xe8c89b:0xb6d8d3,.88);
+  const dark=std(base,.82);
+  const pale=std(detail,.88);
   const geo=new THREE.BoxGeometry(.12,.014,.16);
   const marks=new THREE.InstancedMesh(geo,trim,NUM_STEPS*2);
   const matrix=new THREE.Matrix4();let n=0;
   for(let k=0;k<NUM_STEPS;k++)for(const side of [-1,1]){
+    // Never decorate a missing or special tread cell.
+    const row=HZ?.rows?.[k], cell=side<0?0:9;
+    if(row && row[cell]!=='#')continue;
     matrix.makeTranslation(side*(STAIR_W/2-.13),-(k+1)*STEP_H+.025,(k+.75)*STEP_D);
     marks.setMatrixAt(n++,matrix);
   }
-  marks.instanceMatrix.needsUpdate=true;openingArt.add(marks);
+  marks.count=n;marks.instanceMatrix.needsUpdate=true;openingArt.add(marks);
   const y=-NUM_STEPS*STEP_H;
   // Flush decorative inlay, outside the target and playable contact surface.
   for(const side of [-1,1]){
@@ -437,6 +446,14 @@ function refreshOpeningArt() {
     for(let j=0;j<4;j++){
       const tile=box(.12,.012,.12,pale,side*(STAIR_W/2-.24),y+.022,BOTTOM_Z+.22+j*(FLOOR_D-.44)/3,openingArt,false);
       tile.rotation.y=Math.PI/4;
+    }
+  }
+  if(levelIdx>=2){
+    // Flat ornamental motifs on the final landing, away from the goal.
+    const motif=new THREE.CircleGeometry(levelIdx===2?.095:.075,levelIdx===2?6:4);
+    for(const side of [-1,1])for(let j=0;j<5;j++){
+      const m=mesh(motif,trim,side*(STAIR_W/2-.20),y+.032,BOTTOM_Z+.48+j*.78,openingArt,false);
+      m.rotation.x=-Math.PI/2;
     }
   }
   // A soft concentric halo reinforces the actual target without changing its radius.
