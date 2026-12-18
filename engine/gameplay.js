@@ -414,7 +414,7 @@ function reset() {
   if (newRound && !['level', 'daily', 'duel', 'tour', 'relay'].includes(mode)) { variant += 1 + Math.floor(Math.random() * 4); ghost.count = 0; }
   newRound = false;
   const ref = refOf(cur.house, cur.bottle);
-  coins.forEach((c, i) => { c.visible = true; c.position.set(...ref.coins[i]); c.userData.golden = Math.random() < .15; if (c.material?.color) c.material.color.setHex(c.userData.golden ? 0xffd700 : 0xffc966); });
+  coins.forEach((c, i) => { c.visible = mode !== 'zen'; c.position.set(...ref.coins[i]); c.userData.golden = Math.random() < .15; if (c.material?.color) c.material.color.setHex(c.userData.golden ? 0xffd700 : 0xffc966); });
   target.position.set(ref.target[0], surfaceY(ref.target[1]) + .012, ref.target[1]);
   $('result').classList.add('hide'); $('bottom').classList.remove('hide'); $('tension').style.opacity = 0; $('danger').style.opacity = 0; $('sstep').textContent = '0/12'; $('sint').textContent = '100%';
   buildOddProps();
@@ -524,18 +524,18 @@ function simStep() {
     audio.hit(cur.bottle, cur.house, eff / b.brk, clamp(S.p[0] / 1.6, -1, 1), contentOf(cur.bottle));
     shake = Math.max(shake, Math.max(0, eff / b.brk - .3) * .09);
     const stress = eff / b.brk;
-    if (stress >= .90 && stress < 1.02 && S.t - lastStressCue > .45) { lastStressCue = S.t; audio.stress(stress); $('vig').style.opacity = .42; setTimeout(() => { if (state === 'roll') $('vig').style.opacity = 0; }, 110); }
+    if (mode !== 'zen' && stress >= .90 && stress < 1.02 && S.t - lastStressCue > .45) { lastStressCue = S.t; audio.stress(stress); $('vig').style.opacity = .42; setTimeout(() => { if (state === 'roll') $('vig').style.opacity = 0; }, 110); }
     if (mode !== 'zen' && (eff >= b.brk || integrity - dmg <= 0)) { return startDoom(); }
     else if (mode !== 'zen' && dmg > 0) {
       integrity -= dmg; if (!GLASS[cur.bottle].metal) addCrack();
       flash(); slowT = .5; timeScale = .3;
       toast(stress >= .9 ? '¡CASI SE ROMPE!' : 'Se rajó…', '#ffc966');
     }
-    if (stress >= .9) { $('danger').style.opacity = .8; slowT = Math.max(slowT, .3); timeScale = .35; }
+    if (mode !== 'zen' && stress >= .9) { $('danger').style.opacity = .8; slowT = Math.max(slowT, .3); timeScale = .35; }
     hitstop = Math.max(hitstop, stress > .65 ? .038 : .014);
     $('sint').textContent = integrity + '%';
   }
-  watchTricks(hard, b.brk);
+  if (mode !== 'zen') watchTricks(hard, b.brk);
   coins.forEach((c, i) => {
     if (c.visible && Math.hypot(S.p[0] - c.position.x, S.p[1] - c.position.y, S.p[2] - c.position.z) < .36) {
       c.visible = false; got[i] = true; if (c.userData.golden) goldenCount++; mission('rings');
@@ -675,16 +675,16 @@ function showResult() {
   const nu = nextUnlock();
   $('rcoins').innerHTML = r.gain ? `<b>+${r.gain}</b> monedas${nu ? `<div class="mini"><i style="width:${Math.min(100, save.coins / nu[1] * 100)}%"></i></div><span class="small">${save.coins >= nu[1] ? `¡Ya podés desbloquear ${nu[0]}!` : `Faltan ${nu[1] - save.coins} para ${nu[0]}`}</span>` : ''}` : '';
   if (r.gain) flyCoins(Math.min(12, r.gain));
-  if (save.chest >= 5) setTimeout(openChest, 900);
+  if (mode !== 'zen' && save.chest >= 5) setTimeout(openChest, 900);
   if (r.win && (r.perfect || r.stars.every(Boolean))) confetti();
   const el = $('rpts'); el.textContent = '';
-  if (r.win) { const t0 = performance.now(); const tick = (t) => { const k = clamp((t - t0) / 700, 0, 1); el.textContent = '+' + Math.round(r.pts * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+  if (r.win && mode !== 'zen') { const t0 = performance.now(); const tick = (t) => { const k = clamp((t - t0) / 700, 0, 1); el.textContent = '+' + Math.round(r.pts * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
   const nx = $('rnext');
   nx.classList.toggle('hide', !((mode === 'extreme' && r.win && xtI + 1 < XT_LEVELS.length) || mode === 'duel' || mode === 'relay' || (mode === 'tour' && r.win) || (mode === 'level' && save.unlocked > LEVELS[levelIdx].id && levelIdx + 1 < LEVELS.length) || mode === 'run' || mode === 'infinite'));
   nx.textContent = mode === 'relay' ? (relay.over ? 'Otro relevo ▶' : 'Siguiente botella ▶') : mode === 'duel' ? (duelOver() ? 'Revancha ▶' : `Le toca al Jugador ${2 - duel.turn} ▶`) : mode === 'tour' ? (tourNext(TOUR.indexOf(cur.house)) < 0 ? 'Gira completa 🏆' : 'Próximo destino ✈️') : (mode === 'run' || mode === 'infinite') ? (run.lives ? 'Seguir ▶' : mode === 'infinite' ? 'Nuevo récord ♾️' : 'Nueva racha') : (levelIdx === LEVELS.length - 1 ? 'Campaña completa' : 'Siguiente ▶');
   $('rretry').classList.toggle('hide', ['run', 'infinite', 'duel', 'relay'].includes(mode));
   $('rshare').classList.toggle('hide', !(mode === 'daily' && save.daily[today()].best > 0));
-  if (mode === 'extreme') $('rnear').innerHTML = ''; else nearUI(r);
+  if (mode === 'extreme' || mode === 'zen') $('rnear').innerHTML = ''; else nearUI(r);
   for (const t of (mode === 'zen' ? [] : unlockOnWin(r))) { const d = document.createElement('div'); d.className = 'unlock'; d.textContent = t; $('rlines').appendChild(d); }
   const again = mode === 'zen' || (r.win && mode === 'free');
   $('rretry').textContent = again ? 'Otra ronda ▶' : 'Reintentar (R)'; $('rretry').classList.toggle('main', again);
