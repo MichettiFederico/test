@@ -60,6 +60,7 @@
   function bootReady() {
     if (ready) return;
     ready = true;
+    window.__pulsoGameReady = true;
     clearClocks();
     hideLoading();
     document.getElementById('pulso-startup-recovery')?.remove();
@@ -68,14 +69,11 @@
   function bootFailed(reason) {
     fallback('No pudimos iniciar el escenario. Podés reintentar sin perder tu progreso.', reason);
   }
-  const oldReady = window.__bootOK;
-  window.__bootOK = (...args) => {
-    try { oldReady?.(...args); } finally { bootReady(); }
-  };
-  const oldFail = window.__bootFail;
-  window.__bootFail = (...args) => {
-    try { oldFail?.(...args); } finally { bootFailed(args[0]); }
-  };
+  const handlers = {ready:window.__bootOK,fail:window.__bootFail};
+  const wrappedReady = (...args) => {try {handlers.ready?.(...args);} finally {window.__pulsoGameReady=true;bootReady();}};
+  const wrappedFail = (...args) => {try {handlers.fail?.(...args);} finally {bootFailed(args[0]);}};
+  Object.defineProperty(window,'__bootOK',{configurable:true,get:()=>wrappedReady,set:fn=>{if(typeof fn==='function'&&fn!==wrappedReady)handlers.ready=fn;}});
+  Object.defineProperty(window,'__bootFail',{configurable:true,get:()=>wrappedFail,set:fn=>{if(typeof fn==='function'&&fn!==wrappedFail)handlers.fail=fn;}});
   // A prior version of the game may finish before this helper runs.
   if (window.__pulsoGameReady === true || alreadyRendered()) bootReady();
   window.addEventListener('error', event => {
