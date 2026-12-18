@@ -110,6 +110,30 @@
     };
     const share = document.createElement('button');
     share.textContent='Compartir mi progreso';
+    const invite = document.createElement('button');
+    invite.type = 'button';
+    invite.textContent = 'Invitar a un amigo';
+    invite.onclick = async () => {
+      const url = new URL(location.href);
+      url.search = '';
+      url.hash = '';
+      try {
+        if (navigator.share) await navigator.share({title:'Pulso Fino',text:'¿Podés hacer llegar la botella intacta?',url:url.href});
+        else if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(url.href);
+          invite.textContent = 'Enlace copiado';
+        } else {
+          const field = document.createElement('input');
+          field.readOnly = true;
+          field.value = url.href;
+          field.setAttribute('aria-label','Enlace para compartir');
+          invite.after(field);
+          field.select();
+        }
+      } catch (error) {
+        if (error.name !== 'AbortError') invite.textContent = 'No se pudo compartir';
+      }
+    };
     share.onclick = async () => {
       const s = window.PulsoInsights.get();
       const message = 'Juego Pulso Fino: '+s.wins+' victorias en '+s.shots+' tiros. ¿Podés superarme?';
@@ -131,7 +155,7 @@
     erase.onclick = () => {
       if (confirm('¿Borrar solo las estadísticas? Tus niveles y compras del juego se conservan.')) window.PulsoInsights.reset();
     };
-    box.append(heading,stats,share,help,erase);
+    box.append(heading,stats,share,invite,help,erase);
     parent.appendChild(box);
     box.addEventListener('toggle',refresh);
     window.addEventListener('pulso:progress',refresh);
