@@ -28,3 +28,4 @@ jobs:
           node tests/cinematic.mjs
           node tests/desktop.mjs
           node tests/session.mjs
+          node tests/assets.mjs
