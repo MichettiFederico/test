@@ -500,7 +500,9 @@ function simStep() {
   modPhys(b, h);
   brakeStep();
   const imp = physStep(S, b, h);
-  if (HZ && hzFell(S)) return finish('fell');
+  const edges = openEdges(h.id);
+  if ((HZ || edges.left || edges.right || edges.end) && hzFell(S)) return finish('fell');
+  if (edges.end && S.p[2] > END_Z + b.len) return finish('fell');
   juiceStep(imp && S.t > armed ? imp * h.impact : 0, b);
   ideasStep(b);
   // Obstáculos del modo infinito: golpe único por objeto, con desvío y daño controlado.
