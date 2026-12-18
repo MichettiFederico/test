@@ -27,13 +27,17 @@ for (let i = 0; i < 9; i++) { const d = new THREE.Mesh(new THREE.ConeGeometry(.0
 
 const preview = new THREE.InstancedMesh(new THREE.SphereGeometry(.036, 10, 8), new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:.9, depthWrite:false, depthTest:false }), 90);
 preview.count = 0; preview.frustumCulled = false; preview.renderOrder = 5; preview.userData.noAO = true; scene.add(preview);
-let previewKey = '';
+let previewKey = '', previewUpdatedAt = -Infinity;
+const previewColor = new THREE.Color(), previewMatrix = new THREE.Matrix4(), previewVector = new THREE.Vector3();
 // hasta qué escalón se adelanta la guía: cuanto más difícil, menos ayuda
 const guideSteps = () => mode === 'level' ? (levelIdx < 4 ? 6 : levelIdx < 8 ? 4 : 3) : mode === 'run' ? 3 : 4;
 function updatePreview() {
-  if (state !== 'aim' || power < .02) { preview.count = 0; previewKey = ''; return; }
+  if (state !== 'aim' || power < .02) { preview.count = 0; previewKey = ''; previewUpdatedAt = -Infinity; return; }
   const pw = Math.round(power * 100), deg = Math.round(angle * 360 / Math.PI) / 2, key = [pw, deg, cur.house, cur.bottle, contentOf(cur.bottle), mode, levelIdx, ORIGIN.z, zone?.lo, zone?.hi, HZ?.id].join();
   if (key === previewKey) return;
+  const now = performance.now();
+  if (now - previewUpdatedAt < (LOW_POWER ? 100 : 50)) return;
+  previewUpdatedAt = now;
   previewKey = key;
   const { b, h } = effective(cur.house, cur.bottle, contentOf(cur.bottle)), B = newBody(b, pw / 100, wildAngle(pw, deg * Math.PI / 180)), max = guideSteps(), pts = [];
   let lx = B.p[0], lz = B.p[2], last = B.p[1];
@@ -42,7 +46,7 @@ function updatePreview() {
     if (B.maxStep > max || B.still > .2 || (HZ && hzFell(B))) break;
     if (Math.hypot(B.p[0] - lx, B.p[1] - last, B.p[2] - lz) > .17) { lx = B.p[0]; last = B.p[1]; lz = B.p[2]; if (lz > ORIGIN.z + .35) pts.push([lx, last + .05, lz]); }
   }
-  const col = new THREE.Color(zoneColor(pw)), m = new THREE.Matrix4(), v = new THREE.Vector3();
+  const col = previewColor.set(zoneColor(pw)), m = previewMatrix, v = previewVector;
   pts.forEach((q, i) => { const k = 1 - .65 * i / pts.length; m.makeScale(k, k, k).setPosition(v.set(...q)); preview.setMatrixAt(i, m); });
   preview.material.color.copy(col); preview.count = pts.length; preview.instanceMatrix.needsUpdate = true;
 }
