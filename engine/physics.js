@@ -212,6 +212,8 @@ function invI(S, b, a, v) {
 const oddStepTypes = ['wax','carpet','spring','drum','slope','sock','wet','wind','robot','cable','split','lip'];
 function oddStepKind(k) {
   if (mode !== 'level' || levelIdx < 3 || k < 0 || k >= NUM_STEPS) return null;
+  // Special surfaces must never bridge or alter a hazard-grid tile.
+  if (HZ && HZ.rows[k] && !/^#{10}$/.test(HZ.rows[k])) return null;
   if (k === NUM_STEPS - 1 && levelIdx >= 8) return 'lip';
   if (k !== 2 && k !== 5 && k !== 8) return null;
   return oddStepTypes[(levelIdx + k * 2) % oddStepTypes.length];
