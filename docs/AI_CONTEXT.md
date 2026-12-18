@@ -29,6 +29,6 @@
 
 ## Antecedentes
 
-`archive/html-monolith-2026-12` preserva el juego antiguo de un solo HTML. `unreal-engine-5` contiene experimentos nativos archivados conceptualmente; no son parte de la web activa. GitHub Pages (si se habilita) permite jugar en Internet sin instalación.
+`archive/html-monolith-2026-12` preserva el juego antiguo de un solo HTML. `archive/unreal-engine-2026-12` preserva el antiguo experimento nativo. La rama `unreal-engine-5` apunta a la web y no se utiliza para desarrollo activo. GitHub Pages (si se habilita) permite jugar en Internet sin instalación.
 
 **Para próximas consultas:** indicar objetivo, archivo o captura del error; revisar este documento y el módulo específico. No hace falta volver a leer 1,48 MB del monolito.
