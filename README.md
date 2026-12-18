@@ -1,5 +1,45 @@
 # Pulso Fino · Web
 
+**Precisión, física y calidez.** Un videojuego casual 3D para PC que busca combinar habilidad, relajación y escenarios memorables, con el objetivo de alcanzar una audiencia masiva.
+
+[▶ Jugar en GitHub Pages](https://michettifederico.github.io/test/)
+
+## Cómo jugar
+
+Arrastrá hacia atrás para tomar fuerza, apuntá y soltá. Mantené presionado para frenar la botella durante el descenso. El objetivo es llegar al final conservando su integridad. La cámara clásica es la vista prioritaria.
+
+## Funcionalidades y estado de desarrollo
+
+| Área | Estado |
+| --- | --- |
+| Campaña de 72 niveles y niveles extremos | Existente |
+| Libre, diario, infinito, racha, gira, duelo local y relevo | Existentes |
+| Campaña narrativa de cinco capítulos | Implementación inicial: textos de introducción y resultado |
+| Cinco recuerdos y galería persistente | Implementación inicial: premio por victoria con integridad ≥90% |
+| Zen | Implementación inicial: sin daño por impactos, sin premios de victoria; las caídas pueden terminar la ronda |
+| Música Zen | Síntesis original con Web Audio; pendiente escucha y ajuste |
+| Calidez ambiental | Iluminación, plantas, lámparas y 33 paletas temáticas; pendiente revisión visual |
+| Lluvia | Decorativa en Tokio, París, Nueva York y Loft |
+| Hogares con fuego | Llamas decorativas iniciales en cabaña, castillo, Hogwarts y saloon |
+| Superficies especiales | Fricción, rebotes y obstáculos simplificados; excluye peldaños con peligros de cuadrícula |
+| Cámara y HUD | Vista clásica, navegación atrás, invitación inferior derecha; pendiente regresión visual |
+| Rendimiento | Calidad adaptativa, render directo salvo calidad alta, recursos separados y pruebas CI |
+
+## Hoja de ruta hacia consumo masivo
+
+- [ ] P0: verificar arranque, reinicios, memoria, FPS y jugabilidad en Chrome y Edge; probar equipos básicos.
+- [ ] P0: validar que cada nivel sigue siendo resoluble tras cambios físicos; actualizar trayectorias de referencia cuando corresponda.
+- [ ] P1: personalizar escenarios individualmente con decoración visible, clima, mascotas, chimeneas y narrativa ambiental.
+- [ ] P1: mejorar materiales, líquidos, fracturas y sonido ASMR sin bucles de rotura.
+- [ ] P1: implementar escaleras L, U, caracol, radial, zigzag, flotantes y alternadas con colisiones y cámara coherentes.
+- [ ] P1: completar Zen, recuerdos físicos, finales narrativos y accesibilidad.
+- [ ] P2: editor de niveles, desafíos compartibles, repeticiones y competición con infraestructura apropiada.
+- [ ] P2: evaluar monetización cosmética voluntaria, sin ventajas de pago ni presión sobre menores.
+- [ ] P2: revisar derechos de marcas, escenarios y recursos antes del lanzamiento comercial.
+
+Metas orientativas (no mediciones): 60 FPS normales, 30 FPS estables en equipos básicos, arranque inferior a 3 s y reinicio inferior a 300 ms. Validar con usuarios reales antes de declarar el producto listo.
+
+
 Juego de precisión 3D que se ejecuta en **Chrome y Edge**. La plataforma principal es **HTML + CSS + JavaScript**, sin Unreal Engine, sin C++ y sin compilar ejecutables Windows. Para compartirlo por Internet se debe servir desde HTTPS (por ejemplo GitHub Pages).
 
 ## Ejecutar
@@ -38,6 +78,6 @@ Juego de precisión 3D que se ejecuta en **Chrome y Edge**. La plataforma princi
 
 ## Estado
 
-Este repositorio **no requiere Unreal Engine ni un runner Windows local** para desarrollar la web. El prototipo Unreal se conserva exclusivamente como respaldo en la rama `archive/unreal-engine-2026-12`. La rama `unreal-engine-5` fue alineada con la versión web para que no vuelva a exigir compilaciones nativas. Las pruebas automáticas no sustituyen pruebas de jugabilidad, física y rendimiento con personas y dispositivos reales.
+Este repositorio **no requiere Unreal Engine ni un runner Windows local** para desarrollar la web. Las ramas históricas `archive/unreal-engine-2026-12` y `unreal-engine-5` fueron alineadas con la versión web; sus nombres no implican que el desarrollo nativo siga activo. No se garantiza la eliminación de commits históricos. Las pruebas automáticas no sustituyen pruebas de jugabilidad, física y rendimiento con personas y dispositivos reales.
 
 Las métricas y el progreso del jugador permanecen localmente en el navegador, salvo que se integre explícitamente un servicio con consentimiento adecuado.
