@@ -735,7 +735,19 @@ Object.assign(WORLDS, {
 });
 function buildHouse(id) {
   const was = builtHouse;
-  if (was !== id) houseGroup.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { for (const v of Object.values(m)) if (v && v.isTexture && !v.isRenderTargetTexture) v.dispose(); }); });
+  if (was !== id) {
+    // Dispose textures once, before disposing the materials in buildHouseBase.
+    const textures = new Set();
+    houseGroup.traverse((o) => {
+      if (!o.material) return;
+      for (const m of [].concat(o.material)) {
+        for (const value of Object.values(m)) {
+          if (value?.isTexture && !value.isRenderTargetTexture) textures.add(value);
+        }
+      }
+    });
+    textures.forEach((texture) => texture.dispose());
+  }
   buildHouseBase(id); if (was !== id) ambBuild(id);
 }
 function buildHouseBase(id) {
