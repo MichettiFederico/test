@@ -561,6 +561,21 @@ function refreshOpeningArt() {
   panels.count=pn;accents.count=an;
   panels.instanceMatrix.needsUpdate=true;accents.instanceMatrix.needsUpdate=true;
   openingArt.add(panels,accents);
+  // Recessed jewel-like accents at the launch area, with no geometry across the lane.
+  const launchTiles=new THREE.InstancedMesh(new THREE.BoxGeometry(.12,.012,.12),pale,16);
+  for(let j=0;j<16;j++){
+    const side=j<8?-1:1, k=j%8;
+    p.set(side*(STAIR_W/2-.15),.016,-LAND_D+.18+k*(LAND_D-.36)/7);
+    q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/4);
+    scale.set(1,1,1);matrix.compose(p,q,scale);launchTiles.setMatrixAt(j,matrix);
+  }
+  launchTiles.instanceMatrix.needsUpdate=true;openingArt.add(launchTiles);
+  // Subtle local fill lights give the glass and landing a sense of depth.
+  // No shadows or extra postprocessing passes; omit lights on low quality.
+  if(FULL_EFFECTS){
+    const fill=new THREE.PointLight(accent,1.1,4.5,2);
+    fill.position.set(0,y+1.45,BOTTOM_Z+FLOOR_D*.5);openingArt.add(fill);
+  }
   // Goal is a readable, exact-radius disc with a restrained outer accent.
   const disc=new THREE.Mesh(new THREE.CircleGeometry(.55,64),new THREE.MeshBasicMaterial({color:accent,transparent:true,opacity:.13,depthWrite:false,side:THREE.DoubleSide}));
   disc.rotation.x=-Math.PI/2;disc.position.set(target.position.x,y+.009,target.position.z);openingArt.add(disc);
