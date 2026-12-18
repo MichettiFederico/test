@@ -120,6 +120,23 @@ function pitFrame(t) {
   for (let w = 0; w < 7; w++) { const i = w * 9 + 5, j = i + 4; [rest[i], rest[j]] = [rest[j], rest[i]]; }
   O.splice(0, O.length, ...head, ...rest);
   O.forEach((o, i) => { LEVELS[i] = { ...o.L, id:i + 1, tier:i < 12 ? 'Inicio' : i < 24 ? 'Intermedio' : i < 48 ? 'Avanzado' : i < 60 ? 'Experto' : 'Leyenda', challenge:i % 4 === 3 ? 'Reto' : i % 4 === 0 ? 'Respiro' : 'Precisión' }; PITS[i + 1] = o.P; });
+  // Tune actual displayed opening levels, after the legacy difficulty sort.
+  // Preserve IDs, house/bottle pairs and existing saved progress.
+  for (let i=0;i<10;i++) {
+    const p=PITS[i+1];
+    const budget=[0,0,1,1,1,1,2,2,2,3][i];
+    let used=0;
+    p.rows=p.rows.map((row,k)=>{
+      if (!row.includes('.')) return row;
+      if (used>=budget || k<2 || k>=10) return row.replace(/\./g,'#');
+      used++;
+      // Keep a broad solid route; trim the existing hole without adding new ones.
+      const holes=[...row].map((c,j)=>c==='.'?j:-1).filter(j=>j>=0);
+      const keep=new Set(holes.slice(0,i<6?2:3));
+      return [...row].map((c,j)=>c==='.'&&!keep.has(j)?'#':c).join('');
+    });
+    p.rate=null; // historical estimate no longer applies
+  }
   LEVELS.forEach((L, i) => { if (i < 3) return; const k = i % 9 === 8 ? 'Jefe' : null; if (k) L.challenge = 'Jefe'; });
 }
 /* ---------- caída al pozo en cámara lenta ---------- */
