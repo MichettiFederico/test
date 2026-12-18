@@ -16,13 +16,13 @@ function spawnObstacles(difficulty=1){
   }
 }
 let builtHouse = null, roomRT = null, scuffs = [];
-const cubeRT = LOW_POWER ? null : new THREE.WebGLCubeRenderTarget(96, { type:THREE.HalfFloatType });
+const cubeRT = !FULL_EFFECTS ? null : new THREE.WebGLCubeRenderTarget(96, { type:THREE.HalfFloatType });
 const cubeCam = cubeRT ? new THREE.CubeCamera(.1, 30, cubeRT) : null;
 if (cubeCam) cubeCam.position.set(0, .7, -.2);
 function captureRoom() {
   // El entorno procedural base alcanza para reflejos en equipos modestos;
   // evitamos seis renderizados extra al iniciar en PCs de pocos recursos.
-  if (LOW_POWER || !cubeCam || !pm) { roomRT = null; return; }
+  if (!FULL_EFFECTS || !cubeCam || !pm) { roomRT = null; return; }
   const hidden = scene.children.filter((o) => o !== houseGroup && !o.isLight && o.visible);
   hidden.forEach((o) => o.visible = false);
   try { cubeCam.update(renderer, scene); }
@@ -741,7 +741,9 @@ function buildHouse(id) {
 function buildHouseBase(id) {
   audio.room(id);
   if (builtHouse === id) return; builtHouse = id;
-  houseGroup.traverse((o) => { o.geometry?.dispose(); if (o.material) o.material.dispose(); });
+  const geometries = new Set(), materials = new Set();
+  houseGroup.traverse((o) => { if (o.geometry) geometries.add(o.geometry); if (o.material) [].concat(o.material).forEach(m => materials.add(m)); });
+  geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose());
   houseGroup.clear(); houseAnim = [];
   const custom = { springfield:buildToonHouse, hogwarts:buildMagicCastle, ...WORLDS }[id];
   dust.visible = id === 'hogwarts';
