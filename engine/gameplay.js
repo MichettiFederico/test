@@ -417,16 +417,82 @@ function refreshOpeningArt() {
   const gs=new Set(), ms=new Set();
   openingArt.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});
   gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());openingArt.clear();
-  if(mode!=='level'||levelIdx>5)return;
+  if(mode!=='level')return;
   const palettes=[
     [0xffd19a,0x81583b,0xe8c89b],
     [0xa6e8e2,0x375c63,0xb6d8d3],
     [0xffdf78,0x82652b,0xf5e5b5],
     [0xc9b5ff,0x51466e,0xd9d0ec],
     [0xb9e69a,0x496344,0xdce6ba],
-    [0xffad8e,0x824d46,0xf3c6ae]
+    [0xffad8e,0x824d46,0xf3c6ae],
+    [0x77d9ff,0x315b82,0xc0e6f6] , // Ocean
+    [0xffc16e,0x8e5341,0xffe0b2] , // Sunset
+    [0xf4a8c3,0x79455f,0xf7dce6] , // Rose
+    [0x65e2ad,0x285e4d,0xb9ead4] , // Emerald
+    [0xe5e9f5,0x626c86,0xf6f3ed] , // Pearl
+    [0xe9a273,0x704d37,0xeac7aa] , // Copper
+    [0x83aaff,0x354e87,0xc7d7ff] , // Sapphire
+    [0xffcb62,0x79551f,0xffe7a3] , // Amber
+    [0xa5f2ce,0x386d60,0xd8f6e7] , // Mint
+    [0xd8a0e5,0x68436e,0xeed5f2] , // Plum
+    [0xe9ce93,0x86704d,0xf5e6c7] , // Sand
+    [0xa1e9ff,0x416b83,0xd7f4ff] , // Glacier
+    [0xff919b,0x873c4c,0xf9cdd0] , // Cherry
+    [0xc7d888,0x58623b,0xe6ebc5] , // Olive
+    [0xb9c6f0,0x484e78,0xe4e8fc] , // Moon
+    [0xf4b95f,0x82572c,0xfbe0a9] , // Honey
+    [0x64dfd2,0x246b70,0xb4f1e8] , // Lagoon
+    [0xe3a5fa,0x754a89,0xf3d7fc] , // Orchid
+    [0xff9c82,0x874d41,0xffd9c9] , // Coral
+    [0x8bd1a0,0x365c43,0xd3ebc9] , // Pine
+    [0xa6b8cf,0x455569,0xdbe3ef] , // Steel
+    [0xf9dcb2,0x8a7154,0xfff1d9] , // Champagne
+    [0x9b9df5,0x424477,0xd5d5ff] , // Indigo
+    [0xd3e977,0x62712d,0xeff5c2] , // Lime
+    [0xed8293,0x793747,0xf7c5cc] , // Ruby
+    [0x82e4f1,0x336d7b,0xc6f4f7] , // Aqua
+    [0xc8a9ef,0x60507d,0xe9d9fa] , // Lilac
+    [0xeab27f,0x805339,0xf7ddbf] , // Maple
+    [0x9fd58b,0x47623b,0xdbeec7] , // Fern
+    [0x7caff5,0x344f80,0xc6dfff] , // Cobalt
+    [0xffc0a0,0x956453,0xffe2d0] , // Peach
+    [0xe2c5db,0x786276,0xf5e7ef] , // Quartz
+    [0x6bc6be,0x315f60,0xbde8df] , // Teal
+    [0xd6a06b,0x735034,0xeed0ab] , // Bronze
+    [0xb6dafa,0x506c8b,0xe1f0fc] , // Frost
+    [0xe39abf,0x794260,0xf6d2e5] , // Berry
+    [0xa9c78b,0x4d6041,0xdbe7c8] , // Moss
+    [0xffad69,0x914e32,0xffdbad] , // Flame
+    [0xc0e7e0,0x527977,0xe7f7f1] , // Opal
+    [0xa9a6db,0x4c496d,0xe1dff5] , // Twilight
+    [0xf6dc7e,0x857033,0xfff0bd] , // Citrine
+    [0x72b9df,0x315c79,0xc5e4f4] , // Marine
+    [0xf2b7d2,0x89546d,0xfce1ec] , // Lotus
+    [0xc4df9a,0x647a43,0xeaf4d4] , // Bamboo
+    [0xc5d2df,0x596879,0xeaf0f6] , // Silver
+    [0xe6a38b,0x865749,0xf5d3c6] , // Clay
+    [0xba9be7,0x604579,0xe5d2fa] , // Amethyst
+    [0x83c9b3,0x38685a,0xcceadd] , // Spruce
+    [0xffd68a,0x91682e,0xfff0c8] , // Solar
+    [0xa7e2ed,0x416c7a,0xd9f5f8] , // Arctic
+    [0xf28d82,0x823e3b,0xffd3ca] , // Crimson
+    [0xb8df8d,0x536e38,0xe5f3cd] , // Meadow
+    [0xaab4ed,0x495582,0xdce2ff] , // Dusk
+    [0xe5b27b,0x795536,0xf5dfc2] , // Caramel
+    [0x77e4ce,0x286b62,0xc4f5e8] , // Turquoise
+    [0xd3a9d5,0x6c5071,0xefdaf0] , // Heather
+    [0xffbc85,0x8d5d40,0xffe2bd] , // Apricot
+    [0x83d7a8,0x35654b,0xd0f0dc] , // Jade
+    [0xb7c5d8,0x4e5b72,0xe5ebf4] , // Titanium
+    [0xf1e2b7,0x8b7955,0xfff7df] , // Ivory
+    [0xb6a2ff,0x54447e,0xe5dbff] , // Nebula
+    [0x9df5d8,0x3b756a,0xd6fff0] , // Aurora
+    [0x9cb7ff,0x3c528a,0xd5e0ff] , // Royal
+    [0xf7b9a8,0x8c5c58,0xffe2d9] , // Rose gold
+    [0xd4f3ff,0x597b91,0xf1fbff] , // Diamond
+    [0xffe09a,0x8a652e,0xfff4d4] // Final gold
   ];
-  const [accent,base,detail]=palettes[levelIdx];
+  const [accent,base,detail]=palettes[levelIdx % palettes.length];
   const trim=new THREE.MeshBasicMaterial({color:accent});
   const dark=std(base,.82);
   const pale=std(detail,.88);
@@ -452,11 +518,13 @@ function refreshOpeningArt() {
   }
   if(levelIdx>=2){
     // Flat ornamental motifs on the final landing, away from the goal.
-    const motif=levelIdx===4?new THREE.RingGeometry(.045,.095,12):new THREE.CircleGeometry(levelIdx===2?.095:.075,levelIdx===2?6:levelIdx===5?3:4);
+    const style=levelIdx%6;
+    const motif=style===4?new THREE.RingGeometry(.045,.095,12):new THREE.CircleGeometry(style===2?.095:.075,[8,5,6,4,12,3][style]);
     for(const side of [-1,1])for(let j=0;j<5;j++){
       const m=mesh(motif,trim,side*(STAIR_W/2-.20),y+.032,BOTTOM_Z+.48+j*.78,openingArt,false);
       m.rotation.x=-Math.PI/2;
-      if(levelIdx===5)m.rotation.z=side*Math.PI/2;
+      if(style===5)m.rotation.z=side*Math.PI/2;
+      else if(levelIdx>=6)m.rotation.z=(levelIdx%5)*Math.PI/10;
     }
   }
   // A soft concentric halo reinforces the actual target without changing its radius.
