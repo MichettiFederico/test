@@ -365,7 +365,11 @@ function frame(now) {
     while (accum >= DT && state === 'roll' && !doom && hitstop <= 0 && physicsSteps++ < 16) { accum -= DT; simStep(); }
     if (physicsSteps >= 16) accum = 0;
     if (!doom) syncBottle();
-    if (!frames.length || S.t - frames[frames.length - 1].t >= 1/60) frames.push({ t:S.t, p:S.p.slice(), q:S.q.slice() });
+    if (!frames.length || S.t - frames[frames.length - 1].t >= 1/60) {
+      frames.push({ t:S.t, p:S.p.slice(), q:S.q.slice() });
+      // Avoid unbounded recording if a shot remains active unusually long.
+      if (frames.length > 1800) frames.shift();
+    }
     if (state === 'roll' && !doom) audio.roll(Math.hypot(...S.v), S.grounded, cur.bottle, cur.house); else audio.stopMotion();
     $('sstep').textContent = Math.min(NUM_STEPS, S.maxStep) + '/' + NUM_STEPS;
     if (S.maxStep > hiStep) { const nowStep = performance.now(); speedCombo = Math.min(2.5, speedCombo + (lastStepAt && nowStep - lastStepAt < 850 ? .12 : .03)); lastStepAt = nowStep; hiStep = S.maxStep; if (hiStep === NUM_STEPS && integrity > 0) { slowT = .35; timeScale = .45; toast('¡Abajo!', '#8fe3b8'); } }
