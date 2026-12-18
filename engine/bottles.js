@@ -128,14 +128,14 @@ function clearFx() { const gs=new Set(),ms=new Set(); fx.traverse(o=>{if(o.geome
 function shatter() {
   const g = GLASS[cur.bottle];
   // vidrio roto: translúcido y sin transmisión, para que no encandile con el bloom
-  const mat = g.metal ? glassMat.clone() : new THREE.MeshStandardMaterial({ color:new THREE.Color(g.tint).multiplyScalar(.75), roughness:.22, metalness:.1, transparent:true, opacity:.6, envMapIntensity:.6 });
+  if (g.metal) { $('sint').textContent = '0%'; spill(1); return; }
+  const mat = new THREE.MeshStandardMaterial({ color:new THREE.Color(g.tint).multiplyScalar(.75), roughness:.22, metalness:.1, transparent:true, opacity:.6, envMapIntensity:.6 });
   mat.side = THREE.DoubleSide; $('sint').textContent = '0%';
-  if (g.metal) { spill(1); return; }   // el termo no estalla: se abre y se vuelca
   const toLocal = (p, a) => new THREE.Vector3(-p.y, p.x * Math.cos(a), p.x * Math.sin(a));
   const pts = [];
-  for (let i = 0; i < profPts.length - 1; i++) { const a = profPts[i], c = profPts[i + 1], n = Math.max(1, Math.ceil(a.distanceTo(c) / .1)); for (let k = 0; k < n; k++) pts.push(a.clone().lerp(c, k / n)); }
+  for (let i = 0; i < profPts.length - 1; i++) { const a = profPts[i], c = profPts[i + 1], n = Math.max(1, Math.ceil(a.distanceTo(c) / (LOW_POWER ? .18 : .1))); for (let k = 0; k < n; k++) pts.push(a.clone().lerp(c, k / n)); }
   pts.push(profPts[profPts.length - 1]);
-  const SEG = 9, jit = pts.map(() => Array.from({ length:SEG }, () => rand(-.22, .22)));
+  const SEG = LOW_POWER ? 6 : 9, jit = pts.map(() => Array.from({ length:SEG }, () => rand(-.22, .22)));
   const bq = bottle.quaternion;
   for (let i = 0; i < pts.length - 1; i++) for (let s = 0; s < SEG; s++) {
     const step = Math.PI * 2 / SEG, ang = (row, k) => k * step + jit[row][k % SEG];
@@ -145,7 +145,7 @@ function shatter() {
       const c = t[0].clone().add(t[1]).add(t[2]).divideScalar(3);
       if (new THREE.Triangle(...t).getArea() < .0004) continue;
       const geo = new THREE.BufferGeometry().setFromPoints(t.map((p) => p.clone().sub(c))); geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, mat); m.position.copy(c).applyQuaternion(bq).add(bottle.position); m.quaternion.copy(bq); m.castShadow = true; fx.add(m);
+      const m = new THREE.Mesh(geo, mat); m.position.copy(c).applyQuaternion(bq).add(bottle.position); m.quaternion.copy(bq); m.castShadow = FULL_EFFECTS; fx.add(m);
       const out = new THREE.Vector3(0, c.y, c.z).applyQuaternion(bq).normalize();
       debris.push({ m, v:new THREE.Vector3(S.v[0] * .5 + out.x * rand(.3, 1.8), Math.abs(S.v[1]) * .25 + out.y * 1.2 + rand(.3, 2), S.v[2] * .55 + out.z * rand(.3, 1.8)), w:new THREE.Vector3(rand(-14, 14), rand(-14, 14), rand(-14, 14)) });
     }
@@ -158,9 +158,9 @@ function spill(k) {
   if (c.color === null) return;
   const sand = id === 'sand', thick = id === 'honey';
   const dm = std(c.color, sand ? 1 : .1, 0, { emissive:c.color, emissiveIntensity:sand ? .03 : .15 }), dg = new THREE.SphereGeometry(sand ? .009 : thick ? .026 : .018, 8, 6);
-  const n = (sand ? 260 : thick ? 30 : 90) * k, v = thick ? .35 : sand ? .6 : 1;
+  const n = Math.max(1,Math.round((sand ? 260 : thick ? 30 : 90) * k * (LOW_POWER ? .4 : 1))), v = thick ? .35 : sand ? .6 : 1;
   for (let i = 0; i < n; i++) { const m = new THREE.Mesh(dg, dm); m.position.copy(bottle.position); fx.add(m); drops.push({ m, v:new THREE.Vector3(S.v[0] * .4 + rand(-1.5, 1.5) * v, rand(.2, 3) * v, S.v[2] * .4 + rand(-1.5, 1.8) * v) }); }
-  if (c.phys === 'fizz') { const fm = std(0xfff8e8, .9), fg = new THREE.SphereGeometry(.022, 6, 5); for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(fg, fm); m.position.copy(bottle.position); fx.add(m); drops.push({ m, v:new THREE.Vector3(rand(-1, 1), rand(1.5, 4), rand(-.8, 1.5)) }); } }
+  if (c.phys === 'fizz') { const fm = std(0xfff8e8, .9), fg = new THREE.SphereGeometry(.022, 6, 5); for (let i = 0; i < (LOW_POWER ? 24 : 60); i++) { const m = new THREE.Mesh(fg, fm); m.position.copy(bottle.position); fx.add(m); drops.push({ m, v:new THREE.Vector3(rand(-1, 1), rand(1.5, 4), rand(-.8, 1.5)) }); } }
   if (!sand) addPuddle(bottle.position.x, bottle.position.z, c.color, .3 * k * (thick ? .7 : 1));
 }
 function addPuddle(x, z, color, size) {
