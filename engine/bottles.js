@@ -172,7 +172,9 @@ function addPuddle(x, z, color, size) {
   m.material.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -z0), new THREE.Plane(new THREE.Vector3(0, 0, -1), z1)];
   m.rotation.x = -Math.PI / 2; m.position.set(x, surfaceY(z) + .006, clamp(z, z0 + .08, z1 - .08)); m.scale.set(.2, .2, 1); m.userData.noAO = true; fx.add(m); puddles.push(m);
 }
+let shardSoundCooldown = 0;
 function updateFx(dt) {
+  shardSoundCooldown = Math.max(0, shardSoundCooldown - dt);
   for (const list of [debris, drops]) for (const d of list) {
     if (d.rest) continue;
     const p = d.m.position, py = p.y;
@@ -183,7 +185,10 @@ function updateFx(dt) {
       else {
         p.y = fy;
         if (list === drops) { d.rest = true; d.m.scale.set(1.6, .25, 1.6); continue; }
-        if (d.v.y < -1.6 && Math.random() < .12) audio.ctx && audio.on && audio.tone(rand(3000, 8000), audio.ctx.currentTime, .06, .03);
+        if (d.v.y < -1.6 && shardSoundCooldown === 0 && audio.on && audio.ctx?.state === 'running' && Math.random() < .12) {
+          audio.tone(rand(3000,8000),audio.ctx.currentTime,.06,.03);
+          shardSoundCooldown = .075;
+        }
         d.v.y *= -.28; d.v.x *= .7; d.v.z *= .7; d.w.multiplyScalar(.6);
         if (d.v.lengthSq() < .08) { d.rest = true; d.m.rotation.set(-Math.PI / 2, 0, d.m.rotation.z); d.m.updateMatrix(); const n = d.m.geometry.attributes.normal; d.m.quaternion.setFromUnitVectors(new THREE.Vector3(n.getX(0), n.getY(0), n.getZ(0)), new THREE.Vector3(0, 1, 0)); }
       }
@@ -191,5 +196,5 @@ function updateFx(dt) {
     if (Math.abs(p.x) > STAIR_W / 2 - .02) { p.x = Math.sign(p.x) * (STAIR_W / 2 - .02); d.v.x *= -.4; }
     if (list === debris && !d.rest) { d.m.rotation.x += d.w.x * dt; d.m.rotation.y += d.w.y * dt; d.m.rotation.z += d.w.z * dt; }
   }
-  for (const m of puddles) { const s = lerp(m.scale.x, 1.5, 1 - Math.pow(.2, dt)); m.scale.set(s, s, 1); }
+  for (const m of puddles) { if (m.scale.x >= 1.499) continue; const s = lerp(m.scale.x, 1.5, 1 - Math.pow(.2, dt)); m.scale.set(s, s, 1); }
 }
