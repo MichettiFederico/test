@@ -4,6 +4,9 @@
   if (window.__pulsoStartupGuard) return;
   window.__pulsoStartupGuard = true;
   const began = performance.now();
+  // The main inline engine can finish its first frame before this helper loads.
+  // Its loading element is hidden only after a successful first render.
+  const alreadyRendered = () => !!window.__game && document.getElementById('loading')?.classList.contains('hide');
   const clock = { warning: null, failure: null };
   let ready = false;
   let failed = false;
@@ -74,7 +77,7 @@
     try { oldFail?.(...args); } finally { bootFailed(args[0]); }
   };
   // A prior version of the game may finish before this helper runs.
-  if (window.__pulsoGameReady === true) bootReady();
+  if (window.__pulsoGameReady === true || alreadyRendered()) bootReady();
   window.addEventListener('error', event => {
     if (ready || failed || /ResizeObserver loop/i.test(String(event.message || ''))) return;
     // Asset failures aren't necessarily fatal; give the game time to recover.
@@ -86,10 +89,13 @@
   function schedule() {
     clearClocks();
     if (ready || failed || document.hidden) return;
+    if (alreadyRendered()) { bootReady(); return; }
     clock.warning = setTimeout(() => {
+      if (alreadyRendered()) { bootReady(); return; }
       if (!ready && !failed && !document.hidden) indicate('La carga está tardando más de lo habitual. Podés reintentar.');
     }, 8000);
     clock.failure = setTimeout(() => {
+      if (alreadyRendered()) { bootReady(); return; }
       if (!ready && !failed && !document.hidden) fallback('La carga tardó demasiado. Intentá iniciar nuevamente.');
     }, 25000);
   }
