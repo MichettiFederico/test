@@ -654,6 +654,19 @@ function showResult() {
   $('rstars').innerHTML = r.win && mode === 'level' ? r.stars.map((s, i) => `<span class="${s ? 'got' : ''}" style="animation-delay:${i * .22}s">★</span>`).join('') : '';
   $('rlines').innerHTML = r.lines.join(' · ');
   if (mode === 'level') { const line = document.createElement('div'); line.textContent = r.win ? (integrity >= 99 ? 'Impecable. Ni una gota de drama.' : 'Casi… todavía sirve.') : 'La última botella merece otra oportunidad.'; $('rlines').append(line); }
+  if (mode === 'level' && r.win && integrity >= 90) {
+    const chapter = Math.min(4, Math.floor(levelIdx * 5 / Math.max(1, LEVELS.length)));
+    if (!Array.isArray(save.storyRelics)) save.storyRelics = [];
+    if (!save.storyRelics.includes(chapter)) {
+      save.storyRelics.push(chapter);
+      persist();
+      const relics = ['Corcho de medianoche','Etiqueta de la mudanza','Sello de la abuela','Recuerdo del brindis','Corcho dorado'];
+      const note = document.createElement('div');
+      note.className = 'unlock';
+      note.textContent = '✦ Recuerdo encontrado: ' + relics[chapter] + ' · ' + save.storyRelics.length + '/5';
+      $('rlines').append(note);
+    }
+  }
   const nu = nextUnlock();
   $('rcoins').innerHTML = r.gain ? `<b>+${r.gain}</b> monedas${nu ? `<div class="mini"><i style="width:${Math.min(100, save.coins / nu[1] * 100)}%"></i></div><span class="small">${save.coins >= nu[1] ? `¡Ya podés desbloquear ${nu[0]}!` : `Faltan ${nu[1] - save.coins} para ${nu[0]}`}</span>` : ''}` : '';
   if (r.gain) flyCoins(Math.min(12, r.gain));
