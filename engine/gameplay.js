@@ -383,6 +383,23 @@ function setup(house, bottleId) {
   cur = { house, bottle:bottleId }; buildHouse(house); reset();
   if (arrive && state === 'aim') intro = { t:0 };
 }
+const oddProps = new THREE.Group();
+scene.add(oddProps);
+function buildOddProps() {
+  oddProps.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+  oddProps.clear();
+  const colors = {wax:0x99e5ec,carpet:0xb85d43,spring:0xc9a06a,drum:0x8a969e,slope:0xe0b46a,sock:0x9d70ca,wet:0x64b7d9,wind:0xd2e8ef,robot:0x424b58,cable:0x29282a,split:0x72ac83,lip:0xd6a04c};
+  for(let k=0;k<NUM_STEPS;k++){
+    const kind=oddStepKind(k); if(!kind)continue;
+    const z=(k+.5)*STEP_D,y=surfaceY(z);
+    const mat=std(colors[kind],kind==='wax'||kind==='wet'?.12:.85);
+    const w=kind==='split'?STAIR_W*.48:STAIR_W*.85;
+    if(kind==='robot') mesh(new THREE.CylinderGeometry(.17,.17,.07,16),mat,-.35,y+.035,z,oddProps,false);
+    else if(kind==='sock') mesh(new THREE.CapsuleGeometry(.065,.16,3,8),mat,.35,y+.055,z,oddProps,false).rotation.z=Math.PI/2;
+    else if(kind==='cable'||kind==='lip') box(w,.012,.025,mat,0,y+.006,z,oddProps,false);
+    else box(w,.006,STEP_D*.75,mat,kind==='split'?-STAIR_W*.25:0,y+.004,z,oddProps,false);
+  }
+}
 function reset() {
   audio.stopMotion(); audio.resetMotion();
   if (mode === 'daily' && save.daily[today()].used >= 5) { toast('Volvé mañana por otro desafío', '#ffc966'); mode = 'level'; loadLevel(levelIdx); return; }
@@ -400,6 +417,7 @@ function reset() {
   coins.forEach((c, i) => { c.visible = true; c.position.set(...ref.coins[i]); c.userData.golden = Math.random() < .15; if (c.material?.color) c.material.color.setHex(c.userData.golden ? 0xffd700 : 0xffc966); });
   target.position.set(ref.target[0], surfaceY(ref.target[1]) + .012, ref.target[1]);
   $('result').classList.add('hide'); $('bottom').classList.remove('hide'); $('tension').style.opacity = 0; $('danger').style.opacity = 0; $('sstep').textContent = '0/12'; $('sint').textContent = '100%';
+  buildOddProps();
   syncHist(); powerUI(); hud();
   placeBalloons(refOf(cur.house, cur.bottle)); catState.mood = 0; catState.jump = 0;
   juiceReset(); lostAt = 0; xtSync();
