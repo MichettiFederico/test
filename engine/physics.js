@@ -186,16 +186,25 @@ function gatherContacts(S, b, h) {
         if (bz < ez && bz > ez - 0.16 && by < ey && by > ey - STEP_H && solidX(bx) && (!HZ || hzSolid(S, bx, ez - .01, false))) add(bx, by, bz, 0, 0, 1, ez - bz);
       }
     }
-    // paredes
-    if (!(cx > 0 ? edges.right : edges.left) && Math.abs(cx) + rad > STAIR_W / 2 && !(HZ && HZ.open && cz > 0 && cz < BOTTOM_Z)) {
-      const sg = cx > 0 ? 1 : -1, ex = cx + sg * rad * lx;
-      const depth = sg * ex - STAIR_W / 2;
-      if (depth > 0) { const kx = lx > 1e-5 ? rad / lx : 0; add(ex, cy - sg * kx * ax * ay, cz - sg * kx * ax * az, -sg, 0, 0, depth); }
+    // Each boundary is independent: a missing wall must never emit an impulse.
+    if (!(HZ && HZ.open && cz > 0 && cz < BOTTOM_Z)) {
+      for (const sg of [-1, 1]) {
+        if (sg < 0 ? edges.left : edges.right) continue;
+        const ex = cx + sg * rad * lx, depth = sg * ex - STAIR_W / 2;
+        if (depth > 0) {
+          const kx = lx > 1e-5 ? rad / lx : 0;
+          add(ex, cy - sg * kx * ax * ay, cz - sg * kx * ax * az, -sg, 0, 0, depth);
+        }
+      }
     }
-    if (cz - rad < -LAND_D || (!edges.end && cz + rad > END_Z)) {
-      const sg = cz > 0 ? 1 : -1, ez2 = cz + sg * rad * lz;
+    for (const sg of [-1, 1]) {
+      if (sg > 0 && edges.end) continue;
+      const ez2 = cz + sg * rad * lz;
       const depth = sg > 0 ? ez2 - END_Z : -LAND_D - ez2;
-      if (depth > 0) { const kz = lz > 1e-5 ? rad / lz : 0; add(cx - sg * kz * az * ax, cy - sg * kz * az * ay, ez2, 0, 0, -sg, depth); }
+      if (depth > 0) {
+        const kz = lz > 1e-5 ? rad / lz : 0;
+        add(cx - sg * kz * az * ax, cy - sg * kz * az * ay, ez2, 0, 0, -sg, depth);
+      }
     }
   }
   return out;
@@ -301,7 +310,7 @@ function physStep(S, b, h) {
     if (Math.abs(c.n[2] * d) > Math.abs(cz)) cz = c.n[2] * d;
   }
   S.p[0] += cx; S.p[1] += cy; S.p[2] += cz;
-  S.grounded = cs.length > 0;
+  S.grounded = cs.some(c => c.n[1] > .5);
   if (S.grounded) {
     if (HZ && HZ.rain) { S.v[0] *= 1.00012; S.v[2] *= 1.00012; }
     if (b.wobble) S.v[0] += b.wobble * Math.sin(S.t * 3.1) * DT;
@@ -344,7 +353,7 @@ function simulate(b, h, power, angle, record) {
       if (dmg >= 100) return { ok: false, broke: true, maxImpact, step: S.maxStep, path };
     }
     if (record && (n++ % 16) === 0) path.push([S.p[0], S.p[1], S.p[2]]);
-    if (HZ && hzFell(S)) return { ok: false, fell: true, maxImpact, step: S.maxStep, path };
+    if ((HZ || Object.values(openEdges(h.id)).some(Boolean)) && hzFell(S)) return { ok: false, fell: true, maxImpact, step: S.maxStep, path };
     if (S.still > 0.45) break;
   }
   const ok = S.p[2] >= BOTTOM_Z;
