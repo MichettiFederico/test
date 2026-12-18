@@ -1,27 +1,31 @@
 # Pulso Fino
 
-Juego de precisión 3D para navegador, con físicas, niveles, desafíos y progresión. La meta de producto es ofrecer partidas cortas y comprensibles, experiencia sólida en móviles y motivos para volver, sin mecánicas de presión ni pagos intrusivos.
+Juego de precisión 3D para navegador con físicas, desafíos y progresión. El objetivo es convertirlo en un producto masivo **sin perder la mecánica original**: lanzar una botella escaleras abajo, controlar el riesgo y tratar de llegar intacto.
 
-## Cómo jugar
+## Jugar
 
-Abrí `index.html` en un servidor web o publicá el proyecto con GitHub Pages. Arrastrá hacia atrás para ajustar la fuerza, mové a los costados para apuntar y soltá para lanzar la botella. Usá los controles en pantalla para frenar y navegar entre niveles y modos. También hay atajos de teclado.
+Abrí `index.html` desde un servidor web o publicá el repositorio mediante GitHub Pages. En dispositivos táctiles, arrastrá hacia atrás para elegir la potencia, ajustá el ángulo y soltá para lanzar.
 
-## Archivos
+## Arquitectura actual
 
-- `index.html`: motor y escenas 3D.
-- `performance-and-accessibility.js`: calidad adaptativa, aviso de errores gráficos y ajustes.
-- `player-experience.js`: métricas de progreso **locales**, bienvenida de retorno y compartir mediante API nativa del navegador.
+- `index.html`: juego 3D completo y recursos integrados (~2,2 MB).
+- `startup-guard.js`: recuperación visual ante fallas de inicio y cargas atascadas; deja reintentar sin borrar el progreso local.
+- `performance-and-accessibility.js`: controles de calidad, accesibilidad y recuperación de WebGL.
+- `player-experience.js`: estadísticas locales y compartir voluntariamente.
+- `tests/smoke.mjs`: validaciones mínimas del HTML y de la integración.
+- `.github/workflows/smoke.yml`: revisión automática en pushes y pull requests.
 
-## Privacidad
+## Privacidad y diseño responsable
 
-Las métricas de partidas se almacenan solamente en `localStorage` del dispositivo. No se envían a servidores ni se usan identificadores personales. Compartir requiere acción explícita del jugador.
+La información de progreso de `player-experience.js` permanece en el dispositivo, en `localStorage`. No hay envío remoto de datos ni anuncios. Las opciones de compartir se activan por iniciativa del jugador. La progresión debe recompensar habilidad y exploración, sin tácticas de presión sobre niños.
 
-## Próximos hitos antes de un lanzamiento público
+## Prioridades antes de lanzamiento comercial
 
-1. Probar inicio y 10 partidas consecutivas en Android, iOS y escritorio, incluyendo redes lentas.
-2. Medir tiempo de primera interacción, porcentaje que termina un nivel y fallas de carga con telemetría consentida y agregada (todavía no implementada).
-3. Mover el motor y los recursos integrados a módulos/archivos con caché, compresión y carga progresiva: el HTML actual supera 2 MB.
-4. Revisar marcas, personajes y escenarios inspirados en franquicias antes de monetizar o promocionar el juego.
-5. Ensayar con jugadores reales el tutorial, la dificultad, accesibilidad y la retención saludable antes de lanzar cuentas, tiendas o rankings.
+1. Probar al menos diez partidas seguidas en Android, iOS y escritorio y verificar la recuperación ante fallos, con pruebas reales en los dispositivos.
+2. Separar el motor de los grandes recursos inline, aplicar compresión y cacheo, y optimizar el tiempo hasta que el usuario pueda jugar.
+3. Validar el tutorial con jugadores nuevos, revisar el equilibrio de niveles y hacer pruebas de accesibilidad.
+4. Verificar derechos sobre imágenes, música, personajes y referencias a franquicias; sustituir las imitaciones no autorizadas por ambientes originales.
+5. Implementar telemetría agregada y voluntaria si se necesita medir retención, completitud de niveles y fallos reales. No incluir identificadores personales de menores.
+6. Definir una identidad visual, capturas, tráiler, ficha de publicación y condiciones de monetización aptas para público infantil.
 
-**Estado:** prototipo jugable en evolución; no se afirma que haya pasado pruebas automáticas en dispositivos físicos.
+**Estado:** prototipo en mejora. Los smoke checks son estructurales: no prueban gráficos, físicas o rendimiento en dispositivos físicos.
