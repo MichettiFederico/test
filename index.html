@@ -233,6 +233,7 @@ body.precision #meter #aval{display:block}
 <div id="chips"></div>
 <div id="puff" class="hide"><button data-dir="1" aria-label="Soplar a la izquierda">◀</button><span id="puffN" class="panel"></span><button data-dir="-1" aria-label="Soplar a la derecha">▶</button><button id="brake" aria-label="Freno">✋</button></div>
 <div id="modal" class="hide"><div id="sheet" class="panel"></div></div>
+<script src="./startup-guard.js"></script>
 <script>
 (() => {
   let finished = false, timer = null;
@@ -6933,6 +6934,7 @@ function simStep() {
   if (imp && S.t > armed) {
     armed = S.t + .05;
     const eff = imp * h.impact, dmg = damageFor(eff, b.brk);
+    window.PulsoCinema?.onImpact?.(eff / b.brk);
     hard = eff; impactFx(Math.min(1.2, eff / b.brk));
     audio.hit(cur.bottle, cur.house, eff / b.brk, clamp(S.p[0] / 1.6, -1, 1), contentOf(cur.bottle));
     shake = Math.max(shake, Math.max(0, eff / b.brk - .3) * .09);
@@ -8742,6 +8744,7 @@ function frame(now) {
   pitFrame(clock);
   film.uniforms.time.value = clock % 10;
   composer.render();
+  window.PulsoCinema?.onFrame?.({state,power,angle,step:S.maxStep,totalSteps:NUM_STEPS,integrity});
   if (!firstFrameRendered) { firstFrameRendered = true; window.__bootOK?.(); }
 }
 
@@ -8757,7 +8760,6 @@ try {
   window.__bootFail?.('No se pudo armar este escenario.', err?.message || err);
 }
 </script>
-<script src="./startup-guard.js"></script>
 <script src="./performance-and-accessibility.js" defer></script>
 <script src="./player-experience.js" defer></script>
 <script src="./cinematic-experience.js" defer></script>
