@@ -1,8 +1,8 @@
 # Medición de arranque: Chrome y Edge (PC)
 
-## Ejecutar en Windows
+## Ejecutar
 
-Usar Node.js 22 o posterior, Google Chrome y Microsoft Edge instalados:
+En Windows con Node.js 22+, Chrome y Edge:
 
 ```powershell
 npm install
@@ -10,14 +10,14 @@ npm test
 npm run test:browsers
 ```
 
-El runner Windows de GitHub Actions también puede ejecutar ambas pruebas desde el pull request; descarga el artefacto `pulso-browser-startup-metrics` para ver los datos.
+Los flujos de GitHub Actions ejecutan la suite en Windows y adjuntan el artefacto `pulso-browser-startup-metrics`. Cada ejecución prueba carga inicial y recarga, comprueba la API del juego, la existencia del canvas, el estado del loading y la ausencia de errores JavaScript no controlados.
 
-## Métricas
+## Interpretación de métricas
 
-Se guarda un registro NDJSON por navegador en `test-results/startup-metrics.ndjson` con tiempo hasta `window.__pulsoGameReady`, first contentful paint, duración/tamaños de cada recurso y disponibilidad del canvas/WebGL. El tiempo refleja el entorno del navegador donde se ejecuta: **no es un benchmark real hasta correr el test**. Una ejecución que no está lista en 25 segundos falla; el umbral se puede ajustar con `PULSO_STARTUP_BUDGET_MS`.
+`test-results/startup-metrics.ndjson` tiene una línea JSON **por navegador**; no es una cadena con el texto literal `\\n`. Incluye tiempo de arranque, primer contenido pintado, DOMContentLoaded y detalles de recursos. El tiempo es **del runner de CI**, no una garantía para los equipos reales de jugadores. El límite por defecto es 25 segundos; se puede configurar mediante `PULSO_STARTUP_BUDGET_MS`.
 
-Hacer tres ejecuciones con caché fría y tres con caché caliente por navegador, usando un equipo de gama media. Informar la mediana, percentil 95 y fallos. Usar los datos antes de imponer presupuestos más estrictos. La suite actual verifica inicio y consola, **no certifica física ni calidad visual**.
+Para medir rendimiento representativo, repetir con caché fría y caliente en una PC de gama media (al menos tres muestras por combinación), documentar hardware y calcular mediana, p95 y tasa de fallos. El CI actual detecta regresiones de carga; **no demuestra fidelidad visual ni precisión de colisiones**.
 
-## Arquitectura de migración
+## Plan incremental de extracción del motor
 
-El HTML todavía contiene gran parte del motor. No separar fragmentos de un módulo ES en scripts clásicos sin aislar dependencias y validar sus imports: el scope, el orden de inicialización y la API global `window.__game` son críticos. Primero extraer módulos autónomos (materiales, shaders, geometría y lógica de niveles), después adaptar el bootstrap y correr los tests de navegador. No sustituir la mecánica por un demo vacío.
+`index.html` conserva el motor y sus recursos integrados. Primero localizar fronteras sin estado global (geometrías, shaders y tablas de niveles). Luego extraer módulos de uno en uno, conservando secuencia de bootstrap, `window.__game`, eventos `pulso:ready` y carga de recursos. Después de cada extracción correr Node smoke checks y los dos proyectos Playwright. Nunca sustituir el motor por una maqueta que solo supere las comprobaciones superficiales.
