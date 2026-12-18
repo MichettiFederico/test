@@ -129,6 +129,7 @@
           field.readOnly = true;
           field.value = url.href;
           field.setAttribute('aria-label','Enlace para compartir');
+          field.style.cssText = 'position:fixed;right:16px;bottom:62px;z-index:20;width:260px';
           invite.after(field);
           field.select();
         }
@@ -157,7 +158,11 @@
     erase.onclick = () => {
       if (confirm('¿Borrar solo las estadísticas? Tus niveles y compras del juego se conservan.')) window.PulsoInsights.reset();
     };
-    box.append(heading,stats,share,invite,help,erase);
+    invite.id = 'pulso-invite';
+    invite.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:19;padding:10px 15px;border:1px solid #ffffff40;border-radius:999px;background:#171b25e8;color:#fff;font:600 12px system-ui;cursor:pointer';
+    invite.addEventListener('keydown', e => e.stopPropagation());
+    document.body.appendChild(invite);
+    box.append(heading,stats,share,help,erase);
     parent.appendChild(box);
     box.addEventListener('toggle',refresh);
     window.addEventListener('pulso:progress',refresh);
