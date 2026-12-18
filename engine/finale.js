@@ -401,15 +401,17 @@ function frame(now) {
   for (const f of houseAnim) f(clock);
   flames.forEach((f, i) => f.scale.set(1 + Math.sin(clock * 17 + i) * .12, 1 + Math.sin(clock * 23 + i * 2.3) * .25 + rand(-.08, .08), 1));
   updatePreview(); aim.visible = false;
+  if (aim.visible) {
   aim.position.set(0, .012, START_Z); aim.rotation.y = angle;
   aimMat.color.setHSL(lerp(.4, 0, power), .8, .65);
   aim.children.forEach((d, i) => { d.position.z = b.r + .12 + ((i + (clock * 2) % 1) * .1) * (.4 + power * .9); d.visible = i < 2 + power * 7; });
+  }
   if (state === 'aim') bottle.quaternion.set(0, Math.sin(angle / 2), 0, Math.cos(angle / 2));
 
   coins.forEach((c, i) => { c.rotation.y = clock * 2 + i; });
   target.scale.setScalar(1 + Math.sin(clock * 3) * .03);
   const sk = SKINS.find((s) => s.id === save.trail);
-  const burning = mode !== 'level' && save.streak >= 3, tc = burning ? 0xff5a14 : sk?.trail;
+  const burning = mode !== 'level' && mode !== 'zen' && save.streak >= 3, tc = mode === 'zen' ? null : burning ? 0xff5a14 : sk?.trail;
   trail.visible = !!tc;
   if (tc) {
     trail.material.color.set(tc);
@@ -418,9 +420,11 @@ function frame(now) {
     trailPts.forEach((p, i) => trail.setMatrixAt(i, M.makeScale(1 - i / 26, 1 - i / 26, 1 - i / 26).setPosition(...p)));
     trail.instanceMatrix.needsUpdate = true;
   }
+  if (dust.visible) {
   const d = dustGeo.attributes.position;
   for (let i = 0; i < d.count; i++) { let y = d.getY(i) + raw * .05; if (y > 1.5) y = -4; d.setY(i, y); d.setX(i, d.getX(i) + Math.sin(clock + i) * raw * .02); }
   d.needsUpdate = true;
+  }
 
   if (pv) previewFrame(raw); else { updateCamera(raw); introFrame(raw); }
   updateFireworks(raw);
