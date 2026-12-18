@@ -308,14 +308,14 @@ const QUALITY_MODE = (() => { try { return localStorage.getItem('pulso_quality_m
 const LOW_POWER = QUALITY_MODE === 'low' || (QUALITY_MODE === 'auto' && (cores <= 4 || memoryGB <= 4 || gpuSafe));
 const FULL_EFFECTS = QUALITY_MODE === 'high';
 const DIRECT_RENDER = LOW_POWER;
-const renderer = new THREE.WebGLRenderer({ antialias:!LOW_POWER, powerPreference:LOW_POWER ? 'low-power' : 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias:FULL_EFFECTS, powerPreference:LOW_POWER ? 'low-power' : 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, QUALITY_MODE === 'low' ? .8 : LOW_POWER ? .85 : FULL_EFFECTS ? 1.5 : 1));
 renderer.domElement.addEventListener('webglcontextlost', () => {
   if (!mobile || gpuSafe) return;
   try { localStorage.setItem('pulso_gpu_safe', Date.now()); if (localStorage.getItem('pulso_gpu_safe')) location.reload(); } catch (_) {}
 });
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = !LOW_POWER; renderer.shadowMap.type = FULL_EFFECTS ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+renderer.shadowMap.enabled = FULL_EFFECTS; renderer.shadowMap.type = FULL_EFFECTS ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 renderer.localClippingEnabled = true;
 $('gl').appendChild(renderer.domElement);
