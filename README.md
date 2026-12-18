@@ -12,6 +12,7 @@ Abrí `index.html` desde un servidor web o publicá el repositorio mediante GitH
 - `startup-guard.js`: recuperación visual ante fallas de inicio y cargas atascadas; deja reintentar sin borrar el progreso local.
 - `performance-and-accessibility.js`: controles de calidad, accesibilidad y recuperación de WebGL.
 - `player-experience.js`: estadísticas locales y compartir voluntariamente.
+- `session-experience.js`: HUD discreto exclusivo de escritorio con tiros, precisión, victorias y rachas de la sesión. Sin red y sin modificar las físicas.
 - `tests/smoke.mjs`: validaciones mínimas del HTML y de la integración.
 - `.github/workflows/smoke.yml`: revisión automática en pushes y pull requests.
 
