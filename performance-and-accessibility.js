@@ -52,9 +52,12 @@
     const loading = document.getElementById('loading');
     if (loading) loading.classList.add('hide');
   }
+  let hookedCanvas = null;
   function hookCanvas() {
     canvas = document.querySelector('#gl canvas');
+    if(canvas && canvas === hookedCanvas) return true;
     if (!canvas) return false;
+    hookedCanvas = canvas;
     canvas.addEventListener('webglcontextlost', e => {
       e.preventDefault();
       lost = true;
@@ -104,11 +107,11 @@
   // Avoid gameplay keyboard shortcuts while interacting with settings.
   controls.addEventListener('keydown', e => e.stopPropagation());
   // Detectar bloqueos antes de que una pantalla vacía parezca una carga eterna.
-  let loaded = false;
+  let loaded = !!window.__game && document.getElementById('loading')?.classList.contains('hide');
   const originalReady = window.__bootOK;
   window.__bootOK = (...args) => { loaded = true; originalReady?.(...args); };
   setTimeout(() => {
-    if (!loaded && !lost) {
+    if (!loaded && !lost && !(window.__game && document.getElementById('loading')?.classList.contains('hide'))) {
       const loading = document.getElementById('loading');
       if (loading && !loading.classList.contains('hide')) {
         const msg = document.getElementById('loadsub');
