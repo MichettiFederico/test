@@ -326,7 +326,7 @@ function updateCamera(dt) {
   const p = bottle.position, portrait = camera.aspect < .8;
   camera.fov = portrait ? 68 : 50;
   if (state === 'aim' || state === 'push') { wantP.set(0, portrait ? 4.25 : 3.1, portrait ? -2.75 : -3.05); wantL.set(0, portrait ? -3.3 : -1.8, portrait ? 3.5 : 2.7); if (portrait) camera.fov = 70; wantP.y += ORIGIN.y; wantL.y += ORIGIN.y; wantP.z += ORIGIN.z - START_Z; wantL.z += ORIGIN.z - START_Z; if (HZ) { wantP.y += portrait ? 1.5 : 1.9; wantL.y -= .5; } }
-  else if (state === 'end' && mode === 'level' && campaignTargetReached && integrity > 0 && replayT < 0) {
+  else if (state === 'end' && $('result').classList.contains('campaign-victory') && !$('result').classList.contains('hide') && integrity > 0 && replayT < 0) {
     // A restrained cinematic dolly around the actual winning bottle and house.
     const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.sin(endT * .22);
     camera.fov = portrait ? 65 : 48;
