@@ -63,3 +63,29 @@ export function curvedTread(c,index,{depth=.62,height=.36,segments=8}={}){
   }
   return {vertices,indices};
 }
+
+// World-space contact primitives for an annular stair corridor.
+// near selects the correct revolution on a spiral.
+export function corridorContacts(c,x,y,z,{near=0,steps=12,depth=.62,height=.36,radius=.1,left=true,right=true}={}){
+  const {u,s}=corridorLocal(c,x,z,near),f=corridorFrame(c,s);
+  const contacts=[];
+  const nx=Math.cos(f.yaw),nz=-Math.sin(f.yaw);
+  if(s>=0&&s<steps*depth){
+    const k=Math.floor(s/depth),top=-(k+1)*height;
+    if(Math.abs(u)<=c.width/2&&y-radius<top&&y>=top-radius)
+      contacts.push({kind:'tread',normal:[0,1,0],depth:top-y+radius});
+    for(const side of [-1,1]){
+      if(side<0?!left:!right)continue;
+      const penetration=side*u+radius-c.width/2;
+      if(penetration>0&&y>=top-radius&&y<=top+.65)
+        contacts.push({kind:'wall',normal:[-side*nx,0,-side*nz],depth:penetration});
+    }
+    // Riser plane is radial, not perpendicular to the global Z axis.
+    const boundary=k*depth,edge=corridorFrame(c,boundary);
+    const tx=Math.sin(edge.yaw),tz=Math.cos(edge.yaw);
+    const along=(x-edge.x)*tx+(z-edge.z)*tz;
+    if(Math.abs(u)<=c.width/2&&along>=0&&along<radius&&y>top&&y<top+height)
+      contacts.push({kind:'riser',normal:[tx,0,tz],depth:radius-along});
+  }
+  return contacts;
+}
