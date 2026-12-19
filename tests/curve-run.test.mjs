@@ -13,7 +13,7 @@ function play(i,power,angle,brake=()=>false){
 
 for(const [i,l] of levels.entries()){
   test(l.geometry+' admite una victoria estable con controles de teclado',()=>{
-    const b=play(i,.42,[0,.055,-.03][i]);
+    const b=play(i,.42,[0,.055,-.03,.06,-.035][i]);
     assert.equal(b.state,'win');
     assert.equal(b.v,0);
     assert.ok(Math.hypot(b.u-l.goal,b.s-route(l).end-1.18)<=.6);
@@ -44,4 +44,25 @@ test('Sin pared lateral, caer es irreversible y reiniciar limpia el intento',()=
   const next=launch(.42,0);
   assert.equal(next.popped.size+next.near.size+next.bonus,0);
   assert.equal(next.hp,100);
+});
+
+test('Los dos bordes son continuos al entrar y salir de las curvas',()=>{
+  for(const l of levels.filter(l=>l.segments)){
+    const track=route(l);
+    let s=0,yaw=0;
+    for(const [n,angle] of l.segments){
+      s+=n*depth;
+      yaw+=angle*Math.PI/180;
+      for(const u of [-half,0,half]){
+        const a=track.point(u,s-1e-6),b=track.point(u,s+1e-6);
+        assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.000005);
+        assert.ok(Math.abs(a.yaw-yaw)<.000001);
+        assert.ok(Math.abs(b.yaw-yaw)<.000001);
+      }
+    }
+  }
+});
+test('Rechaza tramos que se pliegan sobre el borde o no cubren el recorrido',()=>{
+  assert.throws(()=>route({steps:1,segments:[[1,90]]}),RangeError);
+  assert.throws(()=>route({steps:9,segments:[[4,0],[4,60]]}),RangeError);
 });

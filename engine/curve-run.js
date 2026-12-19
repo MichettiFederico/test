@@ -1,18 +1,40 @@
-import { curvedCorridor, corridorWorld, corridorFrame } from './stair-layouts.mjs';
-
 export const dt=1/120, radius=.16, half=1.55, depth=.68, rise=.18;
 export function route(level){
-  const end=level.steps*depth, turn=Math.sign(level.turn);
-  const c=curvedCorridor({radius:end*180/Math.abs(level.turn)/Math.PI,width:2*half,turn});
-  // Tangent extensions for the launch deck and the landing.
+  // Integrate each straight or circular span from the previous exit pose.
+  // Positive lateral offsets point to screen left when facing downhill.
+  let end=0, origin={x:0,z:0,yaw:0};
+  function pose(span,u,d){
+    const {x,z,yaw}=span.origin, a=yaw+span.k*d;
+    const dx=span.k?(Math.cos(yaw)-Math.cos(a))/span.k:d*Math.sin(yaw);
+    const dz=span.k?(Math.sin(a)-Math.sin(yaw))/span.k:d*Math.cos(yaw);
+    return {x:x+dx+u*Math.cos(a),z:z+dz-u*Math.sin(a),yaw:a};
+  }
+  const spans=(level.segments??[[level.steps,level.turn]]).map(([steps,degrees])=>{
+    const length=steps*depth, k=degrees*Math.PI/(180*length);
+    if(!Number.isInteger(steps)||steps<1||!Number.isFinite(k)||Math.abs(k)*half>=1)
+      throw new RangeError('Tramo inválido o radio insuficiente');
+    const span={origin,start:end,k};
+    origin=pose(span,0,length);
+    end+=length;
+    return span;
+  });
+  if(!spans.length||Math.abs(end-level.steps*depth)>1e-8)
+    throw new RangeError('La suma de los tramos no coincide con la escalera');
+  end=level.steps*depth;
+  const entry={origin:spans[0].origin,start:0,k:0}, exit={origin,start:end,k:0};
+  function spanAt(s){
+    if(s<=0)return entry;
+    if(s>=end)return exit;
+    for(let j=spans.length-1;j>0;j--)if(s>=spans[j].start)return spans[j];
+    return spans[0];
+  }
   function point(u,s){
-    const t=Math.max(0,Math.min(s,end)), f=corridorFrame(c,t);
-    const p=corridorWorld(c,u,t);
-    return {x:p.x+(s-t)*Math.sin(f.yaw),z:p.z+(s-t)*Math.cos(f.yaw),yaw:f.yaw};
+    const span=spanAt(s);
+    return pose(span,u,s-span.start);
   }
   const step=s=>Math.max(0,Math.min(level.steps,Math.floor(s/depth)+1));
   const bounds=i=>[level.broken.includes(i)?-.65:-half,half];
-  return {level,end,point,step,bounds};
+  return {level,end,point,step,bounds,curvature:s=>spanAt(s).k};
 }
 export function launch(power,angle){
   return {s:-.85,u:0,y:radius,vy:0,v:1+power*5,slope:Math.tan(angle),spin:0,
@@ -25,7 +47,7 @@ export function advance(track,b,brake,hit=()=>{}){
   if(b.elapsed>22){b.state='short';return;}
   b.v=Math.max(0,b.v-dt*(brake?5.6:.09));
   // Arcade rolling in local coordinates. Offset changes arc length.
-  const scale=b.s>0&&b.s<end?1-b.u*l.turn*Math.PI/(180*end):1;
+  const scale=1-b.u*track.curvature(b.s);
   b.s+=dt*b.v/scale;
   b.u+=dt*b.v*b.slope;
   b.spin+=dt*b.v/radius;

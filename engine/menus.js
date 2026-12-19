@@ -65,7 +65,7 @@ function openSheet(kind, goingBack = false) {
   }
   if (kind === 'home') {
     head('Pulso Fino');
-    const curves = el('button', 'card', '<b>Circuito de curvas</b><small>Abanico · Media vuelta · Caracol</small>');
+    const curves = el('button', 'card', '<b>Circuito de curvas</b><small>5 recorridos · Caracol, L y zigzag</small>');
     curves.style.cssText = 'width:100%;margin:8px 0';
     curves.onclick = () => location.assign('./curvas.html');
     const lv = Math.floor(Math.sqrt(save.xp / 250)) + 1, lo = 250 * (lv - 1) ** 2, hi = 250 * lv ** 2;

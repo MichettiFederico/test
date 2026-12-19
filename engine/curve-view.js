@@ -1,8 +1,10 @@
+import {bindMap,unlockedIndex,navigate} from './curve-map.js';
+import {forest} from './curve-forest.js';
 import {levels} from '../data/levels.config.js';
 import {route,launch,advance,depth,rise,half,radius,dt} from './curve-run.js';
 const T=window.__3.THREE, $=id=>document.getElementById(id);
 const key='pulso.curves.v1';
-let save={coins:0,best:0,stars:[0,0,0],muted:false};
+let save={coins:0,best:0,stars:levels.map(()=>0),muted:false};
 try{
   const data=JSON.parse(localStorage.getItem(key));
   if(data){
@@ -12,8 +14,11 @@ try{
   }
 }catch{}
 function persist(){try{localStorage.setItem(key,JSON.stringify(save))}catch{}}
-const unlocked=Math.min(save.stars.findIndex(n=>!n)<0?2:save.stars.findIndex(n=>!n),2);
-const index=Math.min(unlocked,Math.max(0,Math.trunc(Number(location.hash.slice(1))||unlocked+1)-1));
+const unlocked=unlockedIndex(save.stars);
+const requested=Number(location.hash.slice(1))-1;
+const index=Number.isInteger(requested)&&levels[requested]?requested:unlocked;
+const practice=index>unlocked;
+bindMap($('routes'),$('map'),save,index);
 const l=levels[index], track=route(l), {point,end}=track;
 const renderer=new T.WebGLRenderer({antialias:true});
 document.body.append(renderer.domElement);
@@ -26,7 +31,7 @@ function resize(){
   renderer.setSize(innerWidth,innerHeight);
 }
 resize();addEventListener('resize',resize);
-scene.background=new T.Color([0x936581,0x344c67,0x192944][index]);
+scene.background=new T.Color([0x936581,0x344c67,0x192944,0xffbe86,0x96b9dc][index]);
 scene.fog=new T.FogExp2(scene.background,.063);
 const sky=new T.HemisphereLight(0xffebdc,0x7886b8,1.85);
 const sun=new T.DirectionalLight(0xffdda8,2.1);
@@ -90,13 +95,19 @@ for(const [m,v] of batches){
 }
 // One draw call for the rain or the lights drifting around the tower.
 const weatherGeometry=new T.BufferGeometry();
-const drops=new Float32Array(3*(index===1?850:125));
+const drops=new Float32Array(3*(l.weather==='snow'?1400:index===1?850:125));
 for(let i=0;i<drops.length;i++)drops[i]=Math.sin(i*329.14)*10;
 weatherGeometry.setAttribute('position',new T.BufferAttribute(drops,3));
+if(l.weather==='snow'){
+  for(let i=2;i<drops.length;i+=3)drops[i]+=8;
+}
 const weather=new T.Points(weatherGeometry,new T.PointsMaterial({
-  color:index===1?0x9acbff:0xffdc79,size:index===1?.032:.055,transparent:true,opacity:.76
+  color:l.weather==='snow'?0xffffff:index===1?0x9acbff:0xffdc79,size:index===1?.032:.055,transparent:true,opacity:.76
 }));
 if(index)scene.add(weather);
+if(l.weather==='snow'||l.weather==='autumn'){
+  forest(T,scene,track,l.weather==='snow');
+}else{
 const buildings=new T.InstancedMesh(cube,mat(0x24253e),84);
 const windows=new T.InstancedMesh(cube,amber,84*8), dummy=new T.Object3D();
 for(let i=0;i<84;i++){
@@ -108,6 +119,7 @@ for(let i=0;i<84;i++){
   }
 }
 scene.add(buildings,windows);
+}
 const floor=-l.steps*rise;
 const ring=place(group(),l.goal,end+1.18,floor+.015);
 mesh(ring,new T.RingGeometry(.55,.6,64),glow(0x75ffce)).rotation.x=-Math.PI/2;
@@ -135,6 +147,30 @@ shape(hand,ball,purple,.195,-.025,.04,.085,.084,.155).rotation.y=.5;
 const arrow=group(),ink=glow(0x56f5bc);
 shape(arrow,cube,ink,0,0,.38,.045,.018,.76);
 mesh(arrow,new T.ConeGeometry(.115,.23,4),ink,0,0,.85).rotation.x=Math.PI/2;
+// Sample the same path as the bottle, without predicting impacts or the result.
+const guide=new T.InstancedMesh(new T.CircleGeometry(.05,16),ink,6);
+const marker=new T.Object3D();
+marker.rotation.x=-Math.PI/2;
+guide.frustumCulled=false;
+scene.add(guide);
+let lastAngle;
+function aimGuide(){
+  if(lastAngle===angle)return;
+  lastAngle=angle;
+  let u=.85*Math.tan(angle);
+  guide.count=0;
+  for(let i=0;i<6;i++){
+    const s=(i+.5)*depth;
+    u+=(i?depth:depth/2)*Math.tan(angle)*(1-u*track.curvature(s));
+    const [lo,hi]=track.bounds(i+1);
+    if(u<lo||u>hi)break;
+    const p=point(u,s);
+    marker.position.set(p.x,-(i+1)*rise+.012,p.z);
+    marker.updateMatrix();
+    guide.setMatrixAt(guide.count++,marker.matrix);
+  }
+  guide.instanceMatrix.needsUpdate=true;
+}
 const shadow=mesh(scene,new T.CircleGeometry(1,32),new T.MeshBasicMaterial({color:0x271638,transparent:true,opacity:.38}));
 shadow.scale.set(.54,.18,1);shadow.rotation.x=-Math.PI/2;
 const balloons=[.27,.54,.82].map((k,i)=>{
@@ -172,38 +208,53 @@ function note(freq){
   osc.connect(gain).connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.18);
 }
 function reset(){
-  count=replay=0;$('meter').hidden=false;b=launch(power,angle);b.state='aim';b.v=0;acc=0;drag=null;braking=false;
+  document.activeElement?.blur();count=replay=0;$('meter').hidden=false;b=launch(power,angle);b.state='aim';b.v=0;acc=0;drag=null;braking=false;
   $('result').hidden=true;
   $('hint').textContent='Arrastrá hacia abajo y soltá · Mantené para frenar';
-  $('name').textContent=(index+1)+' / 3  ·  '+l.name+'  /  '+l.geometry;
+  $('name').textContent=(practice?'Práctica · ':'')+(index+1)+' / '+levels.length+' · '+l.name;
   $('mark').textContent='Pulso Fino  ·  '+l.name;
   for(const {o} of balloons)o.visible=true;
   for(const o of sparks)o.visible=false;
   hud();
 }
 function hud(){
-  $('stats').textContent='♥ '+Math.ceil(b.hp)+'%   ·   Racha ×'+b.combo+'   ·   ◉ '+(save.coins+(b.state==='roll'?b.bonus:0));
-  $('meter').textContent=b.state==='aim'?Math.round(power*100)+'%   /   '+(angle*180/Math.PI).toFixed(1)+'°   ·   '+['Frená en el círculo','Meta a la izquierda','Meta a la derecha'][index]:braking?'Frenando':b.falling?'Caída':b.near.size?'¡Al límite! +10':'Dejá la botella dentro del círculo';
+  $('stats').textContent='♥ '+Math.ceil(b.hp)+'%   ·   Racha ×'+b.combo+'   ·   ◉ '+(save.coins+(b.state==='roll'&&!practice?b.bonus:0));
+  $('meter').textContent=b.state==='aim'?Math.round(power*100)+'%   /   '+(angle*180/Math.PI).toFixed(1)+'°   ·   '+(l.goal>0?'Meta a la izquierda':l.goal<0?'Meta a la derecha':'Frená en el círculo'):braking?'Frenando':b.falling?'Caída':b.near.size?'¡Al límite! +10':'Dejá la botella dentro del círculo';
 }
 function finish(){
   $('meter').hidden=true;
   const win=b.state==='win',stars=1+Number(b.hp>=75)+Number(b.hp>=95&&b.popped.size===3);
-  if(win){
+  if(win&&!practice){
     save.stars[index]=Math.max(save.stars[index],stars);save.coins+=50+b.bonus;
     save.best=Math.max(save.best,b.best||0);persist();note(990);
   }
   $('title').textContent=win?'¡Curva superada! '+ '★'.repeat(stars):({short:'Fuera del círculo',long:'Te pasaste',fall:'Caíste al vacío',broken:'Se rompió la botella'})[b.state];
-  $('detail').textContent=win?'+'+(50+b.bonus)+' monedas · Mejor racha ×'+save.best:({short:'Ajustá la dirección y soltá el freno antes.',long:'Frená al llegar al último escalón.',fall:'Apuntá hacia el centro del camino.',broken:'Probá con menos fuerza.'})[b.state];
+  const dx=l.goal-b.u, ds=end+1.18-b.s;
+  const lateral=Math.abs(dx)>Math.abs(ds)&&['short','long'].includes(b.state);
+  if(lateral)$('title').textContent='A un lado del círculo';
+  $('detail').textContent=lateral?(dx>0?'Apuntá un poco más a la izquierda.':'Apuntá un poco más a la derecha.'):win&&practice?'Práctica completada · Sin premios':win?'+'+(50+b.bonus)+' monedas · Mejor racha ×'+save.best:({short:'Ajustá la dirección y soltá el freno antes.',long:'Frená al llegar al último escalón.',fall:'Apuntá hacia el centro del camino.',broken:'Probá con menos fuerza.'})[b.state];
   $('result').hidden=false;$('again').hidden=false;$('next').hidden=!win;
-  $('next').textContent=index===2?'Volver a la primera':'Siguiente curva →';
-  $('hint').textContent=win?'Progreso del circuito · '+save.stars.join(' / ')+' estrellas':'R para reintentar';
+  $('next').textContent=practice?'Volver al circuito':index===levels.length-1?'Volver a la primera':'Siguiente curva →';
+  $('hint').textContent=win?'Circuito · '+save.stars.reduce((a,b)=>a+b,0)+' / '+levels.length*3+' ★':'R para reintentar';
   hud();
 }
-$('next').onclick=()=>{location.hash=String((index+1)%3+1);location.reload()};
+$('next').onclick=()=>navigate(practice?unlocked:(index+1)%levels.length);
 $('reset').onclick=$('again').onclick=reset;
-function photo(){document.body.classList.toggle('photo');release()}
+function photo(){
+  const active=document.body.classList.toggle('photo');
+  release();
+  if(active){
+    arrow.visible=guide.visible=false;
+    renderer.render(scene,camera);
+  }
+}
 $('photo').onclick=photo;
-function release(){drag=null;braking=false;hud()}
+function release(){
+  drag=null;
+  braking=false;
+  hud();
+}
+$('routes').addEventListener('close',()=>document.activeElement?.blur());
 function shoot(){
   if(b.state!=='aim'||lost)return;
   if(!save.muted&&window.AudioContext){ctx??=new AudioContext();ctx.resume()}
@@ -226,9 +277,10 @@ canvas.onpointerup=e=>{if(!e.isPrimary)return;if(drag&&e.clientY-drag.y>6)shoot(
 canvas.onpointercancel=canvas.onlostpointercapture=release;
 addEventListener('blur',release);
 addEventListener('keydown',e=>{
+  if($('routes').open)return;
   if(e.key==='Escape'&&document.body.classList.contains('photo'))return photo();
   if(document.body.classList.contains('photo')||e.target.closest('a,button')&&e.key==='Enter')return;
-  if(e.code==='Space'&&e.target.closest('a,button'))return;
+  if(e.code==='Space'&&e.target.closest('a,button')&&e.target.matches(':focus-visible'))return;
   if(e.code==='Space'){
     e.preventDefault();if(e.repeat)return;
     if(b.state==='aim')shoot();else {braking=true;hud()}
@@ -267,7 +319,7 @@ const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function frame(t){
   requestAnimationFrame(frame);
   const delta=Math.min(.1,(t-prev)/1000);prev=t;
-  if(lost||document.hidden||document.body.classList.contains('photo'))return;
+  if(lost||$('routes').open||document.hidden||document.body.classList.contains('photo'))return;
   elapsed+=delta;acc+=delta;
   while(acc>=dt){if(b.state==='roll')tick();else if(replay)replayTick();acc-=dt}
   const y=-track.step(b.s)*rise, aiming=b.state==='aim';
@@ -276,6 +328,8 @@ function frame(t){
   shadow.visible=!b.falling&&bottle.visible;
   shadow.position.set(bottle.position.x,y+.008,bottle.position.z);shadow.rotation.order='YXZ';shadow.rotation.y=bottle.rotation.y;
   hand.visible=aiming||b.elapsed<.22;place(hand,0,-1.29-(aiming?power*.21:b.elapsed*2),.23);
+  guide.visible=aiming;
+  if(aiming)aimGuide();
   arrow.visible=aiming;place(arrow,0,-.58,.033);arrow.rotation.y=angle;arrow.scale.z=.34+power*.26;
   ink.color.set(power<.45?0x56f5bc:power<.75?0xffdb42:0xff514b);
   balloons.forEach(({o,s},i)=>{o.position.y=-track.step(s)*rise+.39+.05*Math.sin(elapsed*2+i)});
@@ -290,14 +344,16 @@ function frame(t){
   warm.intensity=reduced?7:7+.55*Math.sin(elapsed*11);
   if(!reduced&&l.weather==='storm')sky.intensity=1.7+.85*Math.pow(Math.max(0,Math.cos(elapsed*.95)),120);
   const path=Math.min(end,Math.max(0,b.s)), follow=b.falling?b.y:-path*rise/depth;
-  const p=point(b.u*.48,b.s), heading=point(0,Math.min(end,path+l.camera*.52)).yaw;
+  const p=point(b.u*.48,b.s), lead=path+l.camera*.52;
+  // Smooth the camera across straight-to-arc transitions.
+  const heading=(point(0,lead-.55).yaw+2*point(0,lead).yaw+point(0,lead+.55).yaw)/4;
   const dist=camera.aspect<.85?3.45:2.85;
   camera.position.set(p.x-dist*Math.sin(heading),follow+2.45,p.z-dist*Math.cos(heading));
   const look=point(b.u*.48,b.s+l.camera);
   camera.lookAt(look.x,follow-.18,look.z);
   if(index&&!reduced){
     for(let i=1;i<drops.length;i+=3){
-      drops[i]-=delta*(index===1?6:.23);
+      drops[i]-=delta*(l.weather==='snow'?1.4:index===1?6:.23);
       if(drops[i]<-10)drops[i]+=20;
     }
     weatherGeometry.attributes.position.needsUpdate=true;

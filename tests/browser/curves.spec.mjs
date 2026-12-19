@@ -25,3 +25,20 @@ test('Circuito: foto, arrastre, victoria, reinicio y desbloqueo',async ({page})=
   expect(await progress()).toEqual(saved);
   expect(errors).toEqual([]);
 });
+
+test('El mapa admite progreso anterior y práctica sin desbloqueos',async({page})=>{
+  await page.setViewportSize({width:390,height:740});
+  await page.goto('/curvas.html');
+  await page.evaluate(()=>localStorage.setItem('pulso.curves.v1',JSON.stringify({stars:[3,2,1],coins:238})));
+  await page.reload();
+  await expect(page.locator('#name')).toContainText('Bosque');
+  await page.click('#map');
+  await expect(page.locator('nav button')).toHaveCount(5);
+  await page.locator('nav button').last().click();
+  await expect(page.locator('#name')).toContainText('Práctica');
+  await expect(page.locator('#stats')).toContainText('238');
+  await page.click('#map');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#routes')).toBeHidden();
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('pulso.curves.v1')).stars)).toEqual([3,2,1]);
+});

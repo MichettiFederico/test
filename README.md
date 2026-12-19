@@ -10,12 +10,14 @@ Arrastrá hacia atrás para tomar fuerza, apuntá y soltá. Mantené presionado 
 
 ## [Circuito de curvas](https://michettifederico.github.io/test/curvas.html)
 
-Entrá desde el menú principal o abrí `/curvas.html`. Tres recorridos adicionales con progreso local independiente de la campaña. Terraza de cobre gira 90°, Mirador de lluvia gira 180° y Torre de las luciérnagas completa una vuelta. Los índices de los peldaños empiezan en 1.
+Entrá desde el menú principal o abrí `/curvas.html`. Cinco recorridos adicionales con progreso local independiente de la campaña. Terraza de cobre gira 90°, Mirador de lluvia gira 180° y Torre de las luciérnagas completa una vuelta. Bosque de ámbar combina dos rectas y un giro en L. Paso de nieve alterna tres giros entre pinos. Los índices de los peldaños empiezan en 1.
 
 - Arrastrá hacia abajo para cargar y desplazá el puntero hacia el lado al que querés apuntar. Soltá para lanzar. Durante el descenso, mantené presionado para frenar.
 - Con teclado, ajustá con las flechas, lanzá con Espacio y mantenelo en una segunda pulsación para frenar. R reinicia. Foto pausa y oculta los controles. Tocá la escena o usá Escape para volver.
 - La alfombra roja frena y el encerado turquesa acelera. La botella tiene que detenerse con el centro dentro del círculo durante 0,45 s. Las monedas se acreditan al ganar. La segunda estrella exige al menos 75% de integridad y la tercera exige 95% y los tres globos.
-- Los enlaces `curvas.html#1`, `#2` y `#3` permiten repetir recorridos desbloqueados. Sin fragmento se abre el último disponible.
+- En **Recorridos** podés ver el mapa de cada escalera y repetirla. Si aún está bloqueada, se abre en práctica sin modificar monedas, récord ni estrellas. Probá [Bosque de ámbar](https://michettifederico.github.io/test/curvas.html#4) o [Paso de nieve](https://michettifederico.github.io/test/curvas.html#5). Sin número se abre el último recorrido disponible.
+- Los puntos de color sobre los primeros seis escalones indican la dirección inicial. El freno y los impactos pueden cambiar el resultado.
+- Cada tramo de `segments` se expresa como un par de cantidad de peldaños y giro en grados. Cero indica una recta. El radio de giro debe superar la mitad del ancho y el total de peldaños debe coincidir con `steps`.
 - Configuración en `data/levels.config.js`, simulación a 120 Hz en `engine/curve-run.js`, escena y controles en `engine/curve-view.js`. El modo usa una aproximación arcade en coordenadas de arco, con caída al perder apoyo central. La repetición tras rotura guarda hasta dos segundos de poses y se omite con movimiento reducido.
 
 ## Funcionalidades y estado de desarrollo

@@ -11,11 +11,18 @@ button,a{font:inherit;cursor:pointer;text-decoration:none;min-height:42px}button
 small{display:block;color:#ffd28e;letter-spacing:1px;font-size:11px}section{top:18%;flex-wrap:wrap;width:min(380px,94vw);padding:12px;box-shadow:0 15px 60px #0006}
 #result strong,#result span{width:100%}#next{background:#ffcf87;color:#261d18}#mark{position:fixed;bottom:15px;right:18px;text-shadow:0 1px 3px #000;font-size:12px}
 [hidden],.photo header,.photo aside,.photo footer,.photo section,body:not(.photo) #mark{display:none}
-@media(max-width:650px){body{font-size:12px}header,footer{gap:4px}button,a,article,aside,footer{padding:8px}header{width:100%}article{flex:1}small{font-size:9px}aside{top:82px}}
+@media(max-width:650px){body{font-size:12px}header,footer{gap:4px}button,a,article,aside,footer{padding:8px}header{width:100%}article{flex:1}small{font-size:9px}aside{top:82px}footer{width:94vw}#hint{order:-1;flex-basis:100%}}
+dialog{width:min(430px,94vw);max-height:90dvh;border:1px solid #ffffff35;background:#121d31;color:white;border-radius:22px;padding:16px}
+dialog::backdrop{background:#090e1dcc}dialog form,nav button{display:flex;align-items:center;justify-content:space-between}
+nav button{width:100%;gap:12px;text-align:left;margin-top:6px;padding:7px 12px}
+nav span{flex:1}nav svg{width:43px}nav b{color:#7ee3c5;font-size:12px}
+nav [aria-current]{border-color:#f8cb82}dialog p{color:#bfcee0;font-size:13px;margin-bottom:0}
+@media(max-height:480px){header{top:3px}footer{bottom:3px;padding:3px}aside{top:61px}#hint{display:none}section{top:23%}}
 </style></head><body>
 <header><a href="./">‹ Menú</a><article><small id="name"></small><div id="stats"></div></article><button id="sound">Audio</button><button id="photo">Foto</button></header>
 <aside id="meter"></aside>
-<footer><span id="hint">Arrastrá hacia abajo y soltá · Mantené para frenar</span><button id="reset">Reintentar</button></footer>
+<dialog id="routes" aria-label="Recorridos"><form method="dialog">Circuito de curvas<button>Volver</button></form><nav></nav><p>Podés practicar cualquier recorrido. Para ganar estrellas y monedas, completá los anteriores.</p></dialog>
+<footer><button id="map">Recorridos</button><span id="hint">Arrastrá hacia abajo y soltá · Mantené para frenar</span><button id="reset">Reintentar</button></footer>
 <section id="result" role="status"><strong id="title">Preparando el circuito…</strong><span id="detail"></span><button id="again" hidden>Otra vez</button><button id="next" hidden>Siguiente curva →</button></section>
 <div id="mark"></div>
 <script src="./vendor/three-bundle.js"></script>
