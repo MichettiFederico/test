@@ -231,6 +231,27 @@ body.precision #meter #aval{display:block}
 #result.campaign-victory #rnext:hover{background:#d0ffdc;box-shadow:0 10px 36px #0007}
 @media(max-height:650px){#result.campaign-victory:not(.hide){gap:8px;padding:16px}#result.campaign-victory h2{font-size:clamp(30px,8vh,56px)}#result.campaign-victory #rstars{font-size:clamp(32px,8vh,58px)}#result.campaign-victory #rnext{min-height:80px;font-size:clamp(26px,6vh,42px)}#result.campaign-victory #rlines,#result.campaign-victory #rnear,#result.campaign-victory #rcoins{font-size:16px}}
 @media(prefers-reduced-motion:reduce){#result.campaign-victory #rnext{transition:none}}
+
+/* Full-screen continuation: one native button covers the entire victory surface. */
+#result.campaign-victory:has(#rnext:not(.hide)):not(.hide){
+  position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+  padding:0;overflow:hidden;z-index:100;isolation:isolate;display:block;
+}
+#result.campaign-victory:has(#rnext:not(.hide)) > :not(.row){display:none}
+#result.campaign-victory:has(#rnext:not(.hide)) .row{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;display:block}
+#result.campaign-victory:has(#rnext:not(.hide)) .row > :not(#rnext){display:none}
+#result.campaign-victory:has(#rnext:not(.hide)) #rnext{
+  position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:5vw;
+  border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:clamp(16px,4vh,40px);
+  background:radial-gradient(ellipse at center,#b9f8cd 0%,#72d99b 65%,#45b77b 100%);
+  color:#103d29;font:900 clamp(32px,min(10vw,16vh),150px)/1.08 system-ui,sans-serif;
+  text-transform:uppercase;text-align:center;white-space:normal;touch-action:manipulation;
+}
+#result.campaign-victory:has(#rnext:not(.hide)) #rnext::before{content:"¡NIVEL SUPERADO!";font-size:clamp(18px,3vw,42px);letter-spacing:.08em}
+#result.campaign-victory:has(#rnext:not(.hide)) #rnext::after{content:"Hacé clic o presioná Enter";font-size:clamp(16px,2vw,28px);font-weight:600;text-transform:none}
+#result.campaign-victory:has(#rnext:not(.hide)) #rnext:hover{background:radial-gradient(ellipse at center,#d0ffdc,#72d99b 75%)}
+#result.campaign-victory:has(#rnext:not(.hide)) #rnext:focus-visible{outline:4px solid #103d29;outline-offset:-10px}
 </style>
 <style>#leftcol,#stats,#camBtn,#pulso-settings,#pf-session,#pf-desktop-shortcuts,#vig,#danger,.pf-cinema-top,.pf-cinema-bottom{display:none!important}</style>
 </head>
