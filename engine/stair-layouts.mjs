@@ -89,3 +89,23 @@ export function corridorContacts(c,x,y,z,{near=0,steps=12,depth=.62,height=.36,r
   }
   return contacts;
 }
+
+// Adapter for the rigid-body solver: sample the bottle's axial rings in world space.
+export function curvedBodyContacts(c,position,axis,rings,options={}){
+  const out=[];
+  for(const [offset,radius] of rings){
+    const center=position.map((v,i)=>v+axis[i]*offset);
+    for(const hit of corridorContacts(c,...center,{...options,radius})){
+      const n=hit.normal, projection=n.reduce((v,x,i)=>v+x*axis[i],0);
+      const radial=n.map((v,i)=>v-projection*axis[i]);
+      const length=Math.hypot(...radial);
+      if(length<1e-8)continue;
+      const support=radius*length;
+      const penetration=hit.depth-radius+support;
+      if(penetration<=0)continue;
+      const r=axis.map((v,i)=>v*offset-radius*radial[i]/length);
+      out.push({r,n,depth:penetration,kind:hit.kind});
+    }
+  }
+  return out;
+}
