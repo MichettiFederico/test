@@ -492,7 +492,14 @@ function refreshOpeningArt() {
     [0xd4f3ff,0x597b91,0xf1fbff] , // Diamond
     [0xffe09a,0x8a652e,0xfff4d4] // Final gold
   ];
-  const [accent,base,detail]=palettes[levelIdx % palettes.length];
+  const playful=[
+    [0xffc857,0x956339,0xffe9b5],[0x55d6be,0x367e83,0xd1f8ef],
+    [0xff91b6,0x945274,0xffe0ec],[0xa99aff,0x6256a2,0xe8e0ff],
+    [0x9bdd72,0x537d42,0xe5f7ce],[0xff9e68,0xa45e42,0xffe3c9],
+    [0x6dcaff,0x3b709a,0xd9f3ff],[0xffd66e,0x8d733b,0xfff2c9],
+    [0x72d9cc,0x377e78,0xd7f8f2],[0xd6a0ff,0x7956a0,0xf2e1ff]
+  ];
+  const [accent,base,detail]=levelIdx<10?playful[levelIdx]:palettes[levelIdx % palettes.length];
   const trim=new THREE.MeshBasicMaterial({color:accent});
   const dark=std(base,.82);
   const pale=std(detail,.88);
@@ -627,16 +634,16 @@ const storyChapters = [
 function storyChapter(i) { return storyChapters[Math.min(4, Math.floor(i * 5 / Math.max(1, LEVELS.length)))]; }
 let storyTimer;
 const openingLessons = [
-  ['Primer descenso','Arrastrá suavemente y soltá. Frená dentro del redondel para ganar.'],
-  ['Un poco de calma','Mantené presionado durante el descenso para frenar.'],
+  ['Primer descenso','Arrastrá y soltá. ¡Llegá al círculo!'],
+  ['Un poco de calma','Mantené apretado para frenar.'],
   ['El camino dorado','Probá recoger las tres monedas sin perder el control.'],
   ['El primer borde','Apuntá hacia la parte sólida de los escalones.'],
-  ['Un toque de precisión','Pequeños cambios de ángulo pueden cambiar todo.'],
+  ['Un toque de precisión','Probá apuntar un poquito hacia un lado.'],
   ['Encontrá tu ritmo','Probá una fuerza distinta si la botella se queda corta.'],
   ['Rebotes con estilo','Controlá la velocidad antes de los impactos.'],
   ['El salto','Observá la trayectoria antes de cruzar el hueco.'],
   ['Tu mejor descenso','Buscá la diana y mejorá tus estrellas.'],
-  ['Dominio del pulso','Combiná dirección, fuerza y frenado.']
+  ['Dominio del pulso','¡Apuntá, soltá y frená!']
 ];
 function storyIntro(i) {
   clearTimeout(storyTimer);
@@ -645,11 +652,11 @@ function storyIntro(i) {
   const card = document.createElement('div');
   card.id = 'pulso-story-intro';
   card.setAttribute('role','status');
-  card.style.cssText = 'position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;text-align:center;color:#fff;text-shadow:0 2px 5px #000;font:600 15px system-ui;max-width:80vw';
-  const title = document.createElement('div'); title.textContent = name; title.style.cssText='font-size:22px;color:#ffd36a';
+  card.style.cssText = 'position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;text-align:center;color:#fff;text-shadow:none;font:700 17px system-ui;max-width:80vw;background:#20334aeb;padding:12px 22px;border:2px solid #ffffff80;border-radius:20px;box-shadow:0 5px 18px #0003';
+  const title = document.createElement('div'); title.textContent = name; title.style.cssText='font-size:25px;color:#ffe29a;margin-bottom:4px';
   const subtitle = document.createElement('div'); subtitle.textContent = line;
   card.append(title,subtitle); document.body.append(card);
-  storyTimer = setTimeout(()=>card.remove(),2400);
+  storyTimer = setTimeout(()=>card.remove(),levelIdx<10?4500:3000);
 }
 function loadLevel(i) { i = Math.max(0, Math.min(LEVELS.length - 1, Number.isFinite(+i) ? Math.trunc(+i) : 0)); mode = 'level'; levelIdx = i; save.level = i + 1; persist(); attempts = 0; const L = LEVELS[i]; dailyContent = null; setup(L.house, L.bottle); storyIntro(i); }
 function nextRun() {
