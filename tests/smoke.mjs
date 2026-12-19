@@ -23,6 +23,10 @@ for (const file of ['startup-guard.js','performance-and-accessibility.js','playe
 assert.ok(html.indexOf('src="./startup-guard.js"')<html.indexOf('src="./performance-and-accessibility.js"'),'startup guard must load before deferred helpers');
 assert.ok(html.length>100000 && html.length<250000,'HTML shell must remain lightweight and complete');
 assert.ok(html.includes('src="./game-loader.js"'),'modular entrypoint linked');
+const loader = readFileSync('game-loader.js','utf8');
+assert.match(loader,/FETCH_TIMEOUT_MS\s*=\s*8000/,'module downloads have a finite deadline');
+assert.match(loader,/AbortSignal\.timeout\(FETCH_TIMEOUT_MS\)/,'download timeout is applied to each fetch');
+assert.match(loader,/cache:\s*'no-cache'/,'game fragments are revalidated to prevent mixed deployments');
 // The inline engine finishes before deferred helpers: the startup guard must
 // detect a first frame that has already been rendered.
 const guard=readFileSync('startup-guard.js','utf8');
