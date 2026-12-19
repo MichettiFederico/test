@@ -147,6 +147,11 @@ function applySound() { audio.on = snd < 2; audio.songOn = snd === 0; if (audio.
 applySound();
 function toggleSound() { audio.init(); audio.music(); snd = (snd + 1) % 3; save.snd = snd; persist(); applySound(); }
 $('rretry').onclick = retry; $('rnext').onclick = next;
+$('result').addEventListener('click', (event) => {
+  const panel = $('result'), button = $('rnext');
+  if (!panel.classList.contains('campaign-victory') || panel.classList.contains('hide') || button.classList.contains('hide') || button.contains(event.target)) return;
+  event.preventDefault(); event.stopPropagation(); next();
+});
 $('rreplay').onclick = () => { if (frames.length) startReplay(); };
 
 /* ---------- ajuste fino, cámaras y video ---------- */
