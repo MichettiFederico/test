@@ -470,10 +470,16 @@ function ambientCrowd(id){
   houseAnim.push(t=>{
     if(t>=last&&t-last<.08)return;last=t;
     for(let i=0;i<count;i++){
-      const {x,y,z}=people[i],wave=Math.sin(t*2.2+i*1.7);
-      for(let j=0;j<2;j++){const sign=j?1:-1;part(arms,i*2+j,x+sign*.18,y+.61+Math.max(0,wave)*.10,z,sign*(.35+Math.max(0,wave)*1.15));}
+      const {x,y,z}=people[i];
+      const active=state==='roll', success=state==='end'&&mode==='level'&&campaignTargetReached;
+      const near=active&&S&&Math.abs(S.p[2]-z)<2.8;
+      const excitement=success?1:near?.75:active?.35:.12;
+      const wave=Math.sin(t*(2.2+excitement*3)+i*1.7)*excitement;
+      const bounce=success?Math.max(0,wave)*.075:0;
+      part(body,i,x,y+.58+bounce,z);part(head,i,x,y+.91+bounce,z);
+      for(let j=0;j<2;j++){const sign=j?1:-1;part(arms,i*2+j,x+sign*.18,y+.61+bounce+Math.max(0,wave)*.10,z,sign*(.35+Math.max(0,wave)*1.15));}
     }
-    arms.instanceMatrix.needsUpdate=true;
+    arms.instanceMatrix.needsUpdate=true;body.instanceMatrix.needsUpdate=true;head.instanceMatrix.needsUpdate=true;
   });
 }
 function ambBuild(id) {
