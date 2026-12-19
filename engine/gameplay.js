@@ -891,7 +891,7 @@ function showResult() {
     return;
   }
   $('rtitle').textContent = r.title; $('rtitle').style.color = r.win ? '#8fe3b8' : '#ff8a8a';
-  $('rstars').innerHTML = r.win && mode === 'level' ? r.stars.map((s, i) => `<span class="${s ? 'got' : ''}" style="animation-delay:${i * .22}s">★</span>`).join('') : '';
+  $('rstars').innerHTML = r.win && ['level','extreme','free','tour','daily','run','infinite'].includes(mode) ? r.stars.map((s, i) => `<span class="${s ? 'got' : ''}" style="animation-delay:${i * .22}s">★</span>`).join('') : '';
   $('rlines').innerHTML = r.lines.join(' · ');
   if (mode === 'level') { const line = document.createElement('div'); line.textContent = r.win ? (integrity >= 99 ? 'Impecable. Ni una gota de drama.' : 'Casi… todavía sirve.') : 'La última botella merece otra oportunidad.'; $('rlines').append(line); }
   if (mode === 'level' && r.win && integrity >= 90) {
@@ -924,20 +924,21 @@ function showResult() {
   const again = mode === 'zen' || (r.win && mode === 'free');
   $('rretry').textContent = again ? 'Otra ronda ▶' : 'Reintentar (R)'; $('rretry').classList.toggle('main', again);
   $('rtune').classList.toggle('hide', !lastShot || ['run', 'infinite', 'duel', 'relay'].includes(mode) || (mode === 'daily' && save.daily[today()].used >= 5));
-  const campaignVictory = mode === 'level' && r.win && campaignTargetReached;
+  const campaignVictory = r.win && (mode !== 'level' || campaignTargetReached) && !['zen','duel','relay'].includes(mode);
   const result = $('result');
   result.classList.toggle('campaign-victory', campaignVictory);
   if (campaignVictory) {
-    $('rtitle').textContent = '¡NIVEL SUPERADO!';
-    $('victory-place').textContent = HOUSES[cur.house].name + ' · Nivel ' + (levelIdx + 1);
+    $('rtitle').textContent = ['level','extreme'].includes(mode) ? '¡NIVEL SUPERADO!' : '¡BOTELLA A SALVO!';
+    $('victory-place').textContent = HOUSES[cur.house].name + (mode === 'level' ? ' · Nivel ' + (levelIdx + 1) : mode === 'extreme' ? ' · Extremo ' + (xtI + 1) : '');
     const seconds = Math.max(0, Math.floor(S.t || 0));
     $('victory-badge').textContent = '◉ +' + r.gain + ' monedas · ' + (integrity >= 99 ? 'Botella intacta' : 'Integridad ' + Math.round(integrity) + '%');
     $('victory-time').textContent = '◷ Tiempo: ' + String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
     $('victory-impacts').textContent = 'Impactos: ' + victoryImpacts;
     $('victory-bonus').textContent = 'Bonus: ×' + victoryMultiplier.toFixed(1);
     $('rretry').textContent = 'Reintentar';
+    $('victory-levels').textContent = mode === 'extreme' ? 'Extremos' : mode === 'level' ? 'Niveles' : 'Menú';
     $('victory-hint').style.visibility = nx.classList.contains('hide') ? 'hidden' : 'visible';
-    if (!nx.classList.contains('hide')) nx.textContent = 'SIGUIENTE NIVEL ▶';
+    if (!nx.classList.contains('hide') && ['level','extreme'].includes(mode)) nx.textContent = 'SIGUIENTE NIVEL ▶';
   }
   $('result').classList.remove('hide'); $('bottom').classList.add('hide');
   if (campaignVictory && !nx.classList.contains('hide')) nx.focus({preventScroll:true});
