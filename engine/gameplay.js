@@ -873,12 +873,19 @@ function finish(kind) {
   if (win) { catState.mood = 2.5; setTimeout(() => { if (state === 'end' && pending?.win) meow(true); }, 450); }
   if (mode !== 'level' && save.streak === 3) banner('🔥 ¡En llamas! Monedas ×2 hasta que falles');
   persist(); hud();
-  pending = { win, title, pts, lines, stars, gain, perfect, delay:kind === 'broke' ? .18 : kind === 'fell' ? 2.3 : .25 };
+  pending = { win, title, pts, lines, stars, gain, perfect, delay:kind === 'fell' ? 2.3 : mode === 'level' && !win ? (kind === 'broke' ? .65 : .45) : kind === 'broke' ? .18 : .25 };
 }
 function showResult() {
   const r = pending; pending = null;
   if (!r) return;
   window.dispatchEvent(new CustomEvent('pulso:result',{detail:{win:!!r.win,mode,level:levelIdx+1,steps:S.maxStep,integrity:Math.max(0,integrity),points:Number(r.pts)||0}}));
+  // Campaign failures restart through the normal reset path, without a modal.
+  if (mode === 'level' && !r.win) {
+    reset();
+    $('result').classList.remove('campaign-victory');
+    toast('¡Probá de nuevo!', '#8fe3b8');
+    return;
+  }
   $('rtitle').textContent = r.title; $('rtitle').style.color = r.win ? '#8fe3b8' : '#ff8a8a';
   $('rstars').innerHTML = r.win && mode === 'level' ? r.stars.map((s, i) => `<span class="${s ? 'got' : ''}" style="animation-delay:${i * .22}s">★</span>`).join('') : '';
   $('rlines').innerHTML = r.lines.join(' · ');
