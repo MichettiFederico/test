@@ -278,6 +278,7 @@ const camPos = new THREE.Vector3(0, 2.55, -3.05), camLook = new THREE.Vector3(0,
 let S = null, state = 'aim', cur = { house:'rio', bottle:'kids' };
 let mode = 'level', levelIdx = clamp((save.level || 1) - 1, 0, LEVEL_CAP - 1), run = null;
 let power = 0, angle = 0, lastShot = null, integrity = 100, armed = 0, got = [false, false, false], attempts = 0;
+let victoryImpacts = 0, victoryMultiplier = 1;
 let goldenCount = 0, speedCombo = 1, lastStepAt = 0, hitstop = 0, nearMissUsed = false, cleanStop = false, lastStressCue = -1;
 let timeScale = 1, slowT = 0, shake = 0, accum = 0, endT = 0, frames = [], replayT = -1, variant = 0, newRound = false, launchT = 0, drag = null, hiStep = 0;
 
@@ -604,6 +605,7 @@ function reset() {
   lvSync();
   if (mode !== 'extreme' && HZ && !HZ.lv) xtSync();
   syncOrigin(); state = 'aim'; replayT = -1; integrity = 100; armed = 0; got = [false, false, false]; hiStep = 0;
+  victoryImpacts = 0; victoryMultiplier = 1;
   goldenCount = 0; speedCombo = 1; lastStepAt = 0; hitstop = 0; nearMissUsed = false; cleanStop = false; lastStressCue = -1;
   timeScale = 1; slowT = 0; accum = 0; endT = 0; frames = []; trailPts = []; pending = null; drag = null; power = 0; angle = 0; launchT = 0;
   clearFx(); buildBottle(cur.bottle); bottle.visible = true; resetStyle();
@@ -735,6 +737,7 @@ function simStep() {
   }
   let hard = 0;
   if (imp && S.t > armed) {
+    victoryImpacts++;
     armed = S.t + .05;
     const eff = imp * h.impact, dmg = damageFor(eff, b.brk);
     window.PulsoCinema?.onImpact?.(eff / b.brk);
@@ -807,6 +810,7 @@ function finish(kind) {
     if (!save.houses.includes(cur.house)) save.houses.push(cur.house);
     const onFire = mode !== 'level' && save.streak >= 3;
     const mult = (1 + Math.min(10, save.streak - 1) * .1) * speedCombo, a = integrity * 5, hb = HOUSES[cur.house].bonus, cb = n * 150 * (goldenCount ? 3 : 1), tb = perfect ? 1000 : inT ? 500 : 0;
+    victoryMultiplier = mult;
     if (goldenCount) lines.push(`✨ Escalón dorado ×3 (${goldenCount})`);
     if (cleanStop) { pts += 250; lines.push('🛬 Aterrizaje limpio +250'); }
     pts = Math.round((a + hb + cb + tb + style.pts + (cleanStop ? 250 : 0)) * mult);
@@ -924,8 +928,15 @@ function showResult() {
   const result = $('result');
   result.classList.toggle('campaign-victory', campaignVictory);
   if (campaignVictory) {
-    $('rtitle').textContent = r.perfect ? '¡Diana perfecta!' : '¡Nivel superado!';
-    if (!nx.classList.contains('hide')) nx.textContent = 'Siguiente nivel ▶';
+    $('rtitle').textContent = '¡NIVEL SUPERADO!';
+    const seconds = Math.max(0, Math.floor(S.t || 0));
+    $('victory-badge').textContent = '◉ +' + r.gain + ' monedas · ' + (integrity >= 99 ? 'Botella intacta' : 'Integridad ' + Math.round(integrity) + '%');
+    $('victory-time').textContent = '◷ Tiempo: ' + String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
+    $('victory-impacts').textContent = 'Impactos: ' + victoryImpacts;
+    $('victory-bonus').textContent = 'Bonus: ×' + victoryMultiplier.toFixed(1);
+    $('rretry').textContent = 'Reintentar';
+    $('victory-hint').style.visibility = nx.classList.contains('hide') ? 'hidden' : 'visible';
+    if (!nx.classList.contains('hide')) nx.textContent = 'SIGUIENTE NIVEL ▶';
   }
   $('result').classList.remove('hide'); $('bottom').classList.add('hide');
   if (campaignVictory && !nx.classList.contains('hide')) nx.focus({preventScroll:true});
