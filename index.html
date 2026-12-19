@@ -287,6 +287,15 @@ body.precision #meter #aval{display:block}
 }
 @media(max-height:480px){#result.campaign-victory:has(#rnext:not(.hide)) #rstars{top:10px;font-size:26px}#result.campaign-victory:has(#rnext:not(.hide)) #rnext{gap:8px;padding-top:38px}#result.campaign-victory:has(#rnext:not(.hide)) #rnext::before{padding:4px 12px}#result.campaign-victory:has(#rnext:not(.hide)) #rnext::after{padding:6px 12px}}
 @media(prefers-reduced-motion:reduce){#result.campaign-victory:has(#rnext:not(.hide)) #rnext{transition:none}}
+
+/* Victory interaction: fixed hit surface, decorative bottle, no intercepting layers. */
+#result.campaign-victory:has(#rnext:not(.hide)):not(.hide){z-index:2147483000;pointer-events:auto;cursor:pointer}
+#result.campaign-victory:has(#rnext:not(.hide)) .row{pointer-events:auto;max-width:none;max-height:none}
+#result.campaign-victory:has(#rnext:not(.hide)) #rnext{pointer-events:auto;max-width:none;max-height:none;z-index:1;background:radial-gradient(ellipse at 50% 40%,#315e52e8,#101f29f5 80%);padding-top:clamp(100px,28vh,260px);font-size:clamp(30px,min(7vw,11vh),100px)}
+#result.campaign-victory:has(#rnext:not(.hide)) #rnext::before{content:"¡NIVEL SUPERADO!";border:0;padding:0}
+#result.campaign-victory:has(#rnext:not(.hide)) #rnext::after{content:"Clic en cualquier lugar para continuar";border:0;background:none}
+#result.campaign-victory:has(#rnext:not(.hide))::before{content:"";position:absolute;z-index:3;pointer-events:none;top:17%;left:50%;width:clamp(150px,30vw,340px);height:clamp(55px,12vh,115px);transform:translateX(-50%) rotate(-12deg);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 110'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23e2fff3'/%3E%3Cstop offset='.35' stop-color='%2365c9a5'/%3E%3Cstop offset='1' stop-color='%23206557'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M25 18H210Q228 18 242 35L260 42H292V68H260L242 75Q228 92 210 92H25Q12 92 12 78V32Q12 18 25 18Z' fill='url(%23g)' stroke='%23d9fff0' stroke-width='3'/%3E%3Crect x='287' y='39' width='20' height='32' rx='4' fill='%23e8b45f'/%3E%3Crect x='93' y='20' width='86' height='70' rx='5' fill='%23fff2cc'/%3E%3Ctext x='136' y='59' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='17' fill='%23265c50'%3EPULSO%3C/text%3E%3Cpath d='M29 29H82M190 29H211' stroke='white' stroke-opacity='.8' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 12px 16px #0008)}
+@media(max-height:480px){#result.campaign-victory:has(#rnext:not(.hide))::before{top:12%;height:50px}#result.campaign-victory:has(#rnext:not(.hide)) #rnext{padding-top:85px;gap:8px}}
 </style>
 <style>#leftcol,#stats,#camBtn,#pulso-settings,#pf-session,#pf-desktop-shortcuts,#vig,#danger,.pf-cinema-top,.pf-cinema-bottom{display:none!important}</style>
 </head>
