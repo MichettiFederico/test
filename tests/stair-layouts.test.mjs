@@ -27,3 +27,26 @@ test('invalid layouts rejected',()=>{
   assert.throws(()=>stairLayout('straight',{steps:0}),RangeError);
   assert.throws(()=>stairLayout('spiral',{radius:.5}),RangeError);
 });
+
+import {curvedCorridor,corridorFrame,corridorWorld,corridorLocal,curvedTread} from '../engine/stair-layouts.mjs';
+for(const turn of [-1,1]){
+  test('continuous corridor roundtrip '+turn,()=>{
+    const c=curvedCorridor({turn});
+    for(const u of [-1.6,0,1.6])for(const d of [-2,0,1,7,25,50]){
+      const p=corridorWorld(c,u,d),q=corridorLocal(c,p.x,p.z,d);
+      assert.ok(Math.abs(q.u-u)<1e-9);
+      assert.ok(Math.abs(q.s-d)<1e-9);
+    }
+  });
+  test('curved tread seams '+turn,()=>{
+    const c=curvedCorridor({turn});
+    for(let k=0;k<11;k++){
+      const a=curvedTread(c,k).vertices.slice(-6),b=curvedTread(c,k+1).vertices.slice(0,6);
+      for(const j of [0,2,3,5])assert.ok(Math.abs(a[j]-b[j])<1e-9);
+    }
+  });
+}
+test('invalid curved corridor rejected',()=>{
+  assert.throws(()=>curvedCorridor({radius:1,width:3.2}),RangeError);
+  assert.throws(()=>curvedCorridor({turn:0}),RangeError);
+});
