@@ -81,3 +81,14 @@ Juego de precisión 3D que se ejecuta en **Chrome y Edge**. La plataforma princi
 Este repositorio **no requiere Unreal Engine ni un runner Windows local** para desarrollar la web. Las ramas históricas `archive/unreal-engine-2026-12` y `unreal-engine-5` fueron alineadas con la versión web; sus nombres no implican que el desarrollo nativo siga activo. No se garantiza la eliminación de commits históricos. Las pruebas automáticas no sustituyen pruebas de jugabilidad, física y rendimiento con personas y dispositivos reales.
 
 Las métricas y el progreso del jugador permanecen localmente en el navegador, salvo que se integre explícitamente un servicio con consentimiento adecuado.
+
+## Estado de cierre — 19 de diciembre de 2026
+
+- Base web para PC; no se requiere Unreal Engine.
+- Campaña de 72 niveles configurados; solvencia individual aún no certificada.
+- Primeros diez niveles: paletas y tutoriales simplificados.
+- Público selectivo en Tokio, París, Rock y Saloon, con seguimiento y gestos articulados. Validación visual pendiente.
+- Río y playa excluidos del catálogo principal y generación de campaña.
+- Commit b760304: smoke checks, browser startup y GitHub Pages completados correctamente (runs 50494749269, 50494749273 y 50494748780).
+- Escaleras curvas: módulo geométrico y contactos experimentales disponibles, pero sin integración jugable completa. No anunciar como funcionalidad publicada.
+- Criterios pendientes para 1.0: completar escaleras curvas, comprobar victoria y caídas en cada nivel, medir rendimiento en equipos modestos y realizar pruebas de accesibilidad y comprensión con supervisión adulta cuando participen menores.
