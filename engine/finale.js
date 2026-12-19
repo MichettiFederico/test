@@ -326,6 +326,13 @@ function updateCamera(dt) {
   const p = bottle.position, portrait = camera.aspect < .8;
   camera.fov = portrait ? 68 : 50;
   if (state === 'aim' || state === 'push') { wantP.set(0, portrait ? 4.25 : 3.1, portrait ? -2.75 : -3.05); wantL.set(0, portrait ? -3.3 : -1.8, portrait ? 3.5 : 2.7); if (portrait) camera.fov = 70; wantP.y += ORIGIN.y; wantL.y += ORIGIN.y; wantP.z += ORIGIN.z - START_Z; wantL.z += ORIGIN.z - START_Z; if (HZ) { wantP.y += portrait ? 1.5 : 1.9; wantL.y -= .5; } }
+  else if (state === 'end' && mode === 'level' && campaignTargetReached && integrity > 0 && replayT < 0) {
+    // A restrained cinematic dolly around the actual winning bottle and house.
+    const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.sin(endT * .22);
+    camera.fov = portrait ? 65 : 48;
+    wantP.set(p.x + .65 + motion * .24, p.y + 1.25, p.z + 2.4);
+    wantL.set(p.x, p.y + .18, p.z - .65);
+  }
   else if (fallA) { if (!fallA.hit) { wantP.set(p.x, p.y + 1.35, p.z - 1.65); wantL.set(p.x, p.y, p.z); } else { wantP.set(p.x, p.y + 1.6, p.z - 1.8); wantL.set(p.x, p.y, p.z); } }
   else if (state === 'end' && integrity === 0 && replayT < 0) { wantP.set(p.x * .4, p.y + 1.25, p.z - 1.35); wantL.set(p.x * .7, p.y - .3, p.z + .45); }
   else if (camMode === 1) { wantP.set(p.x < 0 ? 1.3 : -1.3, p.y + 1.05, p.z - .75); wantL.set(p.x, p.y - .1, p.z + .35); }
