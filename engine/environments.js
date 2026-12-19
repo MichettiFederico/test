@@ -436,13 +436,53 @@ function landscapeDepth(id,A){
   }
   batch.instanceMatrix.needsUpdate=true;houseGroup.add(batch);
 }
+// Stylized spectators outside the collision corridor, batched by body part.
+function ambientCrowd(id){
+  if(!['rio','tokyo','newyork','rock','paris','saloon'].includes(id))return;
+  const edges=openEdges(id), sides=[-1,1].filter(s=>!(s<0?edges.left:edges.right));
+  // Open-sided venues place the audience well away from the edge.
+  const count=LOW_POWER?8:18, group=new THREE.Group();houseGroup.add(group);
+  const body=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.16,.43,8),std(0xffffff,.85),count);
+  const head=new THREE.InstancedMesh(new THREE.SphereGeometry(.105,10,8),std(0xffffff,.8),count);
+  const arms=new THREE.InstancedMesh(new THREE.CylinderGeometry(.037,.045,.30,6),std(0xffffff,.85),count*2);
+  const legs=new THREE.InstancedMesh(new THREE.CylinderGeometry(.055,.065,.38,6),std(0x343b48,.9),count*2);
+  const m=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3(1,1,1),axis=new THREE.Vector3(0,0,1);
+  const shirts=[0x527b99,0xc17859,0x698e77,0xd6ba75,0x735e8d],skins=[0xe5b28c,0xa76f4e,0xf1c9a6,0x79503b];
+  const people=[];
+  function part(batch,i,x,y,z,angle=0){p.set(x,y,z);q.setFromAxisAngle(axis,angle);m.compose(p,q,sc);batch.setMatrixAt(i,m);}
+  for(let i=0;i<count;i++){
+    const side=sides.length?sides[i%sides.length]:(i%2?1:-1);
+    const z=BOTTOM_Z+.35+(i%9)*.43,x=side*(STAIR_W/2+(sides.length?.8:2.4)+Math.floor(i/9)*.55);
+    const y=-NUM_STEPS*STEP_H;
+    people.push({x,y,z,side});
+    body.setColorAt(i,new THREE.Color(shirts[i%shirts.length]));
+    head.setColorAt(i,new THREE.Color(skins[i%skins.length]));
+    for(let j=0;j<2;j++){arms.setColorAt(i*2+j,new THREE.Color(shirts[i%shirts.length]));part(legs,i*2+j,x+(j?1:-1)*.075,y+.19,z);}
+    part(body,i,x,y+.58,z);part(head,i,x,y+.91,z);
+  }
+  // A visible viewing platform supports the audience; never enters the lane.
+  for(const side of new Set(people.map(p=>p.side))){
+    const offset=sides.length?.8:2.4;
+    box(1.15,.18,FLOOR_D, std(0x665b50,.9),side*(STAIR_W/2+offset+.23),-NUM_STEPS*STEP_H-.09,BOTTOM_Z+FLOOR_D/2,group,false);
+  }
+  group.add(body,head,arms,legs);
+  let last=-Infinity;
+  houseAnim.push(t=>{
+    if(t>=last&&t-last<.08)return;last=t;
+    for(let i=0;i<count;i++){
+      const {x,y,z}=people[i],wave=Math.sin(t*2.2+i*1.7);
+      for(let j=0;j<2;j++){const sign=j?1:-1;part(arms,i*2+j,x+sign*.18,y+.61+Math.max(0,wave)*.10,z,sign*(.35+Math.max(0,wave)*1.15));}
+    }
+    arms.instanceMatrix.needsUpdate=true;
+  });
+}
 function ambBuild(id) {
   const A = AMB[id];
   ambGrade(id);
   if (!A) { cozyHouse(id); return; }
   ambHaloTex ||= canvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
   houseGroup.traverse((o) => { if (o.isPoints && o.material.isPointsMaterial && !o.material.map) { o.material.map = ambHaloTex; o.material.needsUpdate = true; } });
-  ambStairs(A); architecturalFinish(id,A); landscapeDepth(id,A); ambSky(A); ambGround(A); ambParticles({...A,p:A.p ? [A.p[0],A.p[1]*.65,...A.p.slice(2)] : null}); ambLamps(A); cozyHouse(id); cozyRain(id); cozyHearth(id);
+  ambStairs(A); architecturalFinish(id,A); landscapeDepth(id,A); ambSky(A); ambGround(A); ambParticles({...A,p:A.p ? [A.p[0],A.p[1]*.65,...A.p.slice(2)] : null}); ambLamps(A); cozyHouse(id); cozyRain(id); cozyHearth(id); ambientCrowd(id);
   houseAnim.forEach((f) => f(0));
 }
 /* ---------- pozos de la campaña ---------- */
