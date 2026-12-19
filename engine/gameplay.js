@@ -929,6 +929,7 @@ function showResult() {
   result.classList.toggle('campaign-victory', campaignVictory);
   if (campaignVictory) {
     $('rtitle').textContent = '¡NIVEL SUPERADO!';
+    $('victory-place').textContent = HOUSES[cur.house].name + ' · Nivel ' + (levelIdx + 1);
     const seconds = Math.max(0, Math.floor(S.t || 0));
     $('victory-badge').textContent = '◉ +' + r.gain + ' monedas · ' + (integrity >= 99 ? 'Botella intacta' : 'Integridad ' + Math.round(integrity) + '%');
     $('victory-time').textContent = '◷ Tiempo: ' + String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
