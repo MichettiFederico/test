@@ -17,11 +17,12 @@ bootStage('fetch-start');
 // Una red inestable o un 5xx puntual no deben dejar al jugador en la pantalla de error:
 // se reintenta con espera creciente. Un 4xx (salvo 408/429) no se arregla reintentando.
 const FETCH_ATTEMPTS = 3;
+const FETCH_TIMEOUT_MS = 8000;
 const retryable = (error) => !error.status || error.status >= 500 || error.status === 408 || error.status === 429;
 const fetchSource = async (url) => {
   for (let attempt = 1; ; attempt++) {
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), cache: 'no-cache' });
       if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}: ${url}`), { status: response.status });
       return await response.text();
     } catch (error) {
