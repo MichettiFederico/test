@@ -14,12 +14,25 @@ const sources = [
 ];
 const bootStage = (stage) => { performance.mark('pulso:' + stage); console.info('[pulso boot]', stage, Math.round(performance.now())); };
 bootStage('fetch-start');
+// Una red inestable o un 5xx puntual no deben dejar al jugador en la pantalla de error:
+// se reintenta con espera creciente. Un 4xx (salvo 408/429) no se arregla reintentando.
+const FETCH_ATTEMPTS = 3;
+const retryable = (error) => !error.status || error.status >= 500 || error.status === 408 || error.status === 429;
+const fetchSource = async (url) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}: ${url}`), { status: response.status });
+      return await response.text();
+    } catch (error) {
+      if (attempt >= FETCH_ATTEMPTS || !retryable(error)) throw error;
+      console.warn(`[pulso boot] reintento ${attempt}/${FETCH_ATTEMPTS - 1}: ${url}`, error?.message || error);
+      await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+    }
+  }
+};
 try {
-  const parts = await Promise.all(sources.map(async (url) => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`HTTP ${response.status}: ${url}`);
-    return response.text();
-  }));
+  const parts = await Promise.all(sources.map(fetchSource));
   bootStage('fetch-complete');
   const blob = new Blob([parts.join('\n')], {type: 'text/javascript'});
   const url = URL.createObjectURL(blob);

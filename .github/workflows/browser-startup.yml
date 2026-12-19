@@ -7,6 +7,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: browser-startup-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   browsers:
     runs-on: windows-latest

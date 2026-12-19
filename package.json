@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/*.test.mjs && node tests/smoke.mjs && node tests/cinematic.mjs && node tests/desktop.mjs && node tests/session.mjs && node tests/assets.mjs",
+    "test": "node --test tests/*.test.mjs && node tests/smoke.mjs && node tests/cinematic.mjs && node tests/desktop.mjs && node tests/session.mjs && node tests/assets.mjs && node tests/bundle.mjs",
     "test:browsers": "playwright test",
     "test:browsers:install": "playwright install chromium msedge"
   },

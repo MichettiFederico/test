@@ -2,8 +2,17 @@ import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve, sep, extname } from 'node:path';
 const root = resolve(process.cwd());
-const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json; charset=utf-8', '.woff2':'font/woff2' };
+const mime = {
+  '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8',
+  '.css':'text/css; charset=utf-8', '.json':'application/json; charset=utf-8', '.txt':'text/plain; charset=utf-8',
+  '.webmanifest':'application/manifest+json', '.map':'application/json; charset=utf-8',
+  '.woff2':'font/woff2', '.woff':'font/woff',
+  '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.ico':'image/x-icon',
+  '.mp3':'audio/mpeg', '.ogg':'audio/ogg', '.wav':'audio/wav', '.wasm':'application/wasm'
+};
+const port = Number(process.env.PORT) || 4173;
 const server = http.createServer(async (req,res) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, {Allow:'GET, HEAD'}).end(); return; }
   const pathname = new URL(req.url || '/', 'http://localhost').pathname;
   let decoded;
   try { decoded = decodeURIComponent(pathname); } catch { res.writeHead(400).end(); return; }
@@ -15,4 +24,4 @@ const server = http.createServer(async (req,res) => {
     res.writeHead(200, {'Content-Type':mime[extname(file)] || 'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).end(body);
   } catch { res.writeHead(404).end('Not Found'); }
 });
-server.listen(4173,'127.0.0.1',()=>console.log('Pulso Fino test server at http://127.0.0.1:4173'));
+server.listen(port,'127.0.0.1',()=>console.log(`Pulso Fino test server at http://127.0.0.1:${port}`));
