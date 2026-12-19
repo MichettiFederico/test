@@ -899,7 +899,7 @@ function showResult() {
   const nu = nextUnlock();
   $('rcoins').innerHTML = r.gain ? `<b>+${r.gain}</b> monedas${nu ? `<div class="mini"><i style="width:${Math.min(100, save.coins / nu[1] * 100)}%"></i></div><span class="small">${save.coins >= nu[1] ? `¡Ya podés desbloquear ${nu[0]}!` : `Faltan ${nu[1] - save.coins} para ${nu[0]}`}</span>` : ''}` : '';
   if (r.gain) flyCoins(Math.min(12, r.gain));
-  if (mode !== 'zen' && save.chest >= 5) setTimeout(openChest, 900);
+  if (mode !== 'zen' && save.chest >= 5 && !(mode === 'level' && r.win && campaignTargetReached)) setTimeout(openChest, 900);
   if (r.win && (r.perfect || r.stars.every(Boolean))) confetti();
   const el = $('rpts'); el.textContent = '';
   if (r.win && mode !== 'zen') { const t0 = performance.now(); const tick = (t) => { const k = clamp((t - t0) / 700, 0, 1); el.textContent = '+' + Math.round(r.pts * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
@@ -913,7 +913,15 @@ function showResult() {
   const again = mode === 'zen' || (r.win && mode === 'free');
   $('rretry').textContent = again ? 'Otra ronda ▶' : 'Reintentar (R)'; $('rretry').classList.toggle('main', again);
   $('rtune').classList.toggle('hide', !lastShot || ['run', 'infinite', 'duel', 'relay'].includes(mode) || (mode === 'daily' && save.daily[today()].used >= 5));
+  const campaignVictory = mode === 'level' && r.win && campaignTargetReached;
+  const result = $('result');
+  result.classList.toggle('campaign-victory', campaignVictory);
+  if (campaignVictory) {
+    $('rtitle').textContent = r.perfect ? '¡Diana perfecta!' : '¡Nivel superado!';
+    if (!nx.classList.contains('hide')) nx.textContent = 'Siguiente nivel ▶';
+  }
   $('result').classList.remove('hide'); $('bottom').classList.add('hide');
+  if (campaignVictory && !nx.classList.contains('hide')) nx.focus({preventScroll:true});
 }
 function openChest() {
   if (save.chest < 5) return;

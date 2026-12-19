@@ -201,6 +201,24 @@ body.precision #meter #aval{display:block}
 #cprev.hide{display:none}#cprev b{display:block;margin:4px 0 10px}#cprev .row{display:flex;gap:8px;justify-content:center}
 .unlock{color:#8fe3b8;font-weight:800;margin-top:4px}
 .backbtn{font-size:14px!important}
+
+/* Campaign victory: immediate, full-viewport continuation. */
+#result.campaign-victory:not(.hide){
+  inset:0; width:100%; max-width:none; max-height:none; height:100%;
+  box-sizing:border-box; transform:none; border:0; border-radius:0;
+  background:radial-gradient(ellipse at 50% 35%,rgba(24,73,55,.92),rgba(9,20,28,.96) 72%);
+  display:flex; flex-direction:column; align-items:center; justify-content:safe center;
+  gap:clamp(5px,1.3vh,14px); padding:clamp(16px,4vw,48px); overflow:auto;
+  z-index:9; animation:none; color:#fff;
+}
+#result.campaign-victory h2{font-size:clamp(32px,6vw,76px);margin:0}
+#result.campaign-victory #rstars{font-size:clamp(30px,5vw,58px)}
+#result.campaign-victory #rlines,#result.campaign-victory #rnear,#result.campaign-victory #rcoins{max-width:640px}
+#result.campaign-victory .row{width:min(100%,640px);justify-content:center;flex-wrap:wrap}
+#result.campaign-victory #rnext{order:-1;flex:0 0 100%;min-height:76px;font-size:clamp(22px,4vw,36px);background:#a8f0bc;color:#102b20;border:0;border-radius:18px;box-shadow:0 8px 30px #0005}
+#result.campaign-victory #rnext:focus-visible{outline:3px solid white;outline-offset:4px}
+#result.campaign-victory #rtune{display:none}
+@media(prefers-reduced-motion:reduce){#result.campaign-victory *{animation:none!important}}
 </style>
 <style>#leftcol,#stats,#camBtn,#pulso-settings,#pf-session,#pf-desktop-shortcuts,#vig,#danger,.pf-cinema-top,.pf-cinema-bottom{display:none!important}</style>
 </head>
