@@ -202,100 +202,37 @@ body.precision #meter #aval{display:block}
 .unlock{color:#8fe3b8;font-weight:800;margin-top:4px}
 .backbtn{font-size:14px!important}
 
-/* Campaign victory: immediate, full-viewport continuation. */
+
+/* Campaign victory — live scene, accessible full-screen result. */
+#victory-extra,#victory-hint,#victory-levels{display:none}
 #result.campaign-victory:not(.hide){
-  inset:0; width:100%; max-width:none; max-height:none; height:100%;
-  box-sizing:border-box; transform:none; border:0; border-radius:0;
-  background:radial-gradient(ellipse at 50% 35%,rgba(24,73,55,.92),rgba(9,20,28,.96) 72%);
-  display:flex; flex-direction:column; align-items:center; justify-content:safe center;
-  gap:clamp(5px,1.3vh,14px); padding:clamp(16px,4vw,48px); overflow:auto;
-  z-index:9; animation:none; color:#fff;
+ position:fixed;inset:0;transform:none;width:100%;height:100%;max-width:none;max-height:none;z-index:1000;
+ border:0;border-radius:0;box-sizing:border-box;animation:none;overflow:auto;pointer-events:auto;cursor:pointer;
+ background:radial-gradient(ellipse at 50% 75%,#163c3540 0%,#0a2420b8 55%,#081b19ed 100%);
+ backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+ display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(8px,1.7vh,20px);
+ padding:clamp(14px,3vh,36px);color:#f5efe0;text-shadow:0 2px 12px #071b18;
 }
-#result.campaign-victory h2{font-size:clamp(32px,6vw,76px);margin:0}
-#result.campaign-victory #rstars{font-size:clamp(30px,5vw,58px)}
-#result.campaign-victory #rlines,#result.campaign-victory #rnear,#result.campaign-victory #rcoins{max-width:640px}
-#result.campaign-victory .row{width:min(100%,640px);justify-content:center;flex-wrap:wrap}
-#result.campaign-victory #rnext{order:-1;flex:0 0 100%;min-height:76px;font-size:clamp(22px,4vw,36px);background:#a8f0bc;color:#102b20;border:0;border-radius:18px;box-shadow:0 8px 30px #0005}
-#result.campaign-victory #rnext:focus-visible{outline:3px solid white;outline-offset:4px}
-#result.campaign-victory #rtune{display:none}
-@media(prefers-reduced-motion:reduce){#result.campaign-victory *{animation:none!important}}
-
-/* Victory UX: generous desktop scale, with compact-height fallback. */
-#result.campaign-victory:not(.hide){gap:clamp(12px,2.2vh,28px);padding:clamp(20px,4vw,64px)}
-#result.campaign-victory h2{font-size:clamp(40px,min(8vw,11vh),112px);line-height:1.05;text-align:center}
-#result.campaign-victory #rstars{font-size:clamp(48px,min(9vw,12vh),120px);line-height:1.1}
-#result.campaign-victory #rlines,#result.campaign-victory #rnear,#result.campaign-victory #rcoins{max-width:1000px;font-size:clamp(18px,2.2vw,28px);line-height:1.35;text-align:center}
-#result.campaign-victory .row{width:min(100%,1000px);gap:12px}
-#result.campaign-victory .row button{min-height:48px;font-size:clamp(15px,1.6vw,21px)}
-#result.campaign-victory #rnext{min-height:clamp(96px,17vh,180px);font-size:clamp(30px,min(5.5vw,7vh),68px);font-weight:900;border-radius:24px;cursor:pointer;transition:background .15s,box-shadow .15s}
-#result.campaign-victory #rnext:hover{background:#d0ffdc;box-shadow:0 10px 36px #0007}
-@media(max-height:650px){#result.campaign-victory:not(.hide){gap:8px;padding:16px}#result.campaign-victory h2{font-size:clamp(30px,8vh,56px)}#result.campaign-victory #rstars{font-size:clamp(32px,8vh,58px)}#result.campaign-victory #rnext{min-height:80px;font-size:clamp(26px,6vh,42px)}#result.campaign-victory #rlines,#result.campaign-victory #rnear,#result.campaign-victory #rcoins{font-size:16px}}
-@media(prefers-reduced-motion:reduce){#result.campaign-victory #rnext{transition:none}}
-
-/* Full-screen continuation: one native button covers the entire victory surface. */
-#result.campaign-victory:has(#rnext:not(.hide)):not(.hide){
-  position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;
-  padding:0;overflow:hidden;z-index:100;isolation:isolate;display:block;
-}
-#result.campaign-victory:has(#rnext:not(.hide)) > :not(.row){display:none}
-#result.campaign-victory:has(#rnext:not(.hide)) .row{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;display:block}
-#result.campaign-victory:has(#rnext:not(.hide)) .row > :not(#rnext){display:none}
-#result.campaign-victory:has(#rnext:not(.hide)) #rnext{
-  position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:5vw;
-  border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:clamp(16px,4vh,40px);
-  background:radial-gradient(ellipse at center,#b9f8cd 0%,#72d99b 65%,#45b77b 100%);
-  color:#103d29;font:900 clamp(32px,min(10vw,16vh),150px)/1.08 system-ui,sans-serif;
-  text-transform:uppercase;text-align:center;white-space:normal;touch-action:manipulation;
-}
-#result.campaign-victory:has(#rnext:not(.hide)) #rnext::before{content:"¡NIVEL SUPERADO!";font-size:clamp(18px,3vw,42px);letter-spacing:.08em}
-#result.campaign-victory:has(#rnext:not(.hide)) #rnext::after{content:"Hacé clic o presioná Enter";font-size:clamp(16px,2vw,28px);font-weight:600;text-transform:none}
-#result.campaign-victory:has(#rnext:not(.hide)) #rnext:hover{background:radial-gradient(ellipse at center,#d0ffdc,#72d99b 75%)}
-#result.campaign-victory:has(#rnext:not(.hide)) #rnext:focus-visible{outline:4px solid #103d29;outline-offset:-10px}
-
-/* Polished victory: full-screen hit area, distinct visual CTA and calm celebration. */
-#result.campaign-victory:has(#rnext:not(.hide)) #rnext{
-  background:radial-gradient(ellipse at 50% 35%,#315d53 0%,#193a36 48%,#101f29 100%);
-  color:#fff7e6;gap:clamp(14px,3.5vh,36px);
-  font-size:clamp(34px,min(7.5vw,13vh),108px);
-  letter-spacing:-.035em;text-shadow:0 4px 24px #071a2370;
-  transition:background .18s ease;
-}
-#result.campaign-victory:has(#rnext:not(.hide)) #rnext::before{
-  content:"¡NIVEL SUPERADO!";color:#ffe3a1;
-  font-size:clamp(20px,min(3.5vw,6vh),48px);
-  letter-spacing:.055em;font-weight:800;
-  padding:clamp(10px,2vh,20px) clamp(18px,4vw,48px);
-  border-bottom:2px solid #ffe3a166;
-}
-#result.campaign-victory:has(#rnext:not(.hide)) #rnext::after{
-  content:"Clic en cualquier lugar · Enter";
-  color:#e0eee8;font-size:clamp(15px,1.8vw,25px);
-  font-weight:600;letter-spacing:0;
-  padding:12px 24px;border:1px solid #ffffff40;border-radius:999px;
-  background:#ffffff0d;
-}
-#result.campaign-victory:has(#rnext:not(.hide)) #rnext:hover{
-  background:radial-gradient(ellipse at 50% 35%,#3b7160 0%,#21463d 48%,#101f29 100%);
-}
-#result.campaign-victory:has(#rnext:not(.hide)) #rnext:focus-visible{outline:4px solid #ffe3a1;outline-offset:-10px}
-#result.campaign-victory:has(#rnext:not(.hide)) #rstars{
-  display:block;position:absolute;z-index:2;pointer-events:none;
-  top:clamp(12px,8vh,100px);left:0;right:0;text-align:center;
-  font-size:clamp(30px,min(6vw,8vh),78px);line-height:1;
-  filter:drop-shadow(0 4px 12px #0005);
-}
-@media(max-height:480px){#result.campaign-victory:has(#rnext:not(.hide)) #rstars{top:10px;font-size:26px}#result.campaign-victory:has(#rnext:not(.hide)) #rnext{gap:8px;padding-top:38px}#result.campaign-victory:has(#rnext:not(.hide)) #rnext::before{padding:4px 12px}#result.campaign-victory:has(#rnext:not(.hide)) #rnext::after{padding:6px 12px}}
-@media(prefers-reduced-motion:reduce){#result.campaign-victory:has(#rnext:not(.hide)) #rnext{transition:none}}
-
-/* Victory interaction: fixed hit surface, decorative bottle, no intercepting layers. */
-#result.campaign-victory:has(#rnext:not(.hide)):not(.hide){z-index:2147483000;pointer-events:auto;cursor:pointer}
-#result.campaign-victory:has(#rnext:not(.hide)) .row{pointer-events:auto;max-width:none;max-height:none}
-#result.campaign-victory:has(#rnext:not(.hide)) #rnext{pointer-events:auto;max-width:none;max-height:none;z-index:1;background:radial-gradient(ellipse at 50% 40%,#315e52e8,#101f29f5 80%);padding-top:clamp(100px,28vh,260px);font-size:clamp(30px,min(7vw,11vh),100px)}
-#result.campaign-victory:has(#rnext:not(.hide)) #rnext::before{content:"¡NIVEL SUPERADO!";border:0;padding:0}
-#result.campaign-victory:has(#rnext:not(.hide)) #rnext::after{content:"Clic en cualquier lugar para continuar";border:0;background:none}
-#result.campaign-victory:has(#rnext:not(.hide))::before{content:"";position:absolute;z-index:3;pointer-events:none;top:17%;left:50%;width:clamp(150px,30vw,340px);height:clamp(55px,12vh,115px);transform:translateX(-50%) rotate(-12deg);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 110'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23e2fff3'/%3E%3Cstop offset='.35' stop-color='%2365c9a5'/%3E%3Cstop offset='1' stop-color='%23206557'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M25 18H210Q228 18 242 35L260 42H292V68H260L242 75Q228 92 210 92H25Q12 92 12 78V32Q12 18 25 18Z' fill='url(%23g)' stroke='%23d9fff0' stroke-width='3'/%3E%3Crect x='287' y='39' width='20' height='32' rx='4' fill='%23e8b45f'/%3E%3Crect x='93' y='20' width='86' height='70' rx='5' fill='%23fff2cc'/%3E%3Ctext x='136' y='59' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='17' fill='%23265c50'%3EPULSO%3C/text%3E%3Cpath d='M29 29H82M190 29H211' stroke='white' stroke-opacity='.8' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 12px 16px #0008)}
-@media(max-height:480px){#result.campaign-victory:has(#rnext:not(.hide))::before{top:12%;height:50px}#result.campaign-victory:has(#rnext:not(.hide)) #rnext{padding-top:85px;gap:8px}}
+#result.campaign-victory #rstars{order:-4;display:flex;gap:clamp(12px,2vw,30px);font-size:clamp(48px,10vh,112px);line-height:1;filter:drop-shadow(0 0 24px #e8c17038)}
+#result.campaign-victory #rstars span{color:#2b3b38;text-shadow:0 1px 1px #9ba8a355,0 -2px 2px #000;animation:none}
+#result.campaign-victory #rstars span.got{color:#e8c170;background:linear-gradient(155deg,#fff1bd,#e8c170 48%,#a77b35 80%,#f5d88d);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 2px 1px #6d4c24)}
+#result.campaign-victory #rstars span:nth-child(2){transform:translateY(-8%)}
+#result.campaign-victory #rtitle{order:-2;font:800 clamp(24px,min(5.1vw,6.8vh),76px)/1.15 system-ui,sans-serif;letter-spacing:.14em;color:#f5efe0!important;margin:0;text-align:center}
+#result.campaign-victory #rtitle::after{content:"◆";display:block;font-size:12px;color:#e8c170;margin:12px auto 0;background:linear-gradient(90deg,transparent,#e8c17088,transparent) center/100% 1px no-repeat}
+#result.campaign-victory #victory-extra{display:contents}
+#result.campaign-victory #victory-badge{order:-3;border:1px solid #ffffff20;border-radius:999px;padding:7px 18px;background:#ffffff0d;font-size:clamp(13px,1.5vw,20px);color:#f5efe0}
+#result.campaign-victory #victory-stats{display:flex;order:-1;flex-wrap:wrap;justify-content:center;gap:0;border:1px solid #ffffff14;border-radius:12px;background:#ffffff0b;backdrop-filter:blur(12px);padding:10px 4px;font-size:clamp(12px,1.45vw,19px)}
+#victory-stats span{padding:3px clamp(8px,2vw,30px);border-right:1px solid #ffffff20}#victory-stats span:last-child{border:0}
+#result.campaign-victory #rpts,#result.campaign-victory #rlines,#result.campaign-victory #rnear,#result.campaign-victory #rcoins,#result.campaign-victory #rtune,#result.campaign-victory #rreplay,#result.campaign-victory #rsave,#result.campaign-victory #rshare{display:none}
+#result.campaign-victory .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:min(90vw,650px);margin:0;pointer-events:auto}
+#result.campaign-victory #rnext:not(.hide){order:-1;flex:0 0 100%;min-height:clamp(52px,9vh,92px);border-radius:999px;background:linear-gradient(#fff6df,#e8d2a3);color:#17382e;border:1px solid #fff3ce;box-shadow:inset 0 2px 0 #fff9,0 5px 0 #9b8053,0 12px 28px #0006;font:850 clamp(20px,3vw,40px)/1.1 system-ui,sans-serif;letter-spacing:.035em;text-shadow:none;cursor:pointer}
+#result.campaign-victory #rnext:hover{filter:brightness(1.07)}
+#result.campaign-victory #rretry,#result.campaign-victory #victory-levels{display:inline-block;background:transparent;border:0;box-shadow:none;color:#e1e6d8;font-size:clamp(13px,1.4vw,18px);min-height:40px;cursor:pointer}
+#result.campaign-victory #victory-hint{display:block;border:1px solid #ffffff20;border-radius:999px;padding:6px 14px;color:#d2e1d9;font-size:clamp(11px,1.2vw,16px)}
+#victory-hint kbd{border:1px solid #ffffff40;border-radius:4px;padding:1px 5px;font:inherit}
+#result.campaign-victory button:focus-visible{outline:3px solid #e8c170;outline-offset:4px}
+@media(max-height:540px){#result.campaign-victory:not(.hide){gap:6px;padding:10px}#result.campaign-victory #rstars{font-size:44px}#result.campaign-victory #rtitle::after{margin-top:4px}}
+@media(prefers-reduced-motion:reduce){#result.campaign-victory *{animation:none!important;transition:none!important}}
 </style>
 <style>#leftcol,#stats,#camBtn,#pulso-settings,#pf-session,#pf-desktop-shortcuts,#vig,#danger,.pf-cinema-top,.pf-cinema-bottom{display:none!important}</style>
 </head>
@@ -319,9 +256,9 @@ body.precision #meter #aval{display:block}
   <div id="leftcol"><div id="hist" class="panel small hide"></div><div id="plasttxt" class="panel small hide"></div></div>
   <div id="stats" class="panel"><div><span class="small">Escalón</span><b id="sstep">0/12</b></div><div><span class="small">Entera</span><b id="sint">100%</b></div><div><span class="small" id="s3l">Racha</span><b id="s3">0</b></div></div>
 </div>
-<div id="result" class="panel hide"><h2 id="rtitle"></h2><div id="rstars"></div><div id="rpts"></div><div id="rlines"></div><div id="rnear"></div><div id="rcoins"></div>
-  <div class="row"><button id="rretry">Reintentar (R)</button><button id="rreplay">Repetición</button><button id="rnext" class="main">Siguiente ▶</button><button id="rsave">🎥 Guardar video</button><button id="rshare" class="hide">📣 Desafiar a un amigo</button></div>
-  <div class="row" id="rtune"><button data-tune="-2">−2% y tirar</button><button data-tune="0">Mismo tiro</button><button data-tune="2">+2% y tirar</button></div></div>
+<div id="result" class="panel hide"><h2 id="rtitle"></h2><div id="rstars"></div><div id="rpts"></div><div id="rlines"></div><div id="rnear"></div><div id="rcoins"></div><div id="victory-extra"><div id="victory-badge"></div><div id="victory-stats"><span id="victory-time"></span><span id="victory-impacts"></span><span id="victory-bonus"></span></div></div>
+  <div class="row"><button id="rretry">Reintentar (R)</button><button id="rreplay">Repetición</button><button id="rnext" class="main">Siguiente ▶</button><button id="rsave">🎥 Guardar video</button><button id="victory-levels" type="button">Niveles</button><button id="rshare" class="hide">📣 Desafiar a un amigo</button></div>
+  <div id="victory-hint">Clic en cualquier lugar · <kbd>Enter</kbd></div><div class="row" id="rtune"><button data-tune="-2">−2% y tirar</button><button data-tune="0">Mismo tiro</button><button data-tune="2">+2% y tirar</button></div></div>
 <div id="pv" class="hide"><div id="pvbox" class="panel">
   <div class="small">👁 Vista previa · arrastrá para recorrer</div><h2 id="pvname"></h2><div class="small" id="pvinfo"></div>
   <div class="row"><button id="pvprev" aria-label="Lugar anterior">◀</button><button id="pvbuy" class="main"></button><button id="pvnext" aria-label="Lugar siguiente">▶</button><button id="pvexit">✕ Volver</button></div></div></div>
