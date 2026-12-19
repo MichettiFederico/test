@@ -438,48 +438,45 @@ function landscapeDepth(id,A){
 }
 // Stylized spectators outside the collision corridor, batched by body part.
 function ambientCrowd(id){
-  if(!['rio','tokyo','newyork','rock','paris','saloon'].includes(id))return;
-  const edges=openEdges(id), sides=[-1,1].filter(s=>!(s<0?edges.left:edges.right));
-  // Open-sided venues place the audience well away from the edge.
-  const count=LOW_POWER?8:18, group=new THREE.Group();houseGroup.add(group);
-  const body=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.16,.43,8),std(0xffffff,.85),count);
-  const head=new THREE.InstancedMesh(new THREE.SphereGeometry(.105,10,8),std(0xffffff,.8),count);
-  const arms=new THREE.InstancedMesh(new THREE.CylinderGeometry(.037,.045,.30,6),std(0xffffff,.85),count*2);
-  const legs=new THREE.InstancedMesh(new THREE.CylinderGeometry(.055,.065,.38,6),std(0x343b48,.9),count*2);
-  const m=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3(1,1,1),axis=new THREE.Vector3(0,0,1);
-  const shirts=[0x527b99,0xc17859,0x698e77,0xd6ba75,0x735e8d],skins=[0xe5b28c,0xa76f4e,0xf1c9a6,0x79503b];
-  const people=[];
-  function part(batch,i,x,y,z,angle=0){p.set(x,y,z);q.setFromAxisAngle(axis,angle);m.compose(p,q,sc);batch.setMatrixAt(i,m);}
+  const venues={tokyo:{n:10,shirts:[0x34445c,0xe2ded5,0x966d88]},rock:{n:16,shirts:[0x252832,0x963c49,0x48536a]},saloon:{n:6,shirts:[0x936344,0x697c83,0xd0b18b]},paris:{n:4,shirts:[0xb9a49b,0x53677d,0x8b7772]}};
+  const cfg=venues[id];if(!cfg)return;
+  const count=LOW_POWER?Math.ceil(cfg.n/2):cfg.n,group=new THREE.Group();houseGroup.add(group);
+  const batches=[];
+  function batch(geo,n=count){const o=new THREE.InstancedMesh(geo,std(0xffffff,.85),n);o.frustumCulled=false;group.add(o);batches.push(o);return o;}
+  const torso=batch(new THREE.SphereGeometry(1,12,8)),head=batch(new THREE.SphereGeometry(1,14,10)),hair=batch(new THREE.SphereGeometry(1,12,8)),eyes=batch(new THREE.SphereGeometry(1,8,6),count*2),nose=batch(new THREE.SphereGeometry(1,8,6)),mouth=batch(new THREE.SphereGeometry(1,8,6)),limbs=batch(new THREE.CylinderGeometry(1,1,1,8),count*8),hands=batch(new THREE.SphereGeometry(1,8,6),count*2),shoes=batch(new THREE.SphereGeometry(1,8,6),count*2);
+  const matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),scale=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),dir=new THREE.Vector3();
+  const people=[],skins=[0xe7b48f,0xa87350,0xf1c9ad,0x79513c],hairs=[0x302721,0x5a3827,0x9b7848,0x27252b];
+  function color(o,i,c){o.setColorAt(i,new THREE.Color(c));}
   for(let i=0;i<count;i++){
-    const side=sides.length?sides[i%sides.length]:(i%2?1:-1);
-    const z=BOTTOM_Z+.35+(i%9)*.43,x=side*(STAIR_W/2+(sides.length?.8:2.4)+Math.floor(i/9)*.55);
-    const y=-NUM_STEPS*STEP_H;
-    people.push({x,y,z,side});
-    body.setColorAt(i,new THREE.Color(shirts[i%shirts.length]));
-    head.setColorAt(i,new THREE.Color(skins[i%skins.length]));
-    for(let j=0;j<2;j++){arms.setColorAt(i*2+j,new THREE.Color(shirts[i%shirts.length]));part(legs,i*2+j,x+(j?1:-1)*.075,y+.19,z);}
-    part(body,i,x,y+.58,z);part(head,i,x,y+.91,z);
+    const side=i%2?1:-1,row=Math.floor(i/2),x=side*(STAIR_W/2+.85),z=BOTTOM_Z+.35+row*.46,y=-NUM_STEPS*STEP_H;
+    const h=.91+(i%5)*.035,skin=skins[i%4],shirt=cfg.shirts[i%cfg.shirts.length];
+    people.push({x,y,z,h,side});
+    color(torso,i,shirt);color(head,i,skin);color(hair,i,hairs[i%4]);color(nose,i,skin);color(mouth,i,0x754a43);
+    for(let j=0;j<2;j++){color(eyes,i*2+j,0x25232a);color(hands,i*2+j,skin);color(shoes,i*2+j,0x34343a);for(let k=0;k<4;k++)color(limbs,i*8+j*4+k,k<2?0x444a58:k===2?shirt:skin);}
   }
-  // A visible viewing platform supports the audience; never enters the lane.
-  for(const side of new Set(people.map(p=>p.side))){
-    const offset=sides.length?.8:2.4;
-    box(1.15,.18,FLOOR_D, std(0x665b50,.9),side*(STAIR_W/2+offset+.23),-NUM_STEPS*STEP_H-.09,BOTTOM_Z+FLOOR_D/2,group,false);
-  }
-  group.add(body,head,arms,legs);
+  for(const side of [-1,1])box(1.15,.18,FLOOR_D,std(0x665b50,.9),side*(STAIR_W/2+.85),-NUM_STEPS*STEP_H-.09,BOTTOM_Z+FLOOR_D/2,group,false);
   let last=-Infinity;
   houseAnim.push(t=>{
-    if(t>=last&&t-last<.08)return;last=t;
+    if(t>=last&&t-last<.065)return;last=t;
+    const active=state==='roll',success=state==='end'&&mode==='level'&&campaignTargetReached,broken=state==='end'&&integrity<=0;
     for(let i=0;i<count;i++){
-      const {x,y,z}=people[i];
-      const active=state==='roll', success=state==='end'&&mode==='level'&&campaignTargetReached;
-      const near=active&&S&&Math.abs(S.p[2]-z)<2.8;
-      const excitement=success?1:near?.75:active?.35:.12;
-      const wave=Math.sin(t*(2.2+excitement*3)+i*1.7)*excitement;
-      const bounce=success?Math.max(0,wave)*.075:0;
-      part(body,i,x,y+.58+bounce,z);part(head,i,x,y+.91+bounce,z);
-      for(let j=0;j<2;j++){const sign=j?1:-1;part(arms,i*2+j,x+sign*.18,y+.61+bounce+Math.max(0,wave)*.10,z,sign*(.35+Math.max(0,wave)*1.15));}
+      const {x,y,z,h,side}=people[i],tx=active&&S?S.p[0]:0,tz=active&&S?S.p[2]:BOTTOM_Z+1.5;
+      const yaw=Math.atan2(tx-x,tz-z),c=Math.cos(yaw),s=Math.sin(yaw),wave=Math.sin(t*7+i*1.3),lift=success?Math.max(0,wave)*.045:0;
+      function point(u,v,w){return [x+h*(u*c+w*s),y+h*v+lift,z+h*(-u*s+w*c)];}
+      function shape(o,j,u,v,w,sx,sy,sz){p.set(...point(u,v,w));q.setFromAxisAngle(up,yaw);scale.set(h*sx,h*sy,h*sz);matrix.compose(p,q,scale);o.setMatrixAt(j,matrix);}
+      function bone(j,a,b,r){const A=point(...a),B=point(...b);dir.set(B[0]-A[0],B[1]-A[1],B[2]-A[2]);const len=dir.length();q.setFromUnitVectors(up,dir.normalize());p.set((A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2);scale.set(h*r,len,h*r);matrix.compose(p,q,scale);limbs.setMatrixAt(j,matrix);}
+      shape(torso,i,0,.64,0,.17,.23,.10);shape(head,i,0,.94,0,.105,.135,.10);shape(hair,i,0,1.015,-.018,.111,.085,.103);
+      shape(nose,i,0,.935,.101,.023,.03,.025);shape(mouth,i,0,.885,.092,success?.045:.025,.012,.009);
+      for(let j=0;j<2;j++){
+        const sign=j?1:-1,k=i*8+j*4;
+        shape(eyes,i*2+j,sign*.043,.965,.093,.016,.012,.009);
+        bone(k,[sign*.085,.46,0],[sign*.085,.24,0],.062);bone(k+1,[sign*.085,.24,0],[sign*.085,.065,0],.047);
+        shape(shoes,i*2+j,sign*.085,.045,.035,.066,.045,.105);
+        const shoulder=[sign*.16,.78,0],elbow=[sign*.23,success?.87:broken?.78:.60,.035],hand=success?[sign*(.075+.075*(1+wave)),.91,.20]:broken?[sign*.105,.98,.07]:[sign*.21,.43+(active?.04*Math.sin(t*3+i):0),.05];
+        bone(k+2,shoulder,elbow,.045);bone(k+3,elbow,hand,.035);shape(hands,i*2+j,...hand,.045,.05,.035);
+      }
     }
-    arms.instanceMatrix.needsUpdate=true;body.instanceMatrix.needsUpdate=true;head.instanceMatrix.needsUpdate=true;
+    for(const o of batches)o.instanceMatrix.needsUpdate=true;
   });
 }
 function ambBuild(id) {
