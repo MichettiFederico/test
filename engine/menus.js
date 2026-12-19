@@ -65,6 +65,9 @@ function openSheet(kind, goingBack = false) {
   }
   if (kind === 'home') {
     head('Pulso Fino');
+    const curves = el('button', 'card', '<b>Circuito de curvas</b><small>Abanico · Media vuelta · Caracol</small>');
+    curves.style.cssText = 'width:100%;margin:8px 0';
+    curves.onclick = () => location.assign('./curvas.html');
     const lv = Math.floor(Math.sqrt(save.xp / 250)) + 1, lo = 250 * (lv - 1) ** 2, hi = 250 * lv ** 2;
     el('div', 'small', `Nivel ${lv} · ${rankNames[Math.min(rankNames.length - 1, Math.floor((lv - 1) / 2))]}<div class="mini"><i style="width:${(save.xp - lo) / (hi - lo) * 100}%"></i></div>`);
     const first = el('button', 'card', `<b>Colección</b><small>Lugares, botellas y estilos · ${save.ownH.length}/${HOUSE_IDS.length} lugares</small>`);

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulso Fino · Circuito de curvas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#14243b;color:#fff;font:600 15px system-ui;overflow:hidden;user-select:none}
+canvas{display:block;touch-action:none}
+header,footer,aside,section{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:96vw;width:max-content;justify-content:center}
+header{top:14px}footer{bottom:18px;flex-wrap:wrap}aside{top:78px;pointer-events:none;text-shadow:0 2px 5px #000}
+button,a,article,section,footer,aside{background:#10182aeb;border:1px solid #ffffff35;border-radius:18px;color:white;padding:10px 15px;text-align:center}
+button,a{font:inherit;cursor:pointer;text-decoration:none;min-height:42px}button:hover,a:hover{background:#405477}
+small{display:block;color:#ffd28e;letter-spacing:1px;font-size:11px}section{top:18%;flex-wrap:wrap;width:min(380px,94vw);padding:12px;box-shadow:0 15px 60px #0006}
+#result strong,#result span{width:100%}#next{background:#ffcf87;color:#261d18}#mark{position:fixed;bottom:15px;right:18px;text-shadow:0 1px 3px #000;font-size:12px}
+[hidden],.photo header,.photo aside,.photo footer,.photo section,body:not(.photo) #mark{display:none}
+@media(max-width:650px){body{font-size:12px}header,footer{gap:4px}button,a,article,aside,footer{padding:8px}header{width:100%}article{flex:1}small{font-size:9px}aside{top:82px}}
+</style></head><body>
+<header><a href="./">‹ Menú</a><article><small id="name"></small><div id="stats"></div></article><button id="sound">Audio</button><button id="photo">Foto</button></header>
+<aside id="meter"></aside>
+<footer><span id="hint">Arrastrá hacia abajo y soltá · Mantené para frenar</span><button id="reset">Reintentar</button></footer>
+<section id="result" role="status"><strong id="title">Preparando el circuito…</strong><span id="detail"></span><button id="again" hidden>Otra vez</button><button id="next" hidden>Siguiente curva →</button></section>
+<div id="mark"></div>
+<script src="./vendor/three-bundle.js"></script>
+<script type="module">
+import('./engine/curve-view.js').catch(e=>{document.querySelector('#result').hidden=false;document.querySelector('#title').textContent='No se pudo iniciar el circuito';document.querySelector('#detail').textContent='Revisá WebGL y recargá la página.';console.error(e)})
+</script></body></html>
