@@ -27,10 +27,10 @@ const stats=metrics(index+1);
 const practice=index>unlocked;
 bindMap($('routes'),$('map'),save,index);
 const l=levels[index], track=route(l), {point,end}=track;
-const renderer=new T.WebGLRenderer({antialias:true});
+const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power'});
 document.body.append(renderer.domElement);
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(50,1,.03,70);
-let quality=Math.min(devicePixelRatio,1.5);
+let quality=Math.min(devicePixelRatio,1);
 function resize(){
   camera.aspect=innerWidth/innerHeight;
   camera.fov=camera.aspect<.85?70:50;
@@ -337,7 +337,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{if(e.code==='Space')release()});
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;document.body.classList.remove('photo');$('result').hidden=false;$('title').textContent='Recuperando gráficos…';$('detail').textContent='Si tarda, recargá la página.'});
-canvas.addEventListener('webglcontextrestored',()=>location.reload());
+canvas.addEventListener('webglcontextrestored',()=>{lost=false;quality=.75;resize();reset();});
 const sparks=Array.from({length:18},()=>shape(scene,ball,amber,0,0,0,.041,.055,.018));
 function tick(){
   if(Boolean(inputs.keys.length%2)!==braking)inputs.keys.push(stepNumber);
@@ -370,7 +370,7 @@ function adapt(delta){
   if(delta>.032){slow++;fast=0}
   else if(delta<.019){fast++;slow=Math.max(0,slow-1)}
   if(slow>24||fast>240){
-    const next=Math.max(.75,Math.min(devicePixelRatio,1.5,quality+(slow>24?-.25:.25)));
+    const next=Math.max(.75,Math.min(devicePixelRatio,1,quality+(slow>24?-.25:.25)));
     fast=slow=0;
     if(next!==quality){quality=next;resize()}
   }
