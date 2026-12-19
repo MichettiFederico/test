@@ -8,7 +8,7 @@ header,footer,aside,section{position:fixed;left:50%;transform:translateX(-50%);d
 header{top:14px}footer{bottom:18px;flex-wrap:wrap}aside{top:78px;pointer-events:none;text-shadow:0 2px 5px #000}
 button,a,article,section,footer,aside{background:#10182aeb;border:1px solid #ffffff35;border-radius:18px;color:white;padding:10px 15px;text-align:center}
 button,a{font:inherit;cursor:pointer;text-decoration:none;min-height:42px}button:hover,a:hover{background:#405477}
-small{display:block;color:#ffd28e;letter-spacing:1px;font-size:11px}section{top:18%;flex-wrap:wrap;width:min(380px,94vw);padding:12px;box-shadow:0 15px 60px #0006}
+small{display:block;color:#ffd28e;letter-spacing:1px;font-size:11px}section{max-height:75dvh;overflow:auto;top:18%;flex-wrap:wrap;width:min(380px,94vw);padding:12px;box-shadow:0 15px 60px #0006}
 #result strong,#result span{width:100%}#next{background:#ffcf87;color:#261d18}#mark{position:fixed;bottom:15px;right:18px;text-shadow:0 1px 3px #000;font-size:12px}
 [hidden],.photo header,.photo aside,.photo footer,.photo section,body:not(.photo) #mark{display:none}
 @media(max-width:650px){body{font-size:12px}header,footer{gap:4px}button,a,article,aside,footer{padding:8px}header{width:100%}article{flex:1}small{font-size:9px}aside{top:82px}footer{width:94vw}#hint{order:-1;flex-basis:100%}}
@@ -18,12 +18,23 @@ nav button{width:100%;gap:12px;text-align:left;margin-top:6px;padding:7px 12px}
 nav span{flex:1}nav svg{width:43px}nav b{color:#7ee3c5;font-size:12px}
 nav [aria-current]{border-color:#f8cb82}dialog p{color:#bfcee0;font-size:13px;margin-bottom:0}
 @media(max-height:480px){header{top:3px}footer{bottom:3px;padding:3px}aside{top:61px}#hint{display:none}section{top:23%}}
+#skins button{display:flex;align-items:center;width:100%;gap:12px;margin:6px 0}
+#skins b{margin-left:auto;color:#ffdc9b}#skins button:disabled{opacity:.68}
+#skins i{width:16px;height:26px;border:2px solid #fffa;border-radius:6px;box-shadow:inset 4px 0 #fff6}
+#skins [aria-pressed=true]{border-color:#70e6cf}
+#score{color:#7ef2ca;font-weight:800}#result{top:14%;gap:6px;max-height:68dvh;overflow:auto}
+#share,#clip,#download{background:transparent;border:0;color:#ffdd9b;font-size:13px;padding:6px 10px}
+#hint{font-size:13px}#wardrobe{color:#9eeadb}
+@media(max-width:650px){#hint{font-size:12px}#result{top:15%}header article{min-width:0}header small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media(max-height:500px){#result{top:18%}#result button{min-height:30px;padding:6px}}
 </style></head><body>
 <header><a href="./">‹ Menú</a><article><small id="name"></small><div id="stats"></div></article><button id="sound">Audio</button><button id="photo">Foto</button></header>
 <aside id="meter"></aside>
 <dialog id="routes" aria-label="Recorridos"><form method="dialog">Circuito de curvas<button>Volver</button></form><nav></nav><p>Podés practicar cualquier recorrido. Para ganar estrellas y monedas, completá los anteriores.</p></dialog>
-<footer><button id="map">Recorridos</button><span id="hint">Arrastrá hacia abajo y soltá · Mantené para frenar</span><button id="reset">Reintentar</button></footer>
-<section id="result" role="status"><strong id="title">Preparando el circuito…</strong><span id="detail"></span><button id="again" hidden>Otra vez</button><button id="next" hidden>Siguiente curva →</button></section>
+<dialog id="locker"><form method="dialog">Botellas <b id="stars"></b><button>Volver</button></form><div id="skins"></div><p>Sumá estrellas para desbloquear estilos. Todos tienen la misma física.</p><p id="records"></p><details><summary>Rendimiento local</summary><p id="metrics"></p></details></dialog>
+<dialog id="exporting"><form method="dialog">Creando video vertical… <button>Cancelar</button></form></dialog>
+<footer><button id="map">Recorridos</button><button id="wardrobe">Botellas</button><span id="hint">Arrastrá hacia abajo y soltá · Mantené para frenar</span><button id="reset">Reintentar</button></footer>
+<section id="result" role="status"><strong id="title">Preparando el circuito…</strong><span id="detail"></span><span id="score" hidden></span><button id="again" hidden>Otra vez</button><button id="next" hidden>Siguiente curva →</button><button id="rank" hidden>Publicar marca anónima</button><span id="top" hidden></span><button id="share" hidden>Desafiar</button><button id="clip" hidden>Crear video</button><a id="download" hidden>Descargar WebM</a></section>
 <div id="mark"></div>
 <script src="./vendor/three-bundle.js"></script>
 <script type="module">

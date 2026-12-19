@@ -11,7 +11,11 @@ const mime = {
   '.mp3':'audio/mpeg', '.ogg':'audio/ogg', '.wav':'audio/wav', '.wasm':'application/wasm'
 };
 const port = Number(process.env.PORT) || 4173;
+const board=process.env.PULSO_RANKING_FILE;
+if(board&&resolve(board).startsWith(root+sep))throw Error('Guardá el ranking fuera de la carpeta pública');
+const rank=board?(await import('./curve-ranking.mjs')).ranking(resolve(board)):null;
 const server = http.createServer(async (req,res) => {
+  if(rank&&req.url==='/api/curves')return rank(req,res);
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, {Allow:'GET, HEAD'}).end(); return; }
   const pathname = new URL(req.url || '/', 'http://localhost').pathname;
   let decoded;
@@ -20,7 +24,8 @@ const server = http.createServer(async (req,res) => {
   if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
   try {
     if (!(await stat(file)).isFile()) { res.writeHead(404).end(); return; }
-    const body = await readFile(file);
+    let body = await readFile(file);
+    if(rank&&decoded==='/curvas.html')body=body.toString().replace('<head>','<head><meta name="ranking" content="/api/curves">');
     res.writeHead(200, {'Content-Type':mime[extname(file)] || 'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).end(body);
   } catch { res.writeHead(404).end('Not Found'); }
 });

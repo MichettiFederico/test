@@ -34,6 +34,8 @@ export function bindMap(dialog,button,save,index){
   };
 }
 export function navigate(i){
-  location.hash=String(i+1);
-  location.reload();
+  const url=new URL(location.href);
+  url.search='';url.hash=String(i+1);
+  location.replace(url);
+  if(location.href===url.href)location.reload();
 }

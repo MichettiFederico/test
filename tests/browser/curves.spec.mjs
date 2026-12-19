@@ -33,7 +33,7 @@ test('El mapa admite progreso anterior y práctica sin desbloqueos',async({page}
   await page.reload();
   await expect(page.locator('#name')).toContainText('Bosque');
   await page.click('#map');
-  await expect(page.locator('nav button')).toHaveCount(5);
+  await expect(page.locator('nav button')).toHaveCount(10);
   await page.locator('nav button').last().click();
   await expect(page.locator('#name')).toContainText('Práctica');
   await expect(page.locator('#stats')).toContainText('238');

@@ -14,5 +14,20 @@ export const levels = [
    weather:'autumn', camera:1.6, audio:410, goal:.86, wood:0xb56739},
   {name:'Paso de nieve', geometry:'Zigzag', steps:28, segments:[[3,0],[5,-55],[9,110],[5,-55],[6,0]],
    wallLeft:false, wallRight:false, wallEnd:false, broken:[6,12,17], special:{3:'wax',10:'wax',18:'carpet',19:'carpet'},
-   weather:'snow', camera:1.65, audio:720, goal:-.78, wood:0x55698a}
+   weather:'snow', camera:1.65, audio:720, goal:-.78, wood:0x55698a},
+  {name:'El ático del gato', geometry:'Doble codo', steps:16, segments:[[3,0],[5,-60],[3,0],[5,60]],
+   wallLeft:true,wallRight:true,wallEnd:false,broken:[],special:{7:'carpet',8:'carpet'},
+   weather:'loft',camera:1.4,audio:390,goal:-.84,wood:0xb67848,event:'cat'},
+  {name:'Patio de juegos', geometry:'Abanico', steps:15,turn:135,
+   wallLeft:true,wallRight:false,wallEnd:true,broken:[8],special:{5:'carpet',6:'carpet'},
+   weather:'garden',camera:1.35,audio:530,goal:.75,wood:0x7daba1,event:'ball'},
+  {name:'Turno de limpieza', geometry:'U',steps:22,segments:[[5,0],[12,-180],[5,0]],
+   wallLeft:false,wallRight:true,wallEnd:false,broken:[],special:{3:'wax',13:'carpet',14:'carpet'},
+   weather:'neon',camera:1.25,audio:750,goal:-.88,wood:0x595683,event:'robot'},
+  {name:'El puente que cruje',geometry:'Flotantes',steps:24,segments:[[6,65],[6,-65],[6,-65],[6,65]],
+   wallLeft:false,wallRight:false,wallEnd:false,broken:[5,12,19],special:{10:'carpet',11:'carpet'},
+   weather:'autumn',camera:1.4,audio:305,goal:.9,wood:0x855342,event:'drop'},
+  {name:'Fiesta entre rayos',geometry:'Espiral',steps:30,turn:-300,
+   wallLeft:false,wallRight:false,wallEnd:false,broken:[7,15],special:{6:'wax',19:'carpet',20:'carpet'},
+   weather:'storm',camera:1.1,audio:580,goal:-.78,wood:0x66486e,event:'party'}
 ];

@@ -53,6 +53,17 @@ export function advance(track,b,brake,hit=()=>{}){
   b.spin+=dt*b.v/radius;
   const i=step(b.s), floor=-i*rise;
   const [lo,hi]=bounds(i);
+  // One predictable crossing per run. The ball and cleaner have different masses.
+  if(!b.crossed&&l.event&&['robot','ball'].includes(l.event)&&b.s>=end*.48){
+    b.crossed=true;
+    const offset=b.u-crossing(l,b.elapsed);
+    if(Math.abs(offset)<.64&&b.y-floor<.64){
+      b.slope+=Math.sign(offset||1)*(l.event==='robot'?.068:.04);
+      b.v*=.91;
+      b.combo=0;
+      hit(l.event,1.6);
+    }
+  }
   const width=.49;
   if(l.wallLeft&&b.u>hi-width){b.u=hi-width;b.slope=-Math.abs(b.slope)*.5;}
   if(l.wallRight&&lo===-half&&b.u<lo+width){b.u=lo+width;b.slope=Math.abs(b.slope)*.5;}
@@ -92,4 +103,8 @@ export function advance(track,b,brake,hit=()=>{}){
       b.state=Math.hypot(ds,b.u-l.goal)<=.6?'win':ds>0?'long':'short';
     }
   }else b.settle=0;
+}
+
+export function crossing(level,time){
+  return 1.22*Math.sin(time*(level.event==='robot'?2.2:3.1));
 }

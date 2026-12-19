@@ -10,7 +10,7 @@ Arrastrá hacia atrás para tomar fuerza, apuntá y soltá. Mantené presionado 
 
 ## [Circuito de curvas](https://michettifederico.github.io/test/curvas.html)
 
-Entrá desde el menú principal o abrí `/curvas.html`. Cinco recorridos adicionales con progreso local independiente de la campaña. Terraza de cobre gira 90°, Mirador de lluvia gira 180° y Torre de las luciérnagas completa una vuelta. Bosque de ámbar combina dos rectas y un giro en L. Paso de nieve alterna tres giros entre pinos. Los índices de los peldaños empiezan en 1.
+Entrá desde el menú principal o abrí `/curvas.html`. Diez recorridos adicionales con progreso local independiente de la campaña. Terraza de cobre gira 90°, Mirador de lluvia gira 180° y Torre de las luciérnagas completa una vuelta. Bosque de ámbar combina dos rectas y un giro en L. Paso de nieve alterna tres giros entre pinos. El ático del gato abre una puerta al acercarte. Patio de juegos y Turno de limpieza introducen cruces con una pelota y una aspiradora. En El puente que cruje cae un tramo detrás de la botella. Fiesta entre rayos cierra el circuito con público y una bajada de luz. Los índices de los peldaños empiezan en 1.
 
 - Arrastrá hacia abajo para cargar y desplazá el puntero hacia el lado al que querés apuntar. Soltá para lanzar. Durante el descenso, mantené presionado para frenar.
 - Con teclado, ajustá con las flechas, lanzá con Espacio y mantenelo en una segunda pulsación para frenar. R reinicia. Foto pausa y oculta los controles. Tocá la escena o usá Escape para volver.
@@ -19,6 +19,13 @@ Entrá desde el menú principal o abrí `/curvas.html`. Cinco recorridos adicion
 - Los puntos de color sobre los primeros seis escalones indican la dirección inicial. El freno y los impactos pueden cambiar el resultado.
 - Cada tramo de `segments` se expresa como un par de cantidad de peldaños y giro en grados. Cero indica una recta. El radio de giro debe superar la mitad del ancho y el total de peldaños debe coincidir con `steps`.
 - Configuración en `data/levels.config.js`, simulación a 120 Hz en `engine/curve-run.js`, escena y controles en `engine/curve-view.js`. El modo usa una aproximación arcade en coordenadas de arco, con caída al perder apoyo central. La repetición tras rotura guarda hasta dos segundos de poses y se omite con movimiento reducido.
+
+### Retos, videos y marcas
+
+- En **Botellas** hay seis estilos cosméticos y un panel local de rendimiento. El arranque mide hasta enviar el primer cuadro al renderizador. El reinicio mide desde el pedido hasta el siguiente cuadro. El promedio de FPS corresponde al descenso activo. Las visitas a uno y siete días se calculan por fecha UTC en ese navegador. Estos datos no se envían al servidor.
+- **Desafiar** genera un enlace con nivel, potencia, dirección y cambios de freno (hasta 150). El navegador receptor vuelve a simular la partida. La marca premia integridad, precisión y tiempo. Se puede competir en práctica sin desbloquear la campaña.
+- **Crear video** reproduce hasta cuatro segundos de movimiento y un cierre en un WebM vertical de 540 × 960 sin audio. Requiere captureStream y MediaRecorder con WebM. La duración de la grabación depende del dispositivo.
+- GitHub Pages ofrece récords locales y retos por enlace. Para probar el ranking opcional de diez marcas distintas por recorrido en un proceso Node, ejecutá `PULSO_RANKING_FILE="$HOME/pulso-ranking.json" node scripts/serve.mjs` fuera del directorio personal como raíz pública y abrí `http://127.0.0.1:4173/curvas.html`. Solo **Publicar marca anónima** envía los controles al servicio para verificar la victoria. El archivo de datos conserva únicamente puntajes. Para producción usá un servidor HTTPS de mismo origen que publique los recursos del juego, inserte la etiqueta meta ranking con la ruta /api/curves y derive únicamente ese endpoint al servicio local. No expongas el servidor de pruebas ni el repositorio entero.
 
 ## Funcionalidades y estado de desarrollo
 

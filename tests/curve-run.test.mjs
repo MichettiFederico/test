@@ -13,7 +13,7 @@ function play(i,power,angle,brake=()=>false){
 
 for(const [i,l] of levels.entries()){
   test(l.geometry+' admite una victoria estable con controles de teclado',()=>{
-    const b=play(i,.42,[0,.055,-.03,.06,-.035][i]);
+    const b=play(i,.42,[0,.055,-.03,.06,-.035,-.06,.045,-.09,.05,-.03][i]);
     assert.equal(b.state,'win');
     assert.equal(b.v,0);
     assert.ok(Math.hypot(b.u-l.goal,b.s-route(l).end-1.18)<=.6);
