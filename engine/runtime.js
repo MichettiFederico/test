@@ -68,8 +68,8 @@ const SKINS = [
   {id:'taurora',name:'Estela aurora',cost:60,desc:'Deja rastro turquesa',trail:0x4ff0d0}
 ];
 let LEVELS = [
-  ['Primer desliz','carpet','kids'],['Roble suave','cabin','thermos'],['Brisa marina','beach','kids'],['Bodega del abuelo','cabin','wine'],
-  ['Brindis urbano','loft','champagne'],['Cristal en la playa','beach','thin'],['Salón de mármol','marble','wine'],['Esencia frágil','loft','perfume'],
+  ['Primer desliz','carpet','kids'],['Roble suave','cabin','thermos'],['Casa de madera','cabin','kids'],['Bodega del abuelo','cabin','wine'],
+  ['Brindis urbano','loft','champagne'],['Cristal en el palacio','marble','thin'],['Salón de mármol','marble','wine'],['Esencia frágil','loft','perfume'],
   ['Muralla viva','castle','champagne'],['Carrara puro','marble','thin'],['Perfume real','marble','perfume'],['Maestro del pulso','castle','thin']
 ].map(([name, house, bottle], i) => ({ id:i+1, name, house, bottle }));
 
@@ -77,14 +77,14 @@ let LEVELS = [
 // datos de física y trayectorias reales en REFS. La dificultad alterna retos y respiros.
 const LEVEL_CAP = 72;
 const LEVEL_NAMES = [
-  'Primer desliz','Madera que cruje','Brisa de verano','La bodega','Brindis urbano','Cristal en la playa',
+  'Primer desliz','Madera que cruje','Casa de madera','La bodega','Brindis urbano','Cristal en la playa',
   'Salón de mármol','Esencia frágil','Muralla viva','Carrara puro','Perfume real','Maestro del pulso',
   'Pasillo secreto','La casa del gato','Noche de tormenta','Piso encerado','Vuelta de tuerca','El gran salón',
   'Escalera de caracol','Desafío de cristal','La biblioteca','Ritmo de vértigo','Puertas abiertas','Último descanso'
 ];
 const DEFAULT_CONTENT = { bomb:'water', brick:'water', wonky:'soda', kids:'juice', thermos:'water', wine:'wine', champagne:'champ', beer:'lager', thin:'juice', perfume:'scent' };
 const levelPairs = [...new Set(Object.keys(REFS).filter(k => { const [h,b,phys] = k.split('_'); return phys === CONTENTS[DEFAULT_CONTENT[b]]?.phys; }).map(k => { const a = k.split('_'); return a[0] + '_' + a[1]; }))];
-const parsedPairs = levelPairs.map(k => { const [house, bottle] = k.split('_'); return {house, bottle}; }).filter(x => HOUSES[x.house] && BOTTLES[x.bottle]);
+const parsedPairs = levelPairs.map(k => { const [house, bottle] = k.split('_'); return {house, bottle}; }).filter(x => HOUSES[x.house] && BOTTLES[x.bottle] && !['rio','beach'].includes(x.house));
 if (parsedPairs.length) {
   LEVELS = Array.from({length:LEVEL_CAP}, (_, i) => {
     const pair = parsedPairs[(i * 7 + Math.floor(i / 4)) % parsedPairs.length];
@@ -95,22 +95,22 @@ if (parsedPairs.length) {
   });
 }
 
-[['Primer desliz','rio','kids'],['Entre ovejas','ovejas','kids'],['Noche en Tokio','tokyo','kids']].forEach(([name, house, bottle], i) => Object.assign(LEVELS[i], { name, house, bottle }));
-{ const sub = ['paris','egypt','chocolate','versalles','rio','marrakech','maya']; let k = 0; LEVELS.forEach((L) => { if (L.house === 'carpet') L.house = sub[k++ % sub.length]; }); }
+[['Primer desliz','cabin','kids'],['Entre ovejas','ovejas','kids'],['Noche en Tokio','tokyo','kids']].forEach(([name, house, bottle], i) => Object.assign(LEVELS[i], { name, house, bottle }));
+{ const sub = ['paris','egypt','chocolate','versalles','cabin','marrakech','maya']; let k = 0; LEVELS.forEach((L) => { if (L.house === 'carpet') L.house = sub[k++ % sub.length]; }); }
 
 /* ---------- guardado ---------- */
 const KEY = 'pulso_fino_v4';
-const save = { stars:{}, best:{}, unlocked:1, level:1, coins:0, xp:0, owned:['classic'], ownH:['rio'], ownB:['kids'], content:{}, skin:'classic', trail:null, ach:[], wins:0, breaks:0, streak:0, bestRun:0, bestInf:0, daily:{}, houses:[], seen:false, missions:[], done:0, chest:0, rec:{} };
+const save = { stars:{}, best:{}, unlocked:1, level:1, coins:0, xp:0, owned:['classic'], ownH:['cabin'], ownB:['kids'], content:{}, skin:'classic', trail:null, ach:[], wins:0, breaks:0, streak:0, bestRun:0, bestInf:0, daily:{}, houses:[], seen:false, missions:[], done:0, chest:0, rec:{} };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
 for (const k of ['missions','ach','ownH','ownB','owned','houses']) if (!Array.isArray(save[k])) save[k] = [];
 for (const k of ['stars','best','content','daily','rec']) if (!save[k] || typeof save[k] !== 'object' || Array.isArray(save[k])) save[k] = {};
-save.ownH = save.ownH.filter((h) => h !== 'carpet'); if (!save.ownH.includes('rio')) save.ownH.unshift('rio');
+save.ownH = save.ownH.filter(h => !['carpet','rio','beach'].includes(h)); if (!save.ownH.includes('cabin')) save.ownH.unshift('cabin');
 save.unlocked = Math.max(1, Math.min(72, Number(save.unlocked) || 1)); save.level = Math.max(1, Math.min(72, Number(save.level) || 1));
 const HOUSE_PRICE = { carpet:0, cabin:30, beach:50, loft:80, dojo:110, marble:150, castle:200, springfield:260, hogwarts:320, paris:300, tokyo:280, newyork:310, egypt:340, rio:290 };
 const BOTTLE_PRICE = { bomb:220, brick:300, wonky:190, kids:0, thermos:25, wine:40, champagne:70, beer:90, thin:130, perfume:170 };
 for (const [id, v] of Object.entries(NEW_PLACES)) HOUSE_PRICE[id] = v[6];
-delete HOUSE_PRICE.carpet; HOUSE_PRICE.rio = 0;
-const HOUSE_IDS = Object.keys(HOUSES).filter((h) => h !== 'carpet');
+delete HOUSE_PRICE.carpet; delete HOUSE_PRICE.rio; delete HOUSE_PRICE.beach; HOUSE_PRICE.cabin = 0;
+const HOUSE_IDS = Object.keys(HOUSES).filter(h => !['carpet','rio','beach'].includes(h));
 let dailyContent = null;
 const MISSIONS = {
   jump:   { t:'Hacé {n} saltos de 2+ escalones', n:[3, 5, 8],  pay:[20, 30, 45] },
