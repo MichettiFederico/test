@@ -147,7 +147,7 @@ function applySound() { audio.on = snd < 2; audio.songOn = snd === 0; if (audio.
 applySound();
 function toggleSound() { audio.init(); audio.music(); snd = (snd + 1) % 3; save.snd = snd; persist(); applySound(); }
 $('rretry').onclick = retry; $('rnext').onclick = next;
-$('victory-levels').onclick = (event) => { event.stopPropagation(); $('result').classList.add('hide'); openSheet('levels'); };
+$('victory-levels').onclick = (event) => { event.stopPropagation(); $('result').classList.add('hide'); openSheet(mode === 'extreme' ? 'extreme' : mode === 'level' ? 'levels' : 'home'); };
 $('result').addEventListener('click', (event) => {
   const panel = $('result'), button = $('rnext');
   if (!panel.classList.contains('campaign-victory') || panel.classList.contains('hide') || button.classList.contains('hide') || event.target.closest('button, a, input, select, textarea')) return;
@@ -905,5 +905,5 @@ function xtFinish(kind) {
   }
   lostAt = win ? 0 : performance.now();
   newRound = false; persist(); hud();
-  pending = { win, title, pts:0, lines, stars:[0, 0, 0], gain, perfect:false, delay:kind === 'fell' ? 2.3 : .25 };
+  pending = { win, title, pts:0, lines, stars:win ? [1, integrity >= 75 ? 1 : 0, integrity >= 99 ? 1 : 0] : [0, 0, 0], gain, perfect:false, delay:kind === 'fell' ? 2.3 : .25 };
 }
