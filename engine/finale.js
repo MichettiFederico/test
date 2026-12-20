@@ -481,7 +481,10 @@ function frame(now) {
   $('midretry').classList.toggle('hide', !canMidRetry());
   pitFrame(clock);
   film.uniforms.time.value = clock % 10;
-  if (directRender) renderer.render(scene, camera); else composer.render();
+  if(renderGate.ready()){
+    if (directRender) renderer.render(scene, camera); else composer.render();
+    renderGate.submitted();
+  }
   window.PulsoCinema?.onFrame?.({state,power,angle,step:S.maxStep,totalSteps:NUM_STEPS,integrity});
   if (!firstFrameRendered) { firstFrameRendered = true; window.__bootOK?.(); }
 }

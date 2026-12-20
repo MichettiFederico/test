@@ -1,3 +1,4 @@
+import {renderQueue} from './render-queue.mjs';
 import {metrics} from './curve-metrics.js';
 import {details,grain,events} from './curve-art.js';
 import {impact} from './curve-sound.js';
@@ -31,12 +32,14 @@ const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power'}
 renderer.localClippingEnabled=true;
 document.body.append(renderer.domElement);
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(50,1,.03,70);
+const renderGate=renderQueue(renderer);
 let quality=Math.min(devicePixelRatio,1);
 function resize(){
   camera.aspect=innerWidth/innerHeight;
   camera.fov=camera.aspect<.85?70:50;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(quality);
+  const limit=renderGate.software?Math.sqrt(300000/(innerWidth*innerHeight)):1;
+  renderer.setPixelRatio(Math.min(quality,limit));
   renderer.setSize(innerWidth,innerHeight);
 }
 resize();addEventListener('resize',resize);
@@ -295,7 +298,10 @@ function photo(){
   release();
   if(active){
     arrow.visible=guide.visible=false;
+    if(exporting||renderGate.ready()){
     renderer.render(scene,camera);
+    if(!exporting)renderGate.submitted();
+  }
   }
 }
 $('photo').onclick=photo;
@@ -446,6 +452,9 @@ function draw(b,elapsed,delta,exporting){
     }
     weatherGeometry.attributes.position.needsUpdate=true;
   }
-  renderer.render(scene,camera);
+  if(exporting||renderGate.ready()){
+    renderer.render(scene,camera);
+    if(!exporting)renderGate.submitted();
+  }
 }
 reset();requestAnimationFrame(frame);
