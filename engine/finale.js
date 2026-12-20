@@ -199,7 +199,9 @@ function fallFrame(dt) {
     if (A.p[1] <= A.floorY + .12) {
       A.hit = true; A.hitAt = A.t; S.p = [A.p[0], A.p[1], A.p[2]]; S.q = [A.q.x, A.q.y, A.q.z, A.q.w];
       fallBurst([A.p[0], A.p[1] + .1, A.p[2]], A.th);
-      bottle.visible = false; $('sint').textContent = '0%'; audio.shatter(cur.bottle); audio.fallHit(A.th.kind); integrity = 0; shake = .16; flash();
+      if(A.th.surf)bottle.visible=false;
+      else {shatter(A);audio.shatter(cur.bottle)}
+      $('sint').textContent='0%';audio.fallHit(A.th.kind);integrity=0;shake=breakReduced()?0:.045;
       $('vig').style.opacity = 0;
     }
   }
@@ -342,7 +344,11 @@ function updateCamera(dt) {
     wantL.set(p.x, p.y + .18, p.z - .65);
   }
   else if (fallA) { if (!fallA.hit) { wantP.set(p.x, p.y + 1.35, p.z - 1.65); wantL.set(p.x, p.y, p.z); } else { wantP.set(p.x, p.y + 1.6, p.z - 1.8); wantL.set(p.x, p.y, p.z); } }
-  else if (state === 'end' && integrity === 0 && replayT < 0) { wantP.set(p.x * .4, p.y + 1.25, p.z - 1.35); wantL.set(p.x * .7, p.y - .3, p.z + .45); }
+  else if ((doom || state==='end' && fracture) && replayT<0 && !breakReduced()) {
+    const lead=clamp(S.v[2]*.12,-.22,.52),side=clamp(p.x,-1,1);
+    wantP.set(side*.78,p.y+(portrait?1.6:1.09),p.z-(portrait?1.43:1.04));
+    wantL.set(p.x*.94,p.y-.10,p.z+lead*.73);
+  }
   else if (camMode === 1) { wantP.set(p.x < 0 ? 1.3 : -1.3, p.y + 1.05, p.z - .75); wantL.set(p.x, p.y - .1, p.z + .35); }
   else if (camMode === 2) { wantP.set(p.x * .9, p.y + .62, p.z - 1.05); wantL.set(p.x, p.y - .2, p.z + 1.2); }
   else { const dangerZoom = state === 'roll' && integrity < 25 ? .72 : 1; wantP.set(p.x * .45 * dangerZoom, p.y + 1.55 * dangerZoom, p.z - 2.15 * dangerZoom); wantL.set(p.x * .7, p.y - .35, p.z + .8); }
@@ -426,6 +432,7 @@ function frame(now) {
     replayT += raw * .45;
     let lo = 0, hi = frames.length - 1; while (lo < hi) { const mid = (lo + hi) >>> 1; if (frames[mid].t < replayT) lo = mid + 1; else hi = mid; } const i = lo;
     bottle.position.set(...frames[i].p); bottle.quaternion.set(...frames[i].q);
+    if(replayT>=frames.at(-1).t&&S.breakEnergy&&!fracture){syncBottle();shatter()}
     if (replayT > frames[frames.length - 1].t + .5) { replayT = -1; $('result').classList.remove('hide'); if (recorder?.state === 'recording') recorder.stop(); }
   }
   if (state === 'end') { endT += raw; if (pending && endT > pending.delay && (!fallA || (fallA.hit && fallA.t - fallA.hitAt >= .65))) showResult(); }
@@ -484,7 +491,7 @@ try {
   loadLevel(levelIdx);
   if (save.seen) openSheet('home');
   if (save.seen) $('hint').classList.add('hide');
-  window.__game = { shot:(p, a = 0) => { power = p; angle = a; shoot(); }, ref:() => refOf(cur.house, cur.bottle), info:() => ({ state, integrity, got, end:S.p, step:S.maxStep }), level:(i) => { closeSheet(); loadLevel(i); }, save, mode:(m) => { closeSheet(); startMode(m); }, content:(c) => { save.content[cur.bottle] = c; reset(); }, open:openSheet, setup:(h, b) => { closeSheet(); mode = 'free'; setup(h, b); }, sim:(k) => { for (let i = 0; i < k && state === 'roll'; i++) simStep(); syncBottle(); }, hud };
+  window.__game = { shot:(p, a = 0) => { power = p; angle = a; shoot(); }, ref:() => refOf(cur.house, cur.bottle), info:() => ({ state, breaking:!!(doom||fracture||fallA), integrity, got, end:S.p, step:S.maxStep }), level:(i) => { closeSheet(); loadLevel(i); }, save, mode:(m) => { closeSheet(); startMode(m); }, content:(c) => { save.content[cur.bottle] = c; reset(); }, open:openSheet, setup:(h, b) => { closeSheet(); mode = 'free'; setup(h, b); }, sim:(k) => { for (let i = 0; i < k && state === 'roll'; i++) simStep(); syncBottle(); }, hud };
   requestAnimationFrame(frame);
 } catch (err) {
   console.error('Error al armar la escalera:', err);

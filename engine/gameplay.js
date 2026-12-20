@@ -214,6 +214,7 @@ function placeBalloons(ref) {
   balloons.forEach((b, i) => {
     const a = pts[i], c = pts[i + 1], side = (i % 2 ? 1 : -1) * (i === 1 || i === 2 ? .04 : .3);
     b.g.position.set(clamp((a[0] + c[0]) / 2 + side, -1.4, 1.4), 0, (a[2] + c[2]) / 2);
+    b.homeX=b.g.position.x;
     b.y = surfaceY(b.g.position.z) + .34; b.g.position.y = b.y; b.g.visible = true;
   });
 }
@@ -222,6 +223,11 @@ function updateBalloons(clock) {
     if (!b.g.visible) return;
     b.g.position.y = b.y + Math.sin(clock * 2 + i * 1.7) * .03; b.g.rotation.z = Math.sin(clock * 1.3 + i) * .12;
     const p = b.g.position;
+    if(fracture&&!breakReduced()&&Math.abs(p.z-S.p[2])<1.1&&Math.abs(b.homeX-S.p[0])<.6){
+      const push=1-Math.exp(-endT*6);
+      p.x=b.homeX+Math.sign(b.homeX-S.p[0]||1)*push*.55;
+      p.y+=push*.47;
+    }
     if (state === 'roll' && Math.hypot(S.p[0] - p.x, S.p[1] - p.y, S.p[2] - p.z) < .42) popBalloon(b);
   });
 }
@@ -793,7 +799,7 @@ function simStep() {
     shake = Math.max(shake, Math.max(0, eff / b.brk - .3) * .09);
     const stress = eff / b.brk;
     if (mode !== 'zen' && stress >= .90 && stress < 1.02 && S.t - lastStressCue > .45) { lastStressCue = S.t; audio.stress(stress); $('vig').style.opacity = .42; setTimeout(() => { if (state === 'roll') $('vig').style.opacity = 0; }, 110); }
-    if (mode !== 'zen' && (eff >= b.brk || integrity - dmg <= 0)) { return startDoom(); }
+    if (mode !== 'zen' && (eff >= b.brk || integrity - dmg <= 0)) { return startDoom(stress); }
     else if (mode !== 'zen' && dmg > 0) {
       integrity -= dmg; if (!GLASS[cur.bottle].metal) addCrack();
       flash(); slowT = .5; timeScale = .3;
@@ -850,7 +856,7 @@ function finish(kind) {
   const dist = Math.hypot(S.p[0] - target.position.x, S.p[2] - target.position.z);
   const inT = win && dist <= .55, perfect = win && dist < .18;
   cleanStop = win && S.grounded && Math.abs(S.v[0]) + Math.abs(S.v[2]) < .12 && Math.abs((S.p[2] % STEP_D) - .02) < .02;
-  if (kind === 'broke') { shatter(); audio.shatter(cur.bottle); flash(); shake = .12; slowT = .9; timeScale = .28; save.breaks++; }
+  if (kind === 'broke') breakImpact();
   let gain = 0, pts = 0, lines = [], stars = [0, 0, 0], title;
   if (win) {
     save.wins++; save.streak++;
@@ -927,7 +933,7 @@ function finish(kind) {
   if (win) { catState.mood = 2.5; setTimeout(() => { if (state === 'end' && pending?.win) meow(true); }, 450); }
   if (mode !== 'level' && save.streak === 3) banner('🔥 ¡En llamas! Monedas ×2 hasta que falles');
   persist(); hud();
-  pending = { win, gift, title, pts, lines, stars, gain, perfect, delay:kind === 'fell' ? 2.3 : mode === 'level' && !win ? (kind === 'broke' ? .65 : .45) : kind === 'broke' ? .18 : .25 };
+  pending = { win, gift, title, pts, lines, stars, gain, perfect, delay:kind === 'fell' ? 2.3 : kind === 'broke' ? 1.28 : mode === 'level' && !win ? .45 : .25 };
 }
 function openingRetry(level){
   if(attempts>=2)return 'Probá '+level.p+'% · '+(level.a?(level.a>0?'+':'')+level.a+'° a la '+(level.a>0?'izquierda':'derecha'):'recto')+' · sin frenar';

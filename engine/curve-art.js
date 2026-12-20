@@ -1,3 +1,4 @@
+import {createBreak,fractureRandom} from './fracture.mjs';
 import {createFluid} from './fluid.mjs';
 import {crossing,depth,rise} from './curve-run.js';
 const T=window.__3.THREE;
@@ -25,7 +26,7 @@ export function grain(wood){
   map.colorSpace=T.SRGBColorSpace;wood.map=map;
 }
 
-export function details({scene,roll,glass,bottle,metal,label,mesh,ball,mat,glow}){
+export function details({scene,roll,glass,bottle,metal,label,glow,track,profile}){
   const cv=document.createElement('canvas');cv.width=512;cv.height=256;
   const c=cv.getContext('2d'),sky=c.createLinearGradient(0,0,0,256);
   for(const [p,col] of [[0,'#fff7e3'],[.4,'#acdbff'],[.52,'#2a2543'],[1,'#785940']])sky.addColorStop(p,col);
@@ -45,7 +46,7 @@ export function details({scene,roll,glass,bottle,metal,label,mesh,ball,mat,glow}
   roll.add(ribs);dummy.rotation.x=0;
   const seal=document.createElement('canvas');seal.width=768;seal.height=128;
   const ink=seal.getContext('2d'),texture=new T.CanvasTexture(seal);
-  texture.colorSpace=T.SRGBColorSpace;label.material.map=texture;
+  texture.wrapS=T.RepeatWrapping;texture.colorSpace=T.SRGBColorSpace;label.material.map=texture;
   const flecks=new T.InstancedMesh(new T.SphereGeometry(1,8,6),glow(0xe2fffa),26);
   for(let i=0;i<26;i++){
     const x=-.398+(i*37%100)*.00535,a=i*2.39;
@@ -58,7 +59,7 @@ export function details({scene,roll,glass,bottle,metal,label,mesh,ball,mat,glow}
   const inner=[[.001,-.459],[.125,-.457],[.147,-.433],[.147,.156],[.139,.201],[.118,.233],
     [.081,.266],[.057,.304],[.047,.35],[.046,.435],[.001,.442]].map(([r,y])=>new T.Vector2(r,y));
   const fluid=createFluid(T,core,inner,.16,plane,'water');
-  const spill=mat(0x007987);spill.roughness=.12;
+
   const flaws=new T.BufferGeometry(), v=[];
   for(let j=0;j<4;j++){
     let x=j%2?.06:-.36,a=j*1.57;
@@ -71,18 +72,40 @@ export function details({scene,roll,glass,bottle,metal,label,mesh,ball,mat,glow}
   flaws.setAttribute('position',new T.Float32BufferAttribute(v,3));
   const cracks=new T.LineSegments(flaws,new T.LineBasicMaterial({color:0xf7ffff}));
   roll.add(cracks);
-  const chips=new T.InstancedMesh(new T.TetrahedronGeometry(1),mat(0xb6ecff),42);
-  const drops=new T.InstancedMesh(ball,spill,42);
-  scene.add(chips,drops);
-  const puddle=mesh(scene,new T.CircleGeometry(1,32),spill);
-  puddle.rotation.x=-Math.PI/2;
-  let start=null,tilt=0,style=0,previous=0,velocity=0,impulse=0;
+  let brokenGlass=null,tilt=0,style=0,previous=0,velocity=0,impulse=0;
+  function breakBottle(b){
+    const yaw=bottle.rotation.y,origin=bottle.position.clone(),s0=b.s;
+    const sin=Math.sin(yaw),cos=Math.cos(yaw);
+    const forward=new T.Vector3(sin,0,cos),axle=new T.Vector3(cos,0,-sin);
+    function ground(x,z){
+      // Project onto the local arc near the strike, keeping different turns separate.
+      let s=s0+(x-origin.x)*sin+(z-origin.z)*cos;
+      for(let j=0;j<2;j++){
+        const p=track.point(0,s);
+        s+=(x-p.x)*Math.sin(p.yaw)+(z-p.z)*Math.cos(p.yaw);
+      }
+      const frame=track.point(0,s),step=track.step(s);
+      const u=(x-frame.x)*Math.cos(frame.yaw)-(z-frame.z)*Math.sin(frame.yaw);
+      const [left,right]=track.bounds(step);
+      return u<left||u>right?-Infinity:-step*rise;
+    }
+    const speed=b.v||0;
+    const material=track.level.special[track.step(b.s)];
+    const surface=material==='carpet'?.39:material==='wax'?1.08:.92;
+    return createBreak(T,{root:scene,surface,rng:fractureRandom(Math.floor(s0*1e6+b.spin*1e5)),origin,q:bottle.quaternion.clone().multiply(roll.quaternion),
+      offset:new T.Vector3(0,-.16,0),normal:new T.Vector3(0,1,0),
+      velocity:forward.multiplyScalar(speed),spin:axle.multiplyScalar(speed/.16),
+      profile,radius:.16,tint:collection[style][2],liquid:collection[style][3],
+      cap:{color:metal.color,x:.492,h:.071,r:.079},label:{map:texture,x:-.156,width:.158},
+      thick:style===3,fizz:style===1,energy:Math.max(.85,speed*.24),env,ground,
+      gravity:9.81,low:navigator.hardwareConcurrency<=4});
+  }
   return {
     style(i){
       style=i;
       const [,,tint,color,band]=collection[i];
       fluid.setStyle(['water','cherry','moon','honey','nebula','glow'][i]);
-      glass.color.set(tint);spill.color.set(color);
+      glass.color.set(tint);
       metal.color.set([0xeab451,0xdc314b,0xbce4ff,0xf1ac31,0xc091ff,0x68efbb][i]);
       label.material.color.set(0xffffff);
       ink.fillStyle='#'+band.toString(16).padStart(6,'0');ink.fillRect(0,0,768,128);
@@ -96,11 +119,11 @@ export function details({scene,roll,glass,bottle,metal,label,mesh,ball,mat,glow}
     frame(b,t,delta,y,reduced){
       const honey=style===3;
       if(b.state==='aim'||reduced||b.elapsed<previous){
-        start=null;tilt=velocity=impulse=0;
+        tilt=velocity=impulse=0;
       }
       previous=b.elapsed;
       const broken=b.state==='broken';
-      chips.visible=drops.visible=puddle.visible=broken;
+
       cracks.visible=b.hp<80;flaws.setDrawRange(0,b.hp<40?96:48);
       const step=Math.min(.05,delta)/4;
       for(let k=0;k<4;k++){
@@ -111,22 +134,12 @@ export function details({scene,roll,glass,bottle,metal,label,mesh,ball,mat,glow}
       plane.normal.set(tilt,-1,tilt*1.7).applyQuaternion(bottle.quaternion).normalize();
       plane.constant=-plane.normal.dot(bottle.position)+[.024,.046,.018,.042,.035,.03][style];
       fluid.update(reduced?0:t);
-      if(!broken){start=null;return}
-      start??=t;
-      const age=reduced?1.4:Math.max(0,Math.min(1.4,t-start));
-      puddle.position.copy(bottle.position);puddle.position.y=y+.009;
-      puddle.scale.set(.51*Math.min(1,age*3),.24*Math.min(1,age*3),1);
-      for(let i=0;i<42;i++){
-        const a=i*2.4+b.spin, k=.35+(i%8)*.12, time=Math.min(.72,age);
-        dummy.position.copy(bottle.position);
-        dummy.position.x+=Math.sin(a)*k*time;dummy.position.z+=Math.cos(a)*time*k;
-        dummy.position.y=Math.max(y+.024,b.y+time*(1.2+k*1.5)-4.9*time*time);
-        dummy.rotation.set(a,time*9,a*4);dummy.scale.set(.045,.016,.084);
-        dummy.updateMatrix();chips.setMatrixAt(i,dummy.matrix);
-        dummy.position.y-=.04;dummy.position.x+=.11*Math.cos(a);
-        dummy.scale.setScalar(.026);dummy.updateMatrix();drops.setMatrixAt(i,dummy.matrix);
+      if(!broken){brokenGlass?.dispose();brokenGlass=null;return}
+      if(!brokenGlass){
+        brokenGlass=breakBottle(b);brokenGlass.startTime=t;
+        if(reduced)brokenGlass.update(1.5);
       }
-      chips.instanceMatrix.needsUpdate=drops.instanceMatrix.needsUpdate=true;
+      brokenGlass.update(delta*(t-brokenGlass.startTime<.46?.48:1));
     }
   };
 }

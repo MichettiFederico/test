@@ -140,7 +140,16 @@ const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); }
 /* ---------- audio: síntesis modal + reverberación ---------- */
 const audio = {
   on:true, ctx:null, motionStopped:false, shatterPlayed:false,
-  resetMotion() { this.motionStopped = false; this.shatterPlayed = false; },
+  breakSources:new Set(),
+  trackBreak(node){
+    this.breakSources.add(node);
+    node.onended=()=>this.breakSources.delete(node);
+  },
+  resetMotion() {
+    for(const node of this.breakSources)node.stop();
+    this.breakSources.clear();
+    this.motionStopped=false;this.shatterPlayed=false;
+  },
   stopMotion() {
     this.motionStopped = true;
     if (!this.ctx || !this.rg) return;
@@ -239,18 +248,20 @@ const audio = {
     for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
     this.verb.buffer = b;
   },
-  tone(f, t, dur, vol, type = 'sine', pan = 0, wet = true) {
+  tone(f, t, dur, vol, type = 'sine', pan = 0, wet = true, breaking = false) {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner();
     o.type = type; o.frequency.value = f; p.pan.value = pan;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .003); g.gain.exponentialRampToValueAtTime(.0004, t + dur);
     o.connect(g); g.connect(p); p.connect(this.out); if (wet) p.connect(this.verb);
+    if(breaking)this.trackBreak(o);
     o.start(t); o.stop(t + dur + .02);
   },
-  burst(t, dur, vol, freq, type = 'lowpass', pan = 0) {
+  burst(t, dur, vol, freq, type = 'lowpass', pan = 0, breaking = false) {
     const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner();
     s.buffer = this.noise; f.type = type; f.frequency.value = freq; p.pan.value = pan;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + dur);
     s.connect(f); f.connect(g); g.connect(p); p.connect(this.out); p.connect(this.verb);
+    if(breaking)this.trackBreak(s);
     s.start(t, Math.random()); s.stop(t + dur + .02);
   },
   music() {
@@ -303,16 +314,24 @@ const audio = {
   shatter(bottle) {
     if (!this.on || !this.ctx || this.shatterPlayed) return;
     this.shatterPlayed = true; this.stopMotion();
-    const P = typeof lastBreakPitch === 'number' ? lastBreakPitch : 1; // cada rotura suena con un tono propio
-    const t = this.ctx.currentTime;
-    // Rotura de una sola ejecución: cola breve, sin reverberación larga ni sonidos sostenidos.
-    this.burst(t, .16, .58, 2500, 'highpass');
-    // golpe seco del impacto y, después, una cascada de tintineos que se apaga como vidrio cayendo en pedazos
-    this.tone(140 * P, t, .09, .22, 'sine', 0, false);
-    // crujido corto de vidrio apretado antes de que se abra en pedazos
-    this.burst(t, .07, .32, 1400, 'bandpass');
-    for (let i = 0; i < 34; i++) { const d = .02 + Math.pow(Math.random(), 1.5) * .6; this.tone(rand(2600, 11000) * P, t + d, rand(.02, .07), .05 * (1 - d / .7), 'sine', rand(-.8, .8), false); }
-    if (!GLASS[bottle].metal) { this.burst(t + .015, .22, .22, 900, 'bandpass'); this.burst(t + .05, .35, .08, 5200, 'highpass', rand(-.5, .5)); }
+    const g=GLASS[bottle],t=this.ctx.currentTime,pan=clamp(S.p[0]/1.7,-.8,.8);
+    const pitch=lastBreakPitch,level=clamp(S.breakEnergy||1,.7,1.35);
+    this.tone(132*pitch,t,.095,.17*level,'sine',pan,false,true);
+    if(g.metal){
+      this.burst(t,.09,.23,1050,'bandpass',pan,true);
+      g.f.forEach((f,i)=>this.tone(f*pitch,t,.24,.085/(i+1),'sine',pan,true,true));
+    }else{
+      this.burst(t,.055,.34*level,1750,'bandpass',pan,true);
+      this.burst(t+.009,.125,.27,3350,'highpass',pan,true);
+      for(let i=0;i<11;i++){
+        const delay=.005+Math.random()**2*.088;
+        this.tone(rand(2150,7900)*pitch,t+delay,rand(.027,.094),.033,'sine',clamp(pan+rand(-.36,.36),-1,1),false,true);
+      }
+    }
+    const drink=CONTENTS[contentOf(bottle)];
+    if(drink.color!==null){
+      this.burst(t+.046,.18,.105,drink.phys==='fizz'?4250:670,'bandpass',pan,true);
+    }
   },
   chime(notes, gap = .08, vol = .13) { if (!this.on || !this.ctx) return; const t = this.ctx.currentTime; notes.forEach((f, i) => this.tone(f, t + i * gap, .45, vol, 'triangle')); },
   whoosh(p) { if (this.on && this.ctx) this.burst(this.ctx.currentTime, .22, .15 + p * .25, 700 + p * 900, 'bandpass'); }

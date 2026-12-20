@@ -118,9 +118,11 @@
     const integrity = Number(info.integrity);
     if (previousState === null) { previousState=state; if(Number.isFinite(integrity))previousIntegrity=integrity; return; }
     if (state === 'roll' && previousState !== 'roll') { lastShot=Date.now(); clearEffect(); }
-    if (previousState === 'roll' && state !== 'roll') {
-      if (Number.isFinite(integrity) && integrity <= 0) effect('break',1.2);
-      else if(Date.now()-lastShot>300) effect('land',.8);
+    // WebGL owns the fracture. Keep its point of impact visible through the HUD.
+    if (info.breaking || state==='aim' || integrity<=0) {
+      if(overlay.classList.contains('active'))clearEffect();
+    } else if (previousState === 'roll' && state === 'end') {
+      if(Date.now()-lastShot>300) effect('land',.8);
     } else if (state==='roll' && Number.isFinite(integrity) && previousIntegrity-integrity>=10) effect('impact',(previousIntegrity-integrity)/25);
     previousState=state;
     if(Number.isFinite(integrity)) previousIntegrity=integrity;
@@ -149,5 +151,5 @@
     settingsPanel.append(wrap);return true;
   }
   if(!addSettings())window.addEventListener('pulso:ready',addSettings,{once:true});
-  window.PulsoCinema=Object.freeze({play:effect,onFrame,onImpact,settings:()=>({...settings})});
+  window.PulsoCinema=Object.freeze({play:effect,clearEffect,onFrame,onImpact,settings:()=>({...settings})});
 })();

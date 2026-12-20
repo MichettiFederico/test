@@ -12,7 +12,7 @@ function profile(id, L, r) {
   return [...base, P(1, .09), P(.96, .15), P(.75, .21), P(.44, .26), P(.34, .32), P(.33, .44), ...mouth];
 }
 const bottle = new THREE.Group(); scene.add(bottle);
-let liquid = null, glassMat = null, cracks = [], profPts = [];
+let breakLabel=null, liquid = null, glassMat = null, cracks = [], profPts = [];
 const liqPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
 let previewC = null;
 const contentOf = (id) => previewC || (mode === 'daily' && dailyContent) || (mode === 'level' || mode === 'extreme' ? DEFAULT_CONTENT[id] : save.content[id]) || DEFAULT_CONTENT[id];
@@ -72,6 +72,10 @@ function makeBottle(group, id, contentId, plane) {
     for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(90,60,30,${Math.random() * .09})`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
   });
   const labLen = b.len * (id === 'perfume' ? .23 : .25);
+  if(group===bottle){
+    lab.wrapS=THREE.RepeatWrapping;
+    breakLabel={map:lab,width:labLen,x:b.len*.16,reverse:true};
+  }
   // Wrap the printed label around the actual silhouette instead of a floating cylinder.
   const low=-b.len*.16-labLen/2, high=low+labLen;
   function radiusAt(y){
@@ -135,7 +139,9 @@ function addCrack() {
   if (GLASS[cur.bottle].metal || cracks.length >= (LOW_POWER ? 5 : 9)) return;
   const b = BOTTLES[cur.bottle];
   const damage = clamp((100-integrity)/100,0,1);
-  const x0 = rand(-.12,.25)*b.len, a0=rand(0,Math.PI*2), pts=[];
+  const contact=S.hitOffset&&new THREE.Vector3(...S.hitOffset).applyQuaternion(bottle.quaternion.clone().invert());
+  const x0=contact?clamp(contact.x,-.43*b.len,.45*b.len):rand(-.12,.25)*b.len;
+  const a0=contact?Math.atan2(contact.z,contact.y):rand(0,Math.PI*2), pts=[];
   const branches=3+Math.floor(damage*4), segments=4+Math.floor(damage*4);
   // Sample the actual bottle profile so fractures follow the shoulder and body.
   function radiusAt(x) {
@@ -162,173 +168,82 @@ function addCrack() {
 }
 
 /* ---------- restos: astillas de la botella real, gotas y charco ---------- */
-let debris = [], drops = [], puddles = [], glints = [], glintTex = null, webs = [], shardDust = [];
-const fx = new THREE.Group(); scene.add(fx);
-function clearFx() { const gs=new Set(),ms=new Set(); fx.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>ms.add(m));});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());fx.clear();debris=[];drops=[];puddles=[];glints=[];webs=[];shardDust=[]; }
-function shatter() {
-  const g = GLASS[cur.bottle];
-  // vidrio roto: translúcido y sin transmisión, para que no encandile con el bloom
-  if (g.metal) { $('sint').textContent = '0%'; spill(1); return; }
-  // cada rotura es distinta: el azar cambia la forma de las astillas, el golpe, la red de grietas, el polvo, el líquido y el tono
-  const roll = {
-    jit: rand(.12, .34), fling: rand(.7, 1.35), drift: new THREE.Vector3(rand(-.7, .7), 0, rand(-.7, .7)),
-    rays: LOW_POWER ? 6 : Math.floor(rand(7, 13)), reach: rand(.6, 1.3), impact: rand(.3, .7),
-    dust: rand(.5, 1.4), spill: rand(1.1, 2.6), pitch: rand(.82, 1.22), tint: rand(-.08, .08)
+let debris=[],fracture=null,lastBreakPitch=1;
+const fx=new THREE.Group();scene.add(fx);
+function clearFx(){
+  fracture?.dispose();fracture=null;
+  const gs=new Set(),ms=new Set();
+  fx.traverse(o=>{
+    if(o.geometry)gs.add(o.geometry);
+    if(o.material)[].concat(o.material).forEach(m=>ms.add(m));
+  });
+  gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());fx.clear();debris=[];
+}
+function breakReduced(){
+  return window.PulsoCinema?.settings?.().effects===false||matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('pulso-reduce-motion');
+}
+function shatter(fall=null){
+  const id=cur.bottle,b=BOTTLES[id],g=GLASS[id],content=contentOf(id),drink=CONTENTS[content];
+  const V=THREE.Vector3,edges=openEdges(cur.house);
+  const height=b.len*(id==='perfume'?.15:.08);
+  const hard=id==='brick',energy=fall?1.42:S.breakEnergy||1;
+  const tex=HOUSES[cur.house].tex;
+  const surface=fall?1:tex==='carpet'?.39:tex==='tatami'?.68:tex==='oak'?.92:1.1;
+  S.fractureSeed??=Math.floor(Math.random()*4294967296);
+  const rng=fractureRandom(S.fractureSeed);
+  lastBreakPitch=(.94+.12*rng())*clamp(.15/b.r,.75,1.22)*(hard?.8:1);
+  const ground=(x,z)=>{
+    if(fall)return fall.floorY;
+    if(z>END_Z||Math.abs(x)>STAIR_W/2||HZ&&!hzSolid(S,x,z,false))return -Infinity;
+    return surfaceY(z);
   };
-  lastBreakPitch = roll.pitch;
-  const mat = new THREE.MeshStandardMaterial({ color:new THREE.Color(g.tint).multiplyScalar(.95).offsetHSL(0, 0, roll.tint), roughness:.06, metalness:.05, transparent:true, opacity:.72, envMapIntensity:1.3 });
-  mat.side = THREE.DoubleSide; $('sint').textContent = '0%';
-  const toLocal = (p, a) => new THREE.Vector3(-p.y, p.x * Math.cos(a), p.x * Math.sin(a));
-  const pts = [];
-  for (let i = 0; i < profPts.length - 1; i++) { const a = profPts[i], c = profPts[i + 1], n = Math.max(1, Math.ceil(a.distanceTo(c) / (LOW_POWER ? .18 : .1))); for (let k = 0; k < n; k++) pts.push(a.clone().lerp(c, k / n)); }
-  pts.push(profPts[profPts.length - 1]);
-  const SEG = LOW_POWER ? 7 : 13, jit = pts.map(() => Array.from({ length:SEG }, () => rand(-roll.jit, roll.jit)));
-  const bq = bottle.quaternion;
-  for (let i = 0; i < pts.length - 1; i++) for (let s = 0; s < SEG; s++) {
-    const step = Math.PI * 2 / SEG, ang = (row, k) => k * step + jit[row][k % SEG];
-    const v = [toLocal(pts[i], ang(i, s)), toLocal(pts[i], ang(i, s + 1)), toLocal(pts[i + 1], ang(i + 1, s + 1)), toLocal(pts[i + 1], ang(i + 1, s))];
-    for (const tri of [[0, 1, 2], [0, 2, 3]]) {
-      const t = tri.map((k) => v[k]);
-      const c = t[0].clone().add(t[1]).add(t[2]).divideScalar(3);
-      if (new THREE.Triangle(...t).getArea() < .0004) continue;
-      const geo = new THREE.BufferGeometry().setFromPoints(t.map((p) => p.clone().sub(c))); geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, mat); m.position.copy(c).applyQuaternion(bq).add(bottle.position); m.quaternion.copy(bq); m.castShadow = FULL_EFFECTS; fx.add(m);
-      const out = new THREE.Vector3(0, c.y, c.z).applyQuaternion(bq).normalize();
-      // cada astilla sale despedida desde el punto de impacto, con giro propio
-      debris.push({ m, v:new THREE.Vector3(S.v[0] * .5 + roll.drift.x + out.x * rand(.4, 1.5) * roll.fling, Math.abs(S.v[1]) * .2 + out.y * .45 + rand(.08, .7), S.v[2] * .55 + roll.drift.z + out.z * rand(.4, 1.5) * roll.fling), w:new THREE.Vector3(rand(-9, 9), rand(-9, 9), rand(-9, 9)) });
+  function wall(p,v){
+    if(fall)return;
+    const side=STAIR_W/2-.014;
+    if(Math.abs(p.x)>side&&!(HZ?.open&&p.z>0&&p.z<BOTTOM_Z)&&!(p.x<0?edges.left:edges.right)){
+      p.x=Math.sign(p.x)*side;v.x*=-.34;
     }
+    if(p.z>END_Z-.02&&!edges.end&&!HZ?.open){p.z=END_Z-.02;v.z*=-.3}
   }
-  // destellos: la luz de la sala enciende las astillas un instante al salir volando
-  if (!glintTex) {
-    // brillo redondo y suave (no un cuadrado): se ve como reflejo de vidrio
-    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
-    const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = gr; x.fillRect(0, 0, 64, 64); glintTex = new THREE.CanvasTexture(cv);
-  }
-  const glintMat = new THREE.MeshBasicMaterial({ color:0xffffff, map:glintTex, transparent:true, opacity:.9, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide });
-  const glintGeo = new THREE.PlaneGeometry(.04, .04);
-  for (let i = 0; i < (LOW_POWER ? 8 : 20); i++) {
-    const m = new THREE.Mesh(glintGeo, glintMat);
-    m.position.copy(bottle.position).add(new THREE.Vector3(rand(-.18, .18), rand(-.05, .22), rand(-.18, .18)));
-    m.userData.t = 0; m.userData.ph = rand(0, 6); m.visible = false; fx.add(m); glints.push(m);
-  }
-  chipBudget = LOW_POWER ? 20 : 60;
-  // grietas que crecen desde el punto de impacto y se extienden sobre el vidrio, en todas direcciones
-  {
-    const bq2 = bottle.quaternion, rays = roll.rays, S2 = 7, bl = BOTTLES[cur.bottle];
-    const k0 = Math.floor(profPts.length * roll.impact), P0 = profPts[k0] || profPts[0];
-    const u0 = clamp(-P0.y, -bl.len * .4, bl.len * .4), th0 = rand(0, Math.PI * 2), R0 = Math.max(.02, P0.x) * 1.012;
-    const phis = Array.from({ length:rays }, (_, r) => r * Math.PI * 2 / rays + rand(-.22, .22));
-    const reach = Array.from({ length:rays }, () => rand(.7, 1.25) * roll.reach);
-    const pos = new Float32Array(rays * S2 * 6), w = new THREE.Vector3();
-    const at = (r, d) => {
-      const f = reach[r] * d, ph = phis[r];
-      const u = clamp(u0 + Math.cos(ph) * f, -bl.len * .48, bl.len * .48), th = th0 + Math.sin(ph) * f / R0;
-      return new THREE.Vector3(u, R0 * Math.cos(th), R0 * Math.sin(th));
-    };
-    for (let s = 0; s < S2; s++) for (let r = 0; r < rays; r++) {
-      const idx = (s * rays + r) * 6;
-      const a = at(r, s * .03), c = at(r, (s + 1) * .03);
-      [a, c].forEach((v, j) => { w.copy(v).applyQuaternion(bq2).add(bottle.position); pos[idx + j * 3] = w.x; pos[idx + j * 3 + 1] = w.y; pos[idx + j * 3 + 2] = w.z; });
+  fracture?.dispose();
+  fracture=createBreak(THREE,{
+    root:fx,surface,rng,origin:bottle.position.clone(),q:bottle.quaternion.clone(),
+    offset:new V(...(!fall&&S.hitOffset||[0,-b.r,0])),
+    normal:new V(...(!fall&&S.hitNormal||[0,1,0])),
+    velocity:fall?new V(fall.v[0],1.1,fall.v[2]):new V(...S.v),spin:new V(...(fall?fall.w:S.w)),
+    profile:profPts.map(p=>[p.x,-p.y]).reverse(),radius:b.r,tint:g.tint,
+    cap:{x:-b.len*.5-height*.3,h:height,r:b.r*(id==='thermos'?.66:.47),
+      color:SKINS.find(s=>s.id===save.skin)?.cap??g.cap},
+    label:breakLabel,env:roomRT?.texture,liquid:drink.color,energy,metal:!!g.metal,
+    thick:content==='honey',fizz:drink.phys==='fizz',sand:content==='sand',
+    thickness:hard?.014:id==='thin'?.0035:.0065,low:LOW_POWER,gravity:GRAV,ground,wall,
+    sound(d,hit){
+      if(!audio.on||audio.ctx?.state!=='running'||replayT>=0)return;
+      const pan=clamp(d.p.x/1.6,-.85,.85),f=d.mesh?925:clamp(590/d.size,1500,8600)*lastBreakPitch;
+      audio.tone(f,audio.ctx.currentTime,.08+d.size*.28,Math.min(.042,hit*.012)*surface,'sine',pan,false,true);
     }
-    const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); wg.setDrawRange(0, 0);
-    const web = new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color:0xeef8ff, transparent:true, opacity:.95, depthWrite:false }));
-    fx.add(web); webs.push({ o:web, t:0, n:rays * S2 });
-  }
-  // polvo de vidrio: partículas diminutas que salen disparadas y se apagan
-  {
-    const dm = new THREE.MeshBasicMaterial({ color:new THREE.Color(g.tint).lerp(new THREE.Color(0xffffff), .5), map:glintTex || null, transparent:true, opacity:.85, depthWrite:false, blending:THREE.AdditiveBlending });
-    const dg = new THREE.PlaneGeometry(.012, .012);
-    for (let i = 0; i < Math.round((LOW_POWER ? 20 : 70) * roll.dust); i++) {
-      const m = new THREE.Mesh(dg, dm);
-      m.position.copy(bottle.position).add(new THREE.Vector3(rand(-.08, .08), rand(-.08, .12), rand(-.08, .08)));
-      m.visible = true; fx.add(m);
-      shardDust.push({ m, t:0, life:rand(.4, .85), v:new THREE.Vector3(S.v[0] * .3 + rand(-1.8, 1.8), rand(.3, 2.4), S.v[2] * .3 + rand(-1.8, 1.8)) });
-    }
-  }
-  spill(roll.spill);
-  bottle.visible = false;
+  });
+  // A steel vessel keeps its shell. Only its lid and contents come loose.
+  if(g.metal){
+    bottle.traverse(o=>{if(o.geometry?.type==='CylinderGeometry'||o.isInstancedMesh)o.visible=false});
+  }else bottle.visible=false;
+  $('sint').textContent='0%';
 }
-function spill(k) {
-  const id = contentOf(cur.bottle), c = CONTENTS[id];
-  if (c.color === null) return;
-  const sand = id === 'sand', thick = id === 'honey';
-  const dm = std(c.color, sand ? 1 : .1, 0, { emissive:c.color, emissiveIntensity:sand ? .03 : .15 }), dg = new THREE.SphereGeometry(sand ? .009 : thick ? .026 : .011, 8, 6);
-  const n = Math.max(1,Math.round((sand ? 260 : thick ? 30 : 90) * k * (LOW_POWER ? .4 : 1))), v = thick ? .35 : sand ? .6 : 1;
-  for (let i = 0; i < n; i++) { const m = new THREE.Mesh(dg, dm); m.position.copy(bottle.position); fx.add(m); drops.push({ m, v:new THREE.Vector3(S.v[0] * .4 + rand(-1.5, 1.5) * v, rand(.1, 1.1) * v, S.v[2] * .4 + rand(-1.5, 1.8) * v) }); }
-  if (c.phys === 'fizz') { const fm = std(0xfff8e8, .9), fg = new THREE.SphereGeometry(.022, 6, 5); for (let i = 0; i < (LOW_POWER ? 24 : 60); i++) { const m = new THREE.Mesh(fg, fm); m.position.copy(bottle.position); fx.add(m); drops.push({ m, v:new THREE.Vector3(rand(-1, 1), rand(1.5, 4), rand(-.8, 1.5)) }); } }
-  if (!sand) addPuddle(bottle.position.x, bottle.position.z, c.color, .3 * k * (thick ? .7 : 1));
+function breakImpact(){
+  shatter();audio.shatter(cur.bottle);save.breaks++;
+  $('danger').style.opacity=0;
+  const reduced=breakReduced();
+  shake=reduced?0:.042;slowT=reduced?0:.48;timeScale=reduced?1:.36;
+  if(!reduced&&window.PulsoCinema?.settings?.().haptics!==false)navigator.vibrate?.([18,25,8]);
 }
-function addPuddle(x, z, color, size) {
-  // borde irregular y orgánico, como un líquido que se extiende sobre el piso (no un disco perfecto)
-  const geo = new THREE.CircleGeometry(size, 56), p = geo.attributes.position, f1 = rand(0, 6.3), f2 = rand(0, 6.3), f3 = rand(0, 6.3);
-  for (let i = 1; i < p.count; i++) {
-    const th = Math.atan2(p.getY(i), p.getX(i)), rr = Math.hypot(p.getX(i), p.getY(i));
-    const k = 1 + .2 * Math.sin(3 * th + f1) + .09 * Math.sin(5 * th + f2) + .05 * Math.sin(9 * th + f3) + rand(-.03, .03);
-    p.setXY(i, Math.cos(th) * rr * k * 1.3, Math.sin(th) * rr * k * .8);
+function updateFx(dt){
+  fracture?.update(dt);
+  // Fragments of popped balloons remain independent of the bottle.
+  for(const d of debris){
+    if(d.rest)continue;
+    const p=d.m.position;
+    d.v.y-=GRAV*dt;p.addScaledVector(d.v,dt);
+    d.m.rotation.x+=d.w.x*dt;d.m.rotation.y+=d.w.y*dt;d.m.rotation.z+=d.w.z*dt;
+    if(p.y<surfaceY(p.z)+.008){p.y=surfaceY(p.z)+.008;d.rest=true}
   }
-  geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color, roughness:.02, clearcoat:1, transparent:true, opacity:.82, depthWrite:false }));
-  // recortado al escalón donde cayó
-  const k = Math.floor(z / STEP_D), z0 = z < 0 ? -LAND_D : k * STEP_D, z1 = z < 0 ? 0 : k >= NUM_STEPS - 1 ? END_Z : (k + 1) * STEP_D;
-  m.material.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -z0), new THREE.Plane(new THREE.Vector3(0, 0, -1), z1)];
-  m.rotation.x = -Math.PI / 2; m.position.set(x, surfaceY(z) + .006, clamp(z, z0 + .08, z1 - .08)); m.scale.set(.2, .2, 1); m.userData.noAO = true; fx.add(m); puddles.push(m);
-}
-let shardSoundCooldown = 0, chipBudget = 0, chipGeo = null, lastBreakPitch = 1;
-// Un trozo que pega fuerte contra el piso se astilla en pedazos más chicos, como en la vida real.
-function spawnChips(p, src) {
-  if (!chipGeo) chipGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(.018, .004, .006), new THREE.Vector3(.004, .012, -.01)]);
-  chipGeo.computeVertexNormals(); // sin normales el astilla que se apoya rompe al quedar en reposo
-  for (let k = 0; k < 2 && chipBudget > 0; k++, chipBudget--) {
-    const m = new THREE.Mesh(chipGeo, src.material);
-    m.position.copy(p).add(new THREE.Vector3(rand(-.02, .02), .012, rand(-.02, .02))); fx.add(m);
-    debris.push({ m, chipped:true, v:new THREE.Vector3(src.v.x * .3 + rand(-.9, .9), rand(.5, 1.6), src.v.z * .3 + rand(-.9, .9)), w:new THREE.Vector3(rand(-18, 18), rand(-18, 18), rand(-18, 18)) });
-  }
-}
-function updateFx(dt) {
-  shardSoundCooldown = Math.max(0, shardSoundCooldown - dt);
-  for (const g of glints) {
-    const u = g.userData; u.t += dt;
-    if (u.t > 1.1) { g.visible = false; continue; }
-    // parpadeo irregular que se apaga: el vidrio refleja la luz al girar
-    const k = Math.max(0, Math.sin((u.t + u.ph) * 22)) * (1 - u.t / 1.1);
-    g.visible = k > .02; g.scale.setScalar(k * 1.1 + .001);
-    g.quaternion.copy(camera.quaternion);
-  }
-  for (const w of webs) {
-    w.t += dt;
-    // en vidrio real la grieta viaja a unos 1.500 m/s: aparece casi al instante y después se desvanece
-    w.o.geometry.setDrawRange(0, Math.floor(Math.min(1, w.t / .05) * w.n) * 2);
-    if (w.t > .6) w.o.material.opacity = Math.max(0, .95 * (1 - (w.t - .6) / .6));
-    if (w.t > 1.2) w.o.visible = false;
-  }
-  for (let i = shardDust.length - 1; i >= 0; i--) {
-    const d = shardDust[i]; d.t += dt;
-    if (d.t > d.life) { d.m.visible = false; shardDust.splice(i, 1); continue; }
-    d.v.y -= GRAV * .5 * dt; d.m.position.addScaledVector(d.v, dt); d.v.multiplyScalar(Math.max(0, 1 - 2.5 * dt));
-    d.m.scale.setScalar(1 - d.t / d.life); d.m.quaternion.copy(camera.quaternion);
-  }
-  for (const list of [debris, drops]) for (const d of list) {
-    if (d.rest) continue;
-    const p = d.m.position, py = p.y;
-    d.v.y -= GRAV * dt; p.addScaledVector(d.v, dt);
-    const fy = surfaceY(p.z) + .008;
-    if (p.y < fy) {
-      if (py < fy - .12) { p.z -= d.v.z * dt; d.v.z *= -.3; }
-      else {
-        p.y = fy;
-        if (list === drops) { d.rest = true; d.m.scale.set(1.6, .25, 1.6); continue; }
-        if (list === debris && !d.chipped && d.v.y < -2 && chipBudget > 0 && Math.random() < .5) { d.chipped = true; spawnChips(p, d); }
-        if (d.v.y < -1.0 && shardSoundCooldown === 0 && audio.on && audio.ctx?.state === 'running' && Math.random() < .35) {
-          audio.tone(rand(3000,9000),audio.ctx.currentTime,.07,.035 * Math.min(1, -d.v.y / 3));
-          shardSoundCooldown = .05;
-        }
-        d.v.y *= -.12; d.v.x *= .45; d.v.z *= .45; d.w.multiplyScalar(.6);
-        if (d.v.lengthSq() < .08) { d.rest = true; d.m.rotation.set(-Math.PI / 2, 0, d.m.rotation.z); d.m.updateMatrix(); const n = d.m.geometry.attributes.normal; d.m.quaternion.setFromUnitVectors(new THREE.Vector3(n.getX(0), n.getY(0), n.getZ(0)), new THREE.Vector3(0, 1, 0)); }
-      }
-    }
-    if (Math.abs(p.x) > STAIR_W / 2 - .02) { p.x = Math.sign(p.x) * (STAIR_W / 2 - .02); d.v.x *= -.4; }
-    if (list === debris && !d.rest) { d.m.rotation.x += d.w.x * dt; d.m.rotation.y += d.w.y * dt; d.m.rotation.z += d.w.z * dt; }
-  }
-  for (const m of puddles) { if (m.scale.x >= 1.499) continue; const s = lerp(m.scale.x, 1.5, 1 - Math.pow(.2, dt)); m.scale.set(s, s, 1); }
 }

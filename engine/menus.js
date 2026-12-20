@@ -451,12 +451,16 @@ function impactSound(eff, brk) {
   else if (edge) { audio.tone(1500 + k * 2600, t, .07, .05 + k * .11, 'square', 0, false); audio.burst(t, .045, .09 + k * .2, 3800, 'highpass'); }   // golpe seco en el canto
   else audio.tone(150 + k * 90, t, .16, .06 + k * .16, 'sine', 0, false);                        // golpe de plano
 }
-function startDoom() {
+function startDoom(energy=1) {
   if (doom) return;
-  doom = { t:.8, dur:.8 }; integrity = 1; $('sint').textContent = '1%';
+  syncBottle();
+  window.PulsoCinema?.clearEffect?.();
+  S.breakEnergy=energy;
+  const dur=breakReduced()?.01:.105;
+  doom={t:dur,dur};integrity=1; $('sint').textContent = '1%';
   if (!GLASS[cur.bottle].metal) addCrack();
-  creak(1); navigator.vibrate?.([30, 60, 30]);
-  $('danger').style.opacity = .9; audio.roll(0, false, cur.bottle, cur.house);
+  if(!GLASS[cur.bottle].metal)creak(.6);
+  $('danger').style.opacity = 0; audio.roll(0, false, cur.bottle, cur.house);
 }
 function juiceReset() {
   doom = null; puff.n = 2; puff.cd = 0; puff.slosh = 0; puff.t = 9;
@@ -517,9 +521,12 @@ function juiceFrame(raw, clk) {
   puffUI();
   if (doom) {
     doom.t -= raw;
-    const k = 1 - doom.t / doom.dur, a = .006 + k * .026;
-    syncBottle(); bottle.position.x += rand(-a, a); bottle.position.y += rand(0, a);
-    if (Math.random() < raw * 7) { creak(k); if (!GLASS[cur.bottle].metal && cracks.length < 14) addCrack(); }
+    syncBottle();
+    const crack=cracks.at(-1);
+    if(crack&&!GLASS[cur.bottle].metal){
+      const progress=clamp(1-doom.t/doom.dur,0,1);
+      crack.geometry.setDrawRange(0,2*Math.ceil(progress*crack.geometry.attributes.position.count/2));
+    }
     if (doom.t <= 0) { doom = null; integrity = 0; finish('broke'); }
   } else if (state === 'roll') {
     if (integrity < 45) { const a = (45 - integrity) / 45 * .007; bottle.position.x += Math.sin(clk * 61) * a; bottle.position.y += Math.abs(Math.sin(clk * 47)) * a; }
@@ -538,7 +545,7 @@ function juiceFrame(raw, clk) {
 }
 function juiceFinish(kind, win) {
   const out = [];
-  if (kind === 'broke') addStain();
+  if (kind === 'broke' && !['sand','empty'].includes(contentOf(cur.bottle))) addStain();
   const far = Math.min(S.p[2], END_Z - .2);
   if (!['duel', 'relay'].includes(mode) && far > (save.far[cur.house] || 0) + .05) { if (save.far[cur.house] && !win) out.push('📍 ¡Llegaste más lejos que nunca acá!'); save.far[cur.house] = far; }
   if (save.streak > save.bestStreak) { save.bestStreak = save.streak; if (save.streak > 1) out.push(`🔥 Nueva mejor racha: ${save.streak}`); }
@@ -669,14 +676,15 @@ function medalFinish(win) {
 // cicatrices guardadas por escenario
 if (!save.scars || typeof save.scars !== 'object') save.scars = {};
 function drawScar([x, y, z, c, sx, sz]) {
-  const m = new THREE.Mesh(new THREE.CircleGeometry(.35, 28), new THREE.MeshBasicMaterial({ color:c, transparent:true, opacity:.55, depthWrite:false }));
+  const m = new THREE.Mesh(new THREE.CircleGeometry(.21, 28), new THREE.MeshBasicMaterial({ color:c, transparent:true, opacity:.16, depthWrite:false }));
   m.rotation.x = -Math.PI / 2; m.scale.set(sx, sz, 1); m.position.set(x, y + stains.children.length * .0002, z); m.userData.noAO = true; stains.add(m);
 }
 function addStain() {
   const z = S.p[2], list = save.scars[cur.house] || (save.scars[cur.house] = []);
   const s = [+clamp(S.p[0], -1.3, 1.3).toFixed(2), +((z < 0 ? 0 : surfaceY(z)) + .011).toFixed(3), +z.toFixed(2), CONTENTS[contentOf(cur.bottle)].color ?? 0xcfe8ee, +rand(.85, 1.35).toFixed(2), +rand(.6, 1).toFixed(2)];
-  list.push(s); drawScar(s);
-  if (list.length > 25) { list.shift(); const o = stains.children[0]; stains.remove(o); o.geometry.dispose(); o.material.dispose(); }
+  // The live spill owns the surface until the next attempt.
+  list.push(s);
+  if (list.length > 25) list.shift();
 }
 function loadScars() {
   while (stains.children.length) { const o = stains.children[0]; stains.remove(o); o.geometry.dispose(); o.material.dispose(); }
@@ -892,7 +900,7 @@ function xtFinish(kind) {
   if (lastShot) { hist.push({ p:lastShot.p, kind }); hist = hist.slice(-12); renderHist(); }
   audio.stopMotion(); audio.roll(0, false, cur.bottle, cur.house);
   const win = kind === 'win', L = XT_LEVELS[xtI]; let gain = 0, lines = [], title;
-  if (kind === 'broke') { shatter(); audio.shatter(cur.bottle); flash(); shake = .12; slowT = .9; timeScale = .28; save.breaks++; }
+  if (kind === 'broke') breakImpact();
   if (win) {
     title = integrity === 100 ? '¡Llegó intacta!' : '¡Llegó sin romperse!';
     if (!save.xt2[L.name]) { save.xt2[L.name] = true; gain = 60; save.coins += gain; }
@@ -905,5 +913,5 @@ function xtFinish(kind) {
   }
   lostAt = win ? 0 : performance.now();
   newRound = false; persist(); hud();
-  pending = { win, title, pts:0, lines, stars:win ? [1, integrity >= 75 ? 1 : 0, integrity >= 99 ? 1 : 0] : [0, 0, 0], gain, perfect:false, delay:kind === 'fell' ? 2.3 : .25 };
+  pending = { win, title, pts:0, lines, stars:win ? [1, integrity >= 75 ? 1 : 0, integrity >= 99 ? 1 : 0] : [0, 0, 0], gain, perfect:false, delay:kind === 'fell' ? 2.3 : kind === 'broke' ? 1.28 : .25 };
 }

@@ -162,7 +162,7 @@ tube(roll,.078,.012,.438,metal);
 const label=tube(roll,.161,.158,-.156,cream.clone());
 for(const x of [-.236,-.076])tube(roll,.162,.007,x,metal);
 for(const x of [-.442,-.423])mesh(roll,new T.TorusGeometry(.158,.004,6,48),glass,x).rotation.y=Math.PI/2;
-const art=details({scene,roll,glass,bottle,metal,label,mesh,ball,mat,glow});
+const art=details({scene,roll,glass,bottle,metal,label,glow,track,profile});
 const animateEvent=events({l,track,group,mesh,shape,place,ball,cube,cream,dark,glow,mat,fox});
 const tools=hub({save,persist,index,track,art,practice});
 const hand=group(),purple=mat(0x9c5aec);
@@ -240,7 +240,9 @@ function note(freq){
   gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.17);
   osc.connect(gain).connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.18);
 }
+let revealAt=0;
 function reset(){
+  revealAt=0;
   stats.reset();tools.clear();poseCount=stepNumber=0;
   document.activeElement?.blur();count=replay=0;$('meter').hidden=false;b=launch(power,angle);b.state='aim';b.v=0;acc=0;drag=null;braking=false;
   $('result').hidden=true;
@@ -280,7 +282,8 @@ function finish(){
     balloons.forEach(({o},k)=>o.visible=mask[k]);
     return canvas;
   });
-  $('result').hidden=false;$('again').hidden=false;$('next').hidden=!win;
+  revealAt=b.state==='broken'&&!reduced?elapsed+1.1:0;
+  $('result').hidden=!!revealAt;$('again').hidden=false;$('next').hidden=!win;
   $('next').textContent=practice?'Volver al circuito':index===levels.length-1?'Volver a la primera':'Siguiente curva →';
   $('hint').textContent=win?'Circuito · '+save.stars.reduce((a,b)=>a+b,0)+' / '+levels.length*3+' ★':'R para reintentar';
   hud();
@@ -389,6 +392,7 @@ function frame(t){
   adapt(delta);
   elapsed+=delta;acc+=replay?delta*.7:delta;
   while(acc>=dt){if(b.state==='roll')tick();else if(replay)replayTick();acc-=dt}
+  if(revealAt&&elapsed>=revealAt){revealAt=0;$('result').hidden=false}
   draw(b,elapsed,delta,false);
   stats.frame(b.state==='roll');
 }
@@ -429,6 +433,12 @@ function draw(b,elapsed,delta,exporting){
   camera.position.set(p.x-dist*Math.sin(heading),follow+2.45,p.z-dist*Math.cos(heading));
   const look=point(b.u*.48,b.s+l.camera);
   camera.lookAt(look.x,follow-.18,look.z);
+  if(b.state==='broken'&&!reduced){
+    const k=Math.min(1,Math.max(0,1-(revealAt-elapsed-.82)/.28));
+    const f=point(b.u,b.s+Math.min(.95,(b.v||0)*Math.max(0,elapsed-revealAt+1.1)*.28));
+    camera.position.lerp(new T.Vector3(f.x-1.25*Math.sin(f.yaw),b.y+1.28,f.z-1.25*Math.cos(f.yaw)),k);
+    camera.lookAt(look.x+(f.x-look.x)*k,follow-.18+(b.y-follow+.04)*k,look.z+(f.z-look.z)*k);
+  }
   if(index&&!reduced&&!exporting){
     for(let i=1;i<drops.length;i+=3){
       drops[i]-=delta*(l.weather==='snow'?1.4:l.weather==='storm'?6:.23);
