@@ -42,6 +42,7 @@ Entrá desde el menú principal o abrí `/curvas.html`. Diez recorridos adiciona
 | Hogares con fuego | Llamas decorativas iniciales en cabaña, castillo, Hogwarts y saloon |
 | Superficies especiales | Fricción, rebotes y obstáculos simplificados; excluye peldaños con peligros de cuadrícula |
 | Cámara y HUD | Vista clásica, navegación atrás, invitación inferior derecha; pendiente regresión visual |
+| Botella de rescate | Tras 3 fallos seguidos en un nivel de campaña se ofrece comprar (o usar, si ya se tiene) una botella más resistente solo para ese nivel; al salir del nivel vuelve la original |
 | Rendimiento | Calidad adaptativa, render directo salvo calidad alta, recursos separados y pruebas CI |
 
 ## Hoja de ruta hacia consumo masivo
