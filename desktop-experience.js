@@ -11,6 +11,10 @@
   const css=document.createElement('style');
   css.textContent=`
     #pf-desktop-coach{position:fixed;z-index:17;left:20px;bottom:20px;max-width:320px;width:calc(100vw - 40px);box-sizing:border-box;padding:18px;border:1px solid #f9e6bb55;border-radius:18px;background:linear-gradient(160deg,#202939f2,#111520f5);color:#f8f3eb;font:14px/1.55 system-ui,sans-serif;box-shadow:0 14px 55px #0008}
+    @media(max-width:900px),(pointer:coarse){
+      body.opening-stage #pulso-first-play,body.opening-stage #pf-precision-hud{display:none}
+      body.opening-stage:has(#meter:not(.hide)) #hint{display:none}
+    }
     body.opening-stage #meter #aval{display:block;white-space:nowrap;background:#10191ac9;border-radius:8px;padding:3px 5px}
     @media(max-width:600px){
       body.opening-stage:not(.previewing) #chips{display:flex!important;max-width:calc(100vw - 64px);top:calc(108px + env(safe-area-inset-top))}
