@@ -162,9 +162,9 @@ function addCrack() {
 }
 
 /* ---------- restos: astillas de la botella real, gotas y charco ---------- */
-let debris = [], drops = [], puddles = [];
+let debris = [], drops = [], puddles = [], glints = [], glintTex = null;
 const fx = new THREE.Group(); scene.add(fx);
-function clearFx() { const gs=new Set(),ms=new Set(); fx.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>ms.add(m));});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());fx.clear();debris=[];drops=[];puddles=[]; }
+function clearFx() { const gs=new Set(),ms=new Set(); fx.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>ms.add(m));});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());fx.clear();debris=[];drops=[];puddles=[];glints=[]; }
 function shatter() {
   const g = GLASS[cur.bottle];
   // vidrio roto: translúcido y sin transmisión, para que no encandile con el bloom
@@ -187,8 +187,23 @@ function shatter() {
       const geo = new THREE.BufferGeometry().setFromPoints(t.map((p) => p.clone().sub(c))); geo.computeVertexNormals();
       const m = new THREE.Mesh(geo, mat); m.position.copy(c).applyQuaternion(bq).add(bottle.position); m.quaternion.copy(bq); m.castShadow = FULL_EFFECTS; fx.add(m);
       const out = new THREE.Vector3(0, c.y, c.z).applyQuaternion(bq).normalize();
-      debris.push({ m, v:new THREE.Vector3(S.v[0] * .5 + out.x * rand(.3, 1.8), Math.abs(S.v[1]) * .25 + out.y * 1.2 + rand(.3, 2), S.v[2] * .55 + out.z * rand(.3, 1.8)), w:new THREE.Vector3(rand(-14, 14), rand(-14, 14), rand(-14, 14)) });
+      // cada astilla sale despedida desde el punto de impacto, con giro propio
+      debris.push({ m, v:new THREE.Vector3(S.v[0] * .5 + out.x * rand(.5, 2.4), Math.abs(S.v[1]) * .3 + out.y * 1.5 + rand(.4, 2.4), S.v[2] * .55 + out.z * rand(.5, 2.4)), w:new THREE.Vector3(rand(-20, 20), rand(-20, 20), rand(-20, 20)) });
     }
+  }
+  // destellos: la luz de la sala enciende las astillas un instante al salir volando
+  if (!glintTex) {
+    // brillo redondo y suave (no un cuadrado): se ve como reflejo de vidrio
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+    const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64); glintTex = new THREE.CanvasTexture(cv);
+  }
+  const glintMat = new THREE.MeshBasicMaterial({ color:0xffffff, map:glintTex, transparent:true, opacity:.9, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide });
+  const glintGeo = new THREE.PlaneGeometry(.04, .04);
+  for (let i = 0; i < (LOW_POWER ? 8 : 20); i++) {
+    const m = new THREE.Mesh(glintGeo, glintMat);
+    m.position.copy(bottle.position).add(new THREE.Vector3(rand(-.18, .18), rand(-.05, .22), rand(-.18, .18)));
+    m.userData.t = 0; m.userData.ph = rand(0, 6); m.visible = false; fx.add(m); glints.push(m);
   }
   spill(1);
   bottle.visible = false;
@@ -215,6 +230,14 @@ function addPuddle(x, z, color, size) {
 let shardSoundCooldown = 0;
 function updateFx(dt) {
   shardSoundCooldown = Math.max(0, shardSoundCooldown - dt);
+  for (const g of glints) {
+    const u = g.userData; u.t += dt;
+    if (u.t > 1.1) { g.visible = false; continue; }
+    // parpadeo irregular que se apaga: el vidrio refleja la luz al girar
+    const k = Math.max(0, Math.sin((u.t + u.ph) * 22)) * (1 - u.t / 1.1);
+    g.visible = k > .02; g.scale.setScalar(k * 1.1 + .001);
+    g.quaternion.copy(camera.quaternion);
+  }
   for (const list of [debris, drops]) for (const d of list) {
     if (d.rest) continue;
     const p = d.m.position, py = p.y;
