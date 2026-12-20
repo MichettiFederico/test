@@ -279,6 +279,48 @@ let S = null, state = 'aim', cur = { house:'rio', bottle:'kids' };
 let mode = 'level', levelIdx = clamp((save.level || 1) - 1, 0, LEVEL_CAP - 1), run = null;
 let power = 0, angle = 0, lastShot = null, integrity = 100, armed = 0, got = [false, false, false], attempts = 0;
 let victoryImpacts = 0, victoryMultiplier = 1;
+/* ---------- botella de rescate: si un nivel se pone difícil se puede comprar otra y usarla solo en ese nivel ---------- */
+const RESCUE_AFTER = 3;          // fallos seguidos en el mismo nivel antes de ofrecerla
+const levelBottle = {};          // índice de nivel -> botella elegida solo para ese nivel (no se guarda en el progreso)
+const levelFails = {};           // índice de nivel -> fallos seguidos
+const bottleOf = (i) => levelBottle[i] || LEVELS[i].bottle;
+const closeRescue = () => document.getElementById('pulso-rescue')?.remove();
+function rescueOptions() {
+  const now = BOTTLES[cur.bottle];
+  return Object.keys(BOTTLE_PRICE)
+    .filter((id) => id !== cur.bottle && id !== 'bomb' && !BOTTLES[id].wobble && BOTTLES[id].brk > now.brk)
+    .sort((a, b) => BOTTLES[b].brk - BOTTLES[a].brk).slice(0, 3);
+}
+function useRescueBottle(id) {
+  closeRescue();
+  levelBottle[levelIdx] = id; levelFails[levelIdx] = 0;
+  setup(LEVELS[levelIdx].house, id);
+  toast(`Ahora jugás con ${BOTTLES[id].name}`, '#8fe3b8');
+}
+function offerRescue() {
+  closeRescue();
+  if (mode !== 'level') return;
+  const opts = rescueOptions();
+  if (!opts.length) return;
+  const card = document.createElement('div');
+  card.id = 'pulso-rescue'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Otra botella para este nivel');
+  card.style.cssText = 'position:fixed;top:22%;left:50%;transform:translateX(-50%);z-index:12;text-align:center;color:#fff;font:700 15px system-ui;width:min(92vw,420px);background:#20334af2;padding:14px 16px;border:2px solid #ffffff80;border-radius:20px;box-shadow:0 5px 18px #0004';
+  const title = document.createElement('div'); title.textContent = '¿Se puso difícil?'; title.style.cssText = 'font-size:22px;color:#ffe29a;margin-bottom:4px';
+  const text = document.createElement('div'); text.textContent = `Podés comprar otra botella más resistente y usarla solo en este nivel (${BOTTLES[cur.bottle].name} ahora).`; text.style.marginBottom = '10px';
+  card.append(title, text);
+  const btnCss = 'display:block;width:100%;margin:6px 0 0;padding:9px 10px;font:800 14px system-ui;border-radius:12px;border:2px solid #ffffff66;background:#ffffff1f;color:#fff;cursor:pointer';
+  for (const id of opts) {
+    const own = save.ownB.includes(id), b = document.createElement('button');
+    b.type = 'button'; b.style.cssText = btnCss;
+    b.textContent = `${BOTTLES[id].name} · ${own ? 'Usar (ya la tenés)' : `Comprar por ${BOTTLE_PRICE[id]} monedas`}`;
+    b.onclick = () => { if (!own && !buy(BOTTLE_PRICE[id], save.ownB, id, BOTTLES[id].name)) return; useRescueBottle(id); };
+    card.append(b);
+  }
+  const no = document.createElement('button'); no.type = 'button'; no.textContent = `Seguir con ${BOTTLES[cur.bottle].name}`;
+  no.style.cssText = btnCss + ';background:transparent;border-color:#ffffff33;font-weight:700';
+  no.onclick = () => { levelFails[levelIdx] = 0; closeRescue(); };
+  card.append(no); document.body.append(card);
+}
 let goldenCount = 0, speedCombo = 1, lastStepAt = 0, hitstop = 0, nearMissUsed = false, cleanStop = false, lastStressCue = -1;
 let timeScale = 1, slowT = 0, shake = 0, accum = 0, endT = 0, frames = [], replayT = -1, variant = 0, newRound = false, launchT = 0, drag = null, hiStep = 0;
 
@@ -338,7 +380,7 @@ function hud() {
   let html;
   if (mode === 'level') {
     const L = LEVELS[levelIdx], st = save.stars[L.id] || [0, 0, 0];
-    html = `<b>${L.id}. ${L.name}</b><div class="stars">${st.map((s) => s ? '★' : '☆').join('')}</div><div class="small">Frená dentro del redondel</div>`;
+    html = `<b>${L.id}. ${L.name}</b><div class="stars">${st.map((s) => s ? '★' : '☆').join('')}</div><div class="small">Frená dentro del redondel${levelBottle[levelIdx] ? ` · 🍾 ${BOTTLES[levelBottle[levelIdx]].name}` : ''}</div>`;
     $('s3l').textContent = 'Intento'; $('s3').textContent = attempts + 1;
   } else if (mode === 'run' || mode === 'infinite') { html = mode === 'infinite' ? `<b>♾️ Modo infinito</b><div class="small">Récord ${save.bestInf} · ${run.score} pts</div>` : `<b>Racha</b> ${'♥'.repeat(run.lives)}${'♡'.repeat(3 - run.lives)}<div class="small">${run.score} pts</div>`; $('s3l').textContent = mode === 'infinite' ? 'Nivel' : 'Racha'; $('s3').textContent = run.count + 1; }
   else if (mode === 'tour') { html = `<b>🌍 Gira Mundial</b><div class="small">${HOUSES[cur.house].name} · ${save.stamps.length}/${TOUR.length} sellos</div>`; $('s3l').textContent = 'Intento'; $('s3').textContent = attempts + 1; }
@@ -665,7 +707,7 @@ function storyIntro(i) {
   card.append(title,subtitle); document.body.append(card);
   storyTimer = setTimeout(()=>card.remove(),levelIdx<10?4500:3000);
 }
-function loadLevel(i) { i = Math.max(0, Math.min(LEVELS.length - 1, Number.isFinite(+i) ? Math.trunc(+i) : 0)); mode = 'level'; levelIdx = i; save.level = i + 1; persist(); attempts = 0; const L = LEVELS[i]; dailyContent = null; setup(L.house, L.bottle); storyIntro(i); }
+function loadLevel(i) { i = Math.max(0, Math.min(LEVELS.length - 1, Number.isFinite(+i) ? Math.trunc(+i) : 0)); closeRescue(); if (i !== levelIdx) { delete levelBottle[levelIdx]; delete levelFails[levelIdx]; } mode = 'level'; levelIdx = i; save.level = i + 1; persist(); attempts = 0; const L = LEVELS[i]; dailyContent = null; setup(L.house, bottleOf(i)); storyIntro(i); }
 function nextRun() {
   // la dificultad sube con la racha
   const n = comboKeys.length, lo = Math.min(n - 8, run.count * 3), k = comboKeys[lo + Math.floor(Math.random() * 8)].split('_');
@@ -673,7 +715,7 @@ function nextRun() {
   if(mode==='infinite') spawnObstacles(1+run.count);
 }
 function startMode(m) {
-  mode = m; attempts = 0; dailyContent = null;
+  closeRescue(); mode = m; attempts = 0; dailyContent = null;
   if (m === 'relay') relayStart();
   else if (m === 'tour') { const i = tourNext(-1); setup(TOUR[i < 0 ? 0 : i], 'kids'); }
   else if (m === 'duel') { duel = { turn:0, scores:[0, 0], shots:[0, 0] }; const ids = HOUSE_IDS; lastShot = null; ghost.count = 0; setup(ids[Math.random() * ids.length | 0], 'kids'); }
@@ -703,7 +745,7 @@ function shoot() {
   if (state !== 'aim' || power < .005) return;
   const p = Math.round(power * 100), deg = Math.round(angle * 360 / Math.PI) / 2;
   power = p / 100; angle = deg * Math.PI / 180;
-  lastShot = { p, a:deg }; attempts++; window.PulsoInsights?.record('shot',{mode,level:levelIdx+1});
+  closeRescue(); lastShot = { p, a:deg }; attempts++; window.PulsoInsights?.record('shot',{mode,level:levelIdx+1});
   // Player-selected angle and power are authoritative.
   window.dispatchEvent(new CustomEvent('pulso:shot',{detail:{mode,level:levelIdx+1}}));
   state = 'push'; launchT = 0; $('hint').classList.add('hide');
@@ -847,6 +889,7 @@ function finish(kind) {
   if (mode === 'level') {
     const id = LEVELS[levelIdx].id;
     if (win) {
+      delete levelFails[levelIdx];
       const old = save.stars[id] || [0, 0, 0]; save.stars[id] = old.map((s, i) => s || stars[i]);
       if (pts > (save.best[id] || 0)) { if (save.best[id]) lines.push('¡Nuevo récord del nivel!'); save.best[id] = pts; }
       save.unlocked = Math.max(save.unlocked, Math.min(LEVEL_CAP, id + 1));
@@ -902,9 +945,11 @@ function showResult() {
   if (mode === 'level' && !r.win) {
     const level=opening[levelIdx];
     const hint=level?openingRetry(level):'¡Probá de nuevo!';
+    levelFails[levelIdx] = (levelFails[levelIdx] || 0) + 1;
     reset();
     $('result').classList.remove('campaign-victory');
     toast(hint, '#8fe3b8');
+    if (levelFails[levelIdx] >= RESCUE_AFTER) offerRescue();
     return;
   }
   $('rtitle').textContent = r.title; $('rtitle').style.color = r.win ? '#8fe3b8' : '#ff8a8a';
