@@ -162,9 +162,9 @@ function addCrack() {
 }
 
 /* ---------- restos: astillas de la botella real, gotas y charco ---------- */
-let debris = [], drops = [], puddles = [], glints = [], glintTex = null;
+let debris = [], drops = [], puddles = [], glints = [], glintTex = null, webs = [], shardDust = [];
 const fx = new THREE.Group(); scene.add(fx);
-function clearFx() { const gs=new Set(),ms=new Set(); fx.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>ms.add(m));});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());fx.clear();debris=[];drops=[];puddles=[];glints=[]; }
+function clearFx() { const gs=new Set(),ms=new Set(); fx.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>ms.add(m));});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());fx.clear();debris=[];drops=[];puddles=[];glints=[];webs=[];shardDust=[]; }
 function shatter() {
   const g = GLASS[cur.bottle];
   // vidrio roto: translúcido y sin transmisión, para que no encandile con el bloom
@@ -175,7 +175,7 @@ function shatter() {
   const pts = [];
   for (let i = 0; i < profPts.length - 1; i++) { const a = profPts[i], c = profPts[i + 1], n = Math.max(1, Math.ceil(a.distanceTo(c) / (LOW_POWER ? .18 : .1))); for (let k = 0; k < n; k++) pts.push(a.clone().lerp(c, k / n)); }
   pts.push(profPts[profPts.length - 1]);
-  const SEG = LOW_POWER ? 6 : 9, jit = pts.map(() => Array.from({ length:SEG }, () => rand(-.22, .22)));
+  const SEG = LOW_POWER ? 7 : 13, jit = pts.map(() => Array.from({ length:SEG }, () => rand(-.22, .22)));
   const bq = bottle.quaternion;
   for (let i = 0; i < pts.length - 1; i++) for (let s = 0; s < SEG; s++) {
     const step = Math.PI * 2 / SEG, ang = (row, k) => k * step + jit[row][k % SEG];
@@ -205,7 +205,40 @@ function shatter() {
     m.position.copy(bottle.position).add(new THREE.Vector3(rand(-.18, .18), rand(-.05, .22), rand(-.18, .18)));
     m.userData.t = 0; m.userData.ph = rand(0, 6); m.visible = false; fx.add(m); glints.push(m);
   }
-  spill(1);
+  // grietas que crecen desde el punto de impacto y se extienden sobre el vidrio, en todas direcciones
+  {
+    const bq2 = bottle.quaternion, rays = LOW_POWER ? 6 : 10, S2 = 7, bl = BOTTLES[cur.bottle];
+    const k0 = Math.floor(profPts.length * rand(.35, .6)), P0 = profPts[k0] || profPts[0];
+    const u0 = clamp(-P0.y, -bl.len * .4, bl.len * .4), th0 = rand(0, Math.PI * 2), R0 = Math.max(.02, P0.x) * 1.012;
+    const phis = Array.from({ length:rays }, (_, r) => r * Math.PI * 2 / rays + rand(-.22, .22));
+    const reach = Array.from({ length:rays }, () => rand(.7, 1.25));
+    const pos = new Float32Array(rays * S2 * 6), w = new THREE.Vector3();
+    const at = (r, d) => {
+      const f = reach[r] * d, ph = phis[r];
+      const u = clamp(u0 + Math.cos(ph) * f, -bl.len * .48, bl.len * .48), th = th0 + Math.sin(ph) * f / R0;
+      return new THREE.Vector3(u, R0 * Math.cos(th), R0 * Math.sin(th));
+    };
+    for (let s = 0; s < S2; s++) for (let r = 0; r < rays; r++) {
+      const idx = (s * rays + r) * 6;
+      const a = at(r, s * .03), c = at(r, (s + 1) * .03);
+      [a, c].forEach((v, j) => { w.copy(v).applyQuaternion(bq2).add(bottle.position); pos[idx + j * 3] = w.x; pos[idx + j * 3 + 1] = w.y; pos[idx + j * 3 + 2] = w.z; });
+    }
+    const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); wg.setDrawRange(0, 0);
+    const web = new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color:0xeef8ff, transparent:true, opacity:.95, depthWrite:false }));
+    fx.add(web); webs.push({ o:web, t:0, n:rays * S2 });
+  }
+  // polvo de vidrio: partículas diminutas que salen disparadas y se apagan
+  {
+    const dm = new THREE.MeshBasicMaterial({ color:new THREE.Color(g.tint).lerp(new THREE.Color(0xffffff), .5), map:glintTex || null, transparent:true, opacity:.85, depthWrite:false, blending:THREE.AdditiveBlending });
+    const dg = new THREE.PlaneGeometry(.012, .012);
+    for (let i = 0; i < (LOW_POWER ? 20 : 70); i++) {
+      const m = new THREE.Mesh(dg, dm);
+      m.position.copy(bottle.position).add(new THREE.Vector3(rand(-.08, .08), rand(-.08, .12), rand(-.08, .08)));
+      m.visible = true; fx.add(m);
+      shardDust.push({ m, t:0, life:rand(.4, .85), v:new THREE.Vector3(S.v[0] * .3 + rand(-1.8, 1.8), rand(.3, 2.4), S.v[2] * .3 + rand(-1.8, 1.8)) });
+    }
+  }
+  spill(1.8);
   bottle.visible = false;
 }
 function spill(k) {
@@ -238,6 +271,19 @@ function updateFx(dt) {
     g.visible = k > .02; g.scale.setScalar(k * 1.1 + .001);
     g.quaternion.copy(camera.quaternion);
   }
+  for (const w of webs) {
+    w.t += dt;
+    // la grieta avanza rápido desde el impacto y después se desvanece
+    w.o.geometry.setDrawRange(0, Math.floor(Math.min(1, w.t / .12) * w.n) * 2);
+    if (w.t > .6) w.o.material.opacity = Math.max(0, .95 * (1 - (w.t - .6) / .6));
+    if (w.t > 1.2) w.o.visible = false;
+  }
+  for (let i = shardDust.length - 1; i >= 0; i--) {
+    const d = shardDust[i]; d.t += dt;
+    if (d.t > d.life) { d.m.visible = false; shardDust.splice(i, 1); continue; }
+    d.v.y -= GRAV * .5 * dt; d.m.position.addScaledVector(d.v, dt); d.v.multiplyScalar(Math.max(0, 1 - 2.5 * dt));
+    d.m.scale.setScalar(1 - d.t / d.life); d.m.quaternion.copy(camera.quaternion);
+  }
   for (const list of [debris, drops]) for (const d of list) {
     if (d.rest) continue;
     const p = d.m.position, py = p.y;
@@ -248,9 +294,9 @@ function updateFx(dt) {
       else {
         p.y = fy;
         if (list === drops) { d.rest = true; d.m.scale.set(1.6, .25, 1.6); continue; }
-        if (d.v.y < -1.6 && shardSoundCooldown === 0 && audio.on && audio.ctx?.state === 'running' && Math.random() < .12) {
-          audio.tone(rand(3000,8000),audio.ctx.currentTime,.06,.03);
-          shardSoundCooldown = .075;
+        if (d.v.y < -1.0 && shardSoundCooldown === 0 && audio.on && audio.ctx?.state === 'running' && Math.random() < .35) {
+          audio.tone(rand(3000,9000),audio.ctx.currentTime,.07,.035 * Math.min(1, -d.v.y / 3));
+          shardSoundCooldown = .05;
         }
         d.v.y *= -.28; d.v.x *= .7; d.v.z *= .7; d.w.multiplyScalar(.6);
         if (d.v.lengthSq() < .08) { d.rest = true; d.m.rotation.set(-Math.PI / 2, 0, d.m.rotation.z); d.m.updateMatrix(); const n = d.m.geometry.attributes.normal; d.m.quaternion.setFromUnitVectors(new THREE.Vector3(n.getX(0), n.getY(0), n.getZ(0)), new THREE.Vector3(0, 1, 0)); }
