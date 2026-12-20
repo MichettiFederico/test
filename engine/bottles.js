@@ -205,6 +205,7 @@ function shatter() {
     m.position.copy(bottle.position).add(new THREE.Vector3(rand(-.18, .18), rand(-.05, .22), rand(-.18, .18)));
     m.userData.t = 0; m.userData.ph = rand(0, 6); m.visible = false; fx.add(m); glints.push(m);
   }
+  chipBudget = LOW_POWER ? 20 : 60;
   // grietas que crecen desde el punto de impacto y se extienden sobre el vidrio, en todas direcciones
   {
     const bq2 = bottle.quaternion, rays = LOW_POWER ? 6 : 10, S2 = 7, bl = BOTTLES[cur.bottle];
@@ -260,7 +261,16 @@ function addPuddle(x, z, color, size) {
   m.material.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -z0), new THREE.Plane(new THREE.Vector3(0, 0, -1), z1)];
   m.rotation.x = -Math.PI / 2; m.position.set(x, surfaceY(z) + .006, clamp(z, z0 + .08, z1 - .08)); m.scale.set(.2, .2, 1); m.userData.noAO = true; fx.add(m); puddles.push(m);
 }
-let shardSoundCooldown = 0;
+let shardSoundCooldown = 0, chipBudget = 0, chipGeo = null;
+// Un trozo que pega fuerte contra el piso se astilla en pedazos más chicos, como en la vida real.
+function spawnChips(p, src) {
+  if (!chipGeo) chipGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(.018, .004, .006), new THREE.Vector3(.004, .012, -.01)]);
+  for (let k = 0; k < 2 && chipBudget > 0; k++, chipBudget--) {
+    const m = new THREE.Mesh(chipGeo, src.material);
+    m.position.copy(p).add(new THREE.Vector3(rand(-.02, .02), .012, rand(-.02, .02))); fx.add(m);
+    debris.push({ m, chipped:true, v:new THREE.Vector3(src.v.x * .3 + rand(-.9, .9), rand(.5, 1.6), src.v.z * .3 + rand(-.9, .9)), w:new THREE.Vector3(rand(-18, 18), rand(-18, 18), rand(-18, 18)) });
+  }
+}
 function updateFx(dt) {
   shardSoundCooldown = Math.max(0, shardSoundCooldown - dt);
   for (const g of glints) {
@@ -294,6 +304,7 @@ function updateFx(dt) {
       else {
         p.y = fy;
         if (list === drops) { d.rest = true; d.m.scale.set(1.6, .25, 1.6); continue; }
+        if (list === debris && !d.chipped && d.v.y < -2 && chipBudget > 0 && Math.random() < .5) { d.chipped = true; spawnChips(p, d); }
         if (d.v.y < -1.0 && shardSoundCooldown === 0 && audio.on && audio.ctx?.state === 'running' && Math.random() < .35) {
           audio.tone(rand(3000,9000),audio.ctx.currentTime,.07,.035 * Math.min(1, -d.v.y / 3));
           shardSoundCooldown = .05;
