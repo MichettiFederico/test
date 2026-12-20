@@ -18,7 +18,7 @@ export function hub({save,persist,index,track,art,practice}){
       btn.disabled=min>total();
       btn.setAttribute('aria-pressed',String(active()===i));
       btn.innerHTML='<i style="background:#'+tint.toString(16).padStart(6,'0')+'"></i>'+name+'<b>'+(btn.disabled?min+' ★':active()===i?'Puesta':'Usar')+'</b>';
-      btn.onclick=()=>{save.skin=i;persist();art.style(i);$('locker').close()};
+      btn.onclick=()=>{save.skin=i;persist();art.style(i);$('locker').close();$('wardrobe').blur()};
       list.append(btn);
     });
     $('records').textContent='Mejores marcas locales · '+save.records.map((n,i)=>n?(i+1)+' · '+n+' pts':'').filter(Boolean).join('  /  ');

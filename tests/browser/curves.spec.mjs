@@ -42,3 +42,15 @@ test('El mapa admite progreso anterior y práctica sin desbloqueos',async({page}
   await expect(page.locator('#routes')).toBeHidden();
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('pulso.curves.v1')).stars)).toEqual([3,2,1]);
 });
+
+test('Cambiar de botella devuelve el control de Espacio al lanzamiento',async({page})=>{
+  await page.setViewportSize({width:960,height:580});
+  await page.addInitScript(()=>localStorage.setItem('pulso.curves.v1',JSON.stringify({stars:[3]})));
+  await page.goto('/curvas.html#1');
+  await page.click('#wardrobe');
+  await page.getByRole('button',{name:/Soda de cereza/}).click();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#locker')).toBeHidden();
+  await expect(page.locator('#hint')).toContainText('Soltá para seguir');
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('pulso.curves.v1')).skin)).toBe(1);
+});
