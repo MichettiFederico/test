@@ -308,6 +308,8 @@ const audio = {
     this.burst(t, .16, .58, 2500, 'highpass');
     // golpe seco del impacto y, después, una cascada de tintineos que se apaga como vidrio cayendo en pedazos
     this.tone(140, t, .09, .22, 'sine', 0, false);
+    // crujido corto de vidrio apretado antes de que se abra en pedazos
+    this.burst(t, .07, .32, 1400, 'bandpass');
     for (let i = 0; i < 34; i++) { const d = .02 + Math.pow(Math.random(), 1.5) * .6; this.tone(rand(2600, 11000), t + d, rand(.02, .07), .05 * (1 - d / .7), 'sine', rand(-.8, .8), false); }
     if (!GLASS[bottle].metal) { this.burst(t + .015, .22, .22, 900, 'bandpass'); this.burst(t + .05, .35, .08, 5200, 'highpass', rand(-.5, .5)); }
   },
