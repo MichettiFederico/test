@@ -61,6 +61,7 @@ Object.assign(GLASS, {
 });
 const SKINS = [
   {id:'classic',name:'Clásica',cost:0,desc:'La etiqueta de siempre'},
+  {id:'expreso',name:'Expreso neón',milestone:5,desc:'Etiqueta turquesa y tapa fucsia',label:['#112448','#58ffe2'],cap:0xff4487},
   {id:'gold',name:'Edición oro',cost:15,desc:'Etiqueta y tapa doradas',label:['#caa13c','#2a1a05'],cap:0xe2b93b},
   {id:'night',name:'Medianoche',cost:30,desc:'Etiqueta azul noche',label:['#17213f','#a9c4ff'],cap:0x2b3a67},
   {id:'candy',name:'Caramelo',cost:50,desc:'Rosa y menta',label:['#ffc2d9','#1f6f5c'],cap:0x7ee0c3},
@@ -106,6 +107,12 @@ for (const k of ['missions','ach','ownH','ownB','owned','houses']) if (!Array.is
 for (const k of ['stars','best','content','daily','rec']) if (!save[k] || typeof save[k] !== 'object' || Array.isArray(save[k])) save[k] = {};
 save.ownH = save.ownH.filter(h => !['carpet','rio','beach'].includes(h)); if (!save.ownH.includes('cabin')) save.ownH.unshift('cabin');
 save.unlocked = Math.max(1, Math.min(72, Number(save.unlocked) || 1)); save.level = Math.max(1, Math.min(72, Number(save.level) || 1));
+function unlockExpress(){
+  if(save.unlocked<=5 || save.owned.includes('expreso'))return false;
+  save.owned.push('expreso');
+  return true;
+}
+unlockExpress();
 const HOUSE_PRICE = { carpet:0, cabin:30, beach:50, loft:80, dojo:110, marble:150, castle:200, springfield:260, hogwarts:320, paris:300, tokyo:280, newyork:310, egypt:340, rio:290 };
 const BOTTLE_PRICE = { bomb:220, brick:300, wonky:190, kids:0, thermos:25, wine:40, champagne:70, beer:90, thin:130, perfume:170 };
 for (const [id, v] of Object.entries(NEW_PLACES)) HOUSE_PRICE[id] = v[6];

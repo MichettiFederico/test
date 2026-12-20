@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {opening,openingLayout} from '../data/opening.mjs';
+
+// Load the same engine fragments as the game without a WebGL surface.
+const source=file=>readFileSync(new URL('../engine/'+file,import.meta.url),'utf8');
+const runtime=source('runtime.js');
+const shot=new Function(source('physics.js').replace(/^const .*window.__3;/m,'')+'\nconst LOOK={};\n'+
+  runtime.slice(runtime.indexOf('const NEW_PLACES'),runtime.indexOf('const GLASS'))+`
+  let levelIdx=0,mode='level',mod=null;
+  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
+  return (i,layout,house,p,a)=>{
+    levelIdx=i;HZ={...layout,lv:true};
+    const {b,h}=effective(house,'kids','juice');
+    return simulate(b,h,p/100,a*Math.PI/180,true);
+  };`)();
+for(const [i,l] of opening.entries())test(l.name+' · recorrido inicial',()=>{
+  const layout=openingLayout(l);
+  assert.equal(layout.rows.length,12);
+  assert.ok(layout.rows.every(row=>row.length===10));
+  assert.ok(l.zone[0]<=l.p&&l.p<=l.zone[1]);
+  for(let p=l.zone[0];p<=l.zone[1];p++){
+    const run=shot(i,layout,l.house,p,l.a);
+    assert.ok(run.ok&&run.t<14,'llegada '+p);
+    assert.ok(Math.hypot(run.end[0]-l.goal[0],run.end[2]-l.goal[1])<=.55,'círculo '+p);
+    if(p!==l.p)continue;
+    assert.equal(run.integrity,100);
+    assert.equal(l.coins.length,3);
+    for(const [x,y,z] of l.coins)
+      assert.ok(run.path.some(([a,b,c])=>Math.hypot(x-a,y-b,z-c)<.36),'moneda '+z);
+  }
+});

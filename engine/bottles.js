@@ -64,7 +64,7 @@ function makeBottle(group, id, contentId, plane) {
       out.liquid={update(){}};
     }else out.liquid=createFluid(THREE,pivot,inner,b.r,plane,contentId,LOW_POWER);
   }
-  const [bg0, fg0, title, sub] = g.label, [bg, fg] = skin.label || [bg0, fg0];
+  const [bg0, fg0, title, sub] = skin.id === 'expreso' ? [...skin.label, 'NEÓN', 'TOKIO · 05'] : g.label, [bg, fg] = skin.label || [bg0, fg0];
   const lab = canvasTex(1024, 384, (c, w, h) => {
     c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = fg; c.lineWidth = 7; c.strokeRect(20, 20, w - 40, h - 40); c.lineWidth = 2; c.strokeRect(36, 36, w - 72, h - 72);
     c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';

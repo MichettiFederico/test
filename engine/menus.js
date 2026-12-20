@@ -99,7 +99,7 @@ function openSheet(kind, goingBack = false) {
     LEVELS.forEach((L, i) => { const st = save.stars[L.id] || [0, 0, 0], open = L.id <= save.unlocked, boss = L.id % 9 === 0;
       if (i % 9 === 0) { const w = i / 9, got = LEVELS.slice(w * 9, w * 9 + 9).reduce((n, q) => n + (save.stars[q.id] || []).filter(Boolean).length, 0), wh = document.createElement('div');
         wh.className = 'worldh' + (w * 9 + 1 > save.unlocked ? ' lock' : ''); wh.innerHTML = `<span>Mundo ${w + 1} · ${WN[w]}</span><small>${got}/27 ★ · jefe: nivel ${w * 9 + 9}</small>`; sh.appendChild(wh); curG = grid(); sh.appendChild(curG); }
-      card(curG, `${boss ? '👑 ' : ''}${L.id}. ${L.name}`, open ? `${st.map((s) => s ? '★' : '☆').join('')} ${save.best[L.id] || ''}<br>${boss ? 'JEFE DEL MUNDO' : (L.tier || 'Campaña') + ' · ' + (L.challenge || 'Precisión')}<br>${HOUSES[L.house].name} · ${BOTTLES[L.bottle].name}` : `🔒 ${HOUSES[L.house].name}<br>👁 Ver el lugar`, mode === 'level' && i === levelIdx, () => { if (!open) return openPreview(L.house, 'levels'); closeSheet(); loadLevel(i); }, false, open ? null : houseThumb(L.house), !open); });
+      card(curG, `${boss ? '👑 ' : ''}${L.id}. ${L.name}`, open ? `${st.map((s) => s ? '★' : '☆').join('')} ${save.best[L.id] || ''}<br>${boss ? 'JEFE DEL MUNDO' : (L.tier || 'Campaña') + ' · ' + (L.challenge || 'Precisión')}<br>${(opening[i]?.place||HOUSES[L.house].name)} · ${BOTTLES[L.bottle].name}` : `🔒 ${(opening[i]?.place||HOUSES[L.house].name)}<br>👁 Ver el lugar`, mode === 'level' && i === levelIdx, () => { if (!open) return openPreview(L.house, 'levels',i); closeSheet(); loadLevel(i); }, false, open ? null : houseThumb(L.house), !open); });
   } else if (kind === 'content') {
     head('Contenido de la botella'); el('p', 'small', GLASS[cur.bottle].metal ? 'El termo es opaco: no se ve, pero cambia cómo rueda.' : 'Cambia cómo rueda, rebota y se rompe.'); const g = grid();
     el('p', 'small', 'Se desbloquea uno cada vez que pasás un nivel o un lugar nuevo, o con monedas.');
@@ -127,7 +127,8 @@ function openSheet(kind, goingBack = false) {
         closeSheet(); mode = 'free'; dailyContent = null; setup(save.ownH.includes(cur.house) ? cur.house : 'rio', b.id);
       }, false, bottleThumb(b.id), !own); });
     else SKINS.forEach((s) => { const own = save.owned.includes(s.id), on = s.trail ? save.trail === s.id : save.skin === s.id;
-      card(g, s.name, `${s.desc}<br>${on ? 'En uso' : own ? 'Usar' : '🔒 ' + s.cost}`, on, () => {
+      card(g, s.name, `${s.desc}<br>${on ? 'En uso' : own ? 'Usar' : s.milestone ? 'Completá el nivel 5' : '🔒 ' + s.cost}`, on, () => {
+        if (!own && s.milestone) { toast('Ganalo al completar Tokio de noche'); return; }
         if (!own && !buy(s.cost, save.owned, s.id, s.name)) return;
         if (s.trail) save.trail = on ? null : s.id; else save.skin = s.id;
         persist(); hud(); if (state === 'aim') buildBottle(cur.bottle); openSheet('shop');
@@ -193,13 +194,13 @@ function showPreview(id) {
   pv.id = id; pv.t = 0; pv.dir = 1; pv.hold = 0;
   buildHouse(id);
   const h = HOUSES[id], own = save.ownH.includes(id), price = HOUSE_PRICE[id];
-  $('pvname').textContent = h.name;
+  $('pvname').textContent = opening[openingIndex]?.place||h.name;
   $('pvinfo').textContent = `${h.friction < .5 ? 'Piso resbaloso' : h.friction > .75 ? 'Piso que frena mucho' : 'Agarre medio'} · ${h.restitution < .17 ? 'rebota poco' : h.restitution > .26 ? 'rebota bastante' : 'rebote medio'} · ` + (own ? 'ya es tuya' : `tenés ${save.coins} de ${price} monedas`);
   $('pvbuy').textContent = own ? 'Jugar en Libre' : `🔓 Desbloquear · ${price}`;
 }
-function openPreview(id, from) {
+function openPreview(id, from, stage=-1) {
   if (pv || state === 'roll' || state === 'push' || replayT >= 0 || recorder) return;
-  pv = { from, state, house:cur.house, drag:null };
+  pv = { from, stage, state, house:cur.house, drag:null };
   state = 'preview'; closeSheet();
   document.body.classList.add('previewing'); $('pv').classList.remove('hide');
   showPreview(id);
@@ -238,11 +239,11 @@ let intro = null, ff = false, rockets = [];
 function introFrame(dt) {
   if (!intro) return;
   if (state !== 'aim' || drag || power > 0) { intro = null; return; }
-  if(lakeActive){
+  if(openingIndex>=0){
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){intro=null;return}
     if(!$('goal')){
       intro.start??=performance.now();
-      intro.t=(performance.now()-intro.start)/2800;
+      intro.t=(performance.now()-intro.start)/(openingIndex?1800:2800);
     }
     const u=clamp((intro.t-.2)/.8,0,1),f=u*u*(3-2*u);
     camera.position.set(-1.52*(1-f),lerp(1.25,camPos.y,f)+Math.sin(u*Math.PI)*.56,lerp(1.55,camPos.z,f));
@@ -379,11 +380,16 @@ function chips() {
   if (mod) out.push(`<b>${MODS[mod.id].label}${mod.id === 'wind' ? (mod.dir > 0 ? ' ←' : ' →') : ''}</b>`);
   if (c) out.push(`🎯 ${c.txt}${mode === 'level' && save.chal[LEVELS[levelIdx].id] ? ' ✓' : ''}`);
   out.push(`🔥 Mejor racha: ${save.bestStreak}`);
+  if(mode==='level'&&opening[levelIdx])out.splice(0,out.length,attempts>=2?openingRetry(opening[levelIdx]):opening[levelIdx].hint);
   $('chips').innerHTML = out.map((t) => `<span>${t}</span>`).join('');
 }
 // zonas de la barra de fuerza, calculadas con la física real de este lugar y esta botella
 function calcZones() {
   if (mode === 'extreme') { zoneKey = 'xt'; zone = null; paintZones(); return; }
+  if(mode==='level'&&opening[levelIdx]){
+    const [lo,hi]=opening[levelIdx].zone;
+    zoneKey='first-'+levelIdx;zone={lo:lo-.5,hi:hi+.5};paintZones();powerUI();return;
+  }
   const key = [cur.house, cur.bottle, contentOf(cur.bottle), ORIGIN.z].join('|');
   if (key === zoneKey) return;
   zoneKey = key; zone = null; paintZones();

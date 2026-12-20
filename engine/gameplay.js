@@ -380,7 +380,7 @@ function powerUI() {
 function setup(house, bottleId) {
   clearObstacles();
   if (house !== cur.house || bottleId !== cur.bottle) { lastShot = null; ghost.count = 0; attempts = 0; }
-  const arrive = builtHouse !== house || firstLakeHouse(house)!==lakeActive;
+  const arrive = builtHouse !== house || featuredStage(house)!==openingIndex;
   cur = { house, bottle:bottleId }; buildHouse(house); reset();
   if (arrive && state === 'aim') intro = { t:0 };
 }
@@ -403,6 +403,7 @@ function buildOddProps() {
 }
 // Stable per-level target: varied positions without moving the goal on retries.
 function campaignTarget(ref) {
+  if(opening[levelIdx])return opening[levelIdx].goal;
   const i = levelIdx;
   const lanes = [0,-.48,.48,-.72,.72,0,.85,-.85,.38,-.38];
   const xLimit = Math.min(STAIR_W/2-.65, i<3?.48:i<10?.85:.95);
@@ -416,7 +417,7 @@ const openingArt = new THREE.Group();
 scene.add(openingArt);
 function refreshOpeningArt() {
   const gs=new Set(), ms=new Set();
-  openingArt.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});
+  openingArt.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});
   gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());openingArt.clear();
   if(mode!=='level')return;
   const palettes=[
@@ -524,7 +525,7 @@ function refreshOpeningArt() {
       tile.rotation.y=Math.PI/4;
     }
   }
-  if(levelIdx>=2){
+  if(levelIdx>=5){
     // Flat ornamental motifs on the final landing, away from the goal.
     const style=levelIdx%6;
     const motif=style===4?new THREE.RingGeometry(.045,.095,12):new THREE.CircleGeometry(style===2?.095:.075,[8,5,6,4,12,3][style]);
@@ -650,7 +651,7 @@ const openingLessons = [
 function storyIntro(i) {
   clearTimeout(storyTimer);
   document.getElementById('pulso-story-intro')?.remove();
-  if(lakeActive)return;
+  if(openingIndex>=0)return;
   const [name,line] = openingLessons[i] || storyChapter(i);
   const card = document.createElement('div');
   card.id = 'pulso-story-intro';
@@ -839,12 +840,14 @@ function finish(kind) {
     else if (attempts >= (mode === 'level' && levelIdx < 10 ? 1 : 4)) lines.push(Math.abs(d) <= 5 ? 'Estás muy cerca de la fuerza justa' : d > 0 ? 'Pista: probá con menos fuerza' : 'Pista: probá con más fuerza');
   }
   if (!win && !['level', 'duel', 'relay'].includes(mode)) { gain = Math.floor(S.maxStep / 3); if (kind === 'broke' && S.maxStep >= Math.ceil(NUM_STEPS * .75)) { const rescue = 8 + Math.floor(S.maxStep / 2); gain += rescue; lines.push(`💎 Rotura espectacular: +${rescue} monedas`); } save.coins += gain; }
+  let gift=false;
   if (mode === 'level') {
     const id = LEVELS[levelIdx].id;
     if (win) {
       const old = save.stars[id] || [0, 0, 0]; save.stars[id] = old.map((s, i) => s || stars[i]);
       if (pts > (save.best[id] || 0)) { if (save.best[id]) lines.push('¡Nuevo récord del nivel!'); save.best[id] = pts; }
       save.unlocked = Math.max(save.unlocked, Math.min(LEVEL_CAP, id + 1));
+      gift=unlockExpress();
       if (id % 9 === 0 && !old.some(Boolean)) { save.coins += 100; gain += 100; lines.push(`👑 ¡Mundo ${id / 9} completado! +100 monedas`); }
       if (id === LEVEL_CAP) lines.push('🏆 ¡Completaste los 72 niveles! La campaña queda disponible para perfeccionar estrellas y récords.');
     }
@@ -878,7 +881,15 @@ function finish(kind) {
   if (win) { catState.mood = 2.5; setTimeout(() => { if (state === 'end' && pending?.win) meow(true); }, 450); }
   if (mode !== 'level' && save.streak === 3) banner('🔥 ¡En llamas! Monedas ×2 hasta que falles');
   persist(); hud();
-  pending = { win, title, pts, lines, stars, gain, perfect, delay:kind === 'fell' ? 2.3 : mode === 'level' && !win ? (kind === 'broke' ? .65 : .45) : kind === 'broke' ? .18 : .25 };
+  pending = { win, gift, title, pts, lines, stars, gain, perfect, delay:kind === 'fell' ? 2.3 : mode === 'level' && !win ? (kind === 'broke' ? .65 : .45) : kind === 'broke' ? .18 : .25 };
+}
+function openingRetry(level){
+  if(attempts>=2)return 'Probá '+level.p+'% · '+(level.a?Math.abs(level.a)+'° a la '+(level.a>0?'izquierda':'derecha'):'recto')+' · sin frenar';
+  if(integrity<=0)return 'El golpe fue fuerte. Bajá la potencia.';
+  if(S.p[1]<surfaceY(S.p[2])-.4)return 'Buscá la madera entre los bordes iluminados.';
+  if(Math.abs(S.p[0]-target.position.x)>.55)return level.hint;
+  if(lastShot?.p<level.zone[0])return 'Te faltó fuerza. Llegá a la franja verde.';
+  return S.p[2]>target.position.z?'Te pasaste. Frená un poco antes.':'Faltó recorrido. Probá soltar el freno antes.';
 }
 function showResult() {
   const r = pending; pending = null;
@@ -886,9 +897,11 @@ function showResult() {
   window.dispatchEvent(new CustomEvent('pulso:result',{detail:{win:!!r.win,mode,level:levelIdx+1,steps:S.maxStep,integrity:Math.max(0,integrity),points:Number(r.pts)||0}}));
   // Campaign failures restart through the normal reset path, without a modal.
   if (mode === 'level' && !r.win) {
+    const level=opening[levelIdx];
+    const hint=level?openingRetry(level):'¡Probá de nuevo!';
     reset();
     $('result').classList.remove('campaign-victory');
-    toast('¡Probá de nuevo!', '#8fe3b8');
+    toast(hint, '#8fe3b8');
     return;
   }
   $('rtitle').textContent = r.title; $('rtitle').style.color = r.win ? '#8fe3b8' : '#ff8a8a';
@@ -930,7 +943,10 @@ function showResult() {
   result.classList.toggle('campaign-victory', campaignVictory);
   if (campaignVictory) {
     $('rtitle').textContent = ['level','extreme'].includes(mode) ? '¡NIVEL SUPERADO!' : '¡BOTELLA A SALVO!';
-    $('victory-place').textContent = HOUSES[cur.house].name + (mode === 'level' ? ' · Nivel ' + (levelIdx + 1) : mode === 'extreme' ? ' · Extremo ' + (xtI + 1) : '');
+    $('victory-place').textContent = (mode==='level'&&opening[levelIdx]?.place||HOUSES[cur.house].name) + (mode === 'level' ? ' · Nivel ' + (levelIdx + 1) : mode === 'extreme' ? ' · Extremo ' + (xtI + 1) : '');
+    if(r.gift)$('victory-place').textContent='¡Ganaste Expreso neón! · Tienda → Estilos';
+    else if(mode==='level'&&levelIdx<4&&!save.owned.includes('expreso'))
+      $('victory-place').textContent=opening[levelIdx].place+' · '+(levelIdx+1)+'/5 para Expreso neón';
     const seconds = Math.max(0, Math.floor(S.t || 0));
     $('victory-badge').textContent = '◉ +' + r.gain + ' monedas · ' + (integrity >= 99 ? 'Botella intacta' : 'Integridad ' + Math.round(integrity) + '%');
     $('victory-time').textContent = '◷ Tiempo: ' + String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
@@ -939,7 +955,7 @@ function showResult() {
     $('rretry').textContent = 'Reintentar';
     $('victory-levels').textContent = mode === 'extreme' ? 'Extremos' : mode === 'level' ? 'Niveles' : 'Menú';
     $('victory-hint').style.visibility = nx.classList.contains('hide') ? 'hidden' : 'visible';
-    if (!nx.classList.contains('hide') && ['level','extreme'].includes(mode)) nx.textContent = 'SIGUIENTE NIVEL ▶';
+    if (!nx.classList.contains('hide') && ['level','extreme'].includes(mode)) nx.textContent = mode==='level'&&opening[levelIdx+1]?'Seguir · '+opening[levelIdx+1].name+' ▶':'SIGUIENTE NIVEL ▶';
   }
   $('result').classList.remove('hide'); $('bottom').classList.add('hide');
   if (campaignVictory && !nx.classList.contains('hide')) nx.focus({preventScroll:true});

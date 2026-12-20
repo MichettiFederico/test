@@ -1,6 +1,6 @@
 import {river} from './river.mjs';
 // Primer desliz. The room uses the campaign floor as its local zero.
-export function lakeHouse({T,Round,root,animate,texture,steps,rise,depth,width,landing,end}){
+export function lakeHouse({T,Round,root,animate,texture,steps,rise,depth,width,landing,end,coinsTaken}){
   const floor=-steps*rise,back=end+2.56;
   const room=new T.Group();room.position.y=floor;root.add(room);
   let seed=97;
@@ -206,6 +206,19 @@ export function lakeHouse({T,Round,root,animate,texture,steps,rise,depth,width,l
   const fire=Array.from({length:17},(_,i)=>{
     const sp=new T.Sprite(fireMat);room.add(sp);sp.position.set((i-8)*.112,1,face-.55+rng()*.23);return sp;
   });
+  // Votives on the mantel follow the current run, including retries.
+  const wick=new T.SphereGeometry(1,8,6),waxLight=new T.MeshBasicMaterial({color:0xffef92});
+  const candles=[-1.48,0,1.48].map(x=>{
+    add(pole,brass,x,2.87,face-.29,.16,.07,.16);
+    add(pole,red,x,3.04,face-.29,.125,.28,.125);
+    const flame=new T.Mesh(wick,waxLight);
+    flame.position.set(x,3.27,face-.29);flame.visible=false;room.add(flame);
+    return flame;
+  });
+  animate.push(t=>candles.forEach((f,i)=>{
+    f.visible=!!coinsTaken(i);
+    f.scale.set(.061,.115+.02*Math.sin(9*t+i),.061);
+  }));
   const ember=new T.PointLight(0xff7226,8,5);ember.position.set(0,1.15,face-1);room.add(ember);
   patch(glow,0,.012,face-1.17,3.1,2.9);
   add(plane,glow,0,1.1,face-.63,3.85,3.6,1,0,Math.PI);

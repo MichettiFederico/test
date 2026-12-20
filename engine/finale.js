@@ -139,6 +139,10 @@ function pitFrame(t) {
   }
   LEVELS.forEach((L, i) => { if (i < 3) return; const k = i % 9 === 8 ? 'Jefe' : null; if (k) L.challenge = 'Jefe'; });
 }
+opening.forEach((level,i)=>{
+  Object.assign(LEVELS[i],{name:level.name,house:level.house,bottle:'kids',challenge:level.hint});
+  PITS[i+1]=openingLayout(level);
+});
 /* ---------- caída al pozo en cámara lenta ---------- */
 var brakeLeft = 1.5; const BRAKE_MAX = 1.5;
 let fallA = null, fallPts = null;
@@ -325,7 +329,7 @@ const slosh = { a:0, v:0, pz:0, ax:0, vx:0, px:0, body:null };
 function updateCamera(dt) {
   const p = bottle.position, portrait = camera.aspect < .8;
   camera.fov = portrait ? 68 : 50;
-  if(lakeActive && (state==='aim'||state==='push')){
+  if(openingIndex>=0 && (state==='aim'||state==='push')){
     wantP.set(0,portrait?3.48:2.98,portrait?-3.86:-4.11);
     wantL.set(0,portrait?-1.45:-1.33,3.55);
   }
