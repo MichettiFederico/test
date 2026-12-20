@@ -253,8 +253,14 @@ function spill(k) {
   if (!sand) addPuddle(bottle.position.x, bottle.position.z, c.color, .3 * k * (thick ? .7 : 1));
 }
 function addPuddle(x, z, color, size) {
-  const geo = new THREE.CircleGeometry(size, 40), p = geo.attributes.position;
-  for (let i = 1; i < p.count; i++) { const k = rand(.65, 1.3); p.setXY(i, p.getX(i) * k * 1.3, p.getY(i) * k * .8); }
+  // borde irregular y orgánico, como un líquido que se extiende sobre el piso (no un disco perfecto)
+  const geo = new THREE.CircleGeometry(size, 56), p = geo.attributes.position, f1 = rand(0, 6.3), f2 = rand(0, 6.3), f3 = rand(0, 6.3);
+  for (let i = 1; i < p.count; i++) {
+    const th = Math.atan2(p.getY(i), p.getX(i)), rr = Math.hypot(p.getX(i), p.getY(i));
+    const k = 1 + .2 * Math.sin(3 * th + f1) + .09 * Math.sin(5 * th + f2) + .05 * Math.sin(9 * th + f3) + rand(-.03, .03);
+    p.setXY(i, Math.cos(th) * rr * k * 1.3, Math.sin(th) * rr * k * .8);
+  }
+  geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color, roughness:.02, clearcoat:1, transparent:true, opacity:.82, depthWrite:false }));
   // recortado al escalón donde cayó
   const k = Math.floor(z / STEP_D), z0 = z < 0 ? -LAND_D : k * STEP_D, z1 = z < 0 ? 0 : k >= NUM_STEPS - 1 ? END_Z : (k + 1) * STEP_D;
