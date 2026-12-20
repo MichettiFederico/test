@@ -303,14 +303,15 @@ const audio = {
   shatter(bottle) {
     if (!this.on || !this.ctx || this.shatterPlayed) return;
     this.shatterPlayed = true; this.stopMotion();
+    const P = typeof lastBreakPitch === 'number' ? lastBreakPitch : 1; // cada rotura suena con un tono propio
     const t = this.ctx.currentTime;
     // Rotura de una sola ejecución: cola breve, sin reverberación larga ni sonidos sostenidos.
     this.burst(t, .16, .58, 2500, 'highpass');
     // golpe seco del impacto y, después, una cascada de tintineos que se apaga como vidrio cayendo en pedazos
-    this.tone(140, t, .09, .22, 'sine', 0, false);
+    this.tone(140 * P, t, .09, .22, 'sine', 0, false);
     // crujido corto de vidrio apretado antes de que se abra en pedazos
     this.burst(t, .07, .32, 1400, 'bandpass');
-    for (let i = 0; i < 34; i++) { const d = .02 + Math.pow(Math.random(), 1.5) * .6; this.tone(rand(2600, 11000), t + d, rand(.02, .07), .05 * (1 - d / .7), 'sine', rand(-.8, .8), false); }
+    for (let i = 0; i < 34; i++) { const d = .02 + Math.pow(Math.random(), 1.5) * .6; this.tone(rand(2600, 11000) * P, t + d, rand(.02, .07), .05 * (1 - d / .7), 'sine', rand(-.8, .8), false); }
     if (!GLASS[bottle].metal) { this.burst(t + .015, .22, .22, 900, 'bandpass'); this.burst(t + .05, .35, .08, 5200, 'highpass', rand(-.5, .5)); }
   },
   chime(notes, gap = .08, vol = .13) { if (!this.on || !this.ctx) return; const t = this.ctx.currentTime; notes.forEach((f, i) => this.tone(f, t + i * gap, .45, vol, 'triangle')); },

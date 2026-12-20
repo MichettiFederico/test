@@ -169,13 +169,20 @@ function shatter() {
   const g = GLASS[cur.bottle];
   // vidrio roto: translúcido y sin transmisión, para que no encandile con el bloom
   if (g.metal) { $('sint').textContent = '0%'; spill(1); return; }
-  const mat = new THREE.MeshStandardMaterial({ color:new THREE.Color(g.tint).multiplyScalar(.95), roughness:.06, metalness:.05, transparent:true, opacity:.72, envMapIntensity:1.3 });
+  // cada rotura es distinta: el azar cambia la forma de las astillas, el golpe, la red de grietas, el polvo, el líquido y el tono
+  const roll = {
+    jit: rand(.12, .34), fling: rand(.7, 1.35), drift: new THREE.Vector3(rand(-.7, .7), 0, rand(-.7, .7)),
+    rays: LOW_POWER ? 6 : Math.floor(rand(7, 13)), reach: rand(.6, 1.3), impact: rand(.3, .7),
+    dust: rand(.5, 1.4), spill: rand(1.1, 2.6), pitch: rand(.82, 1.22), tint: rand(-.08, .08)
+  };
+  lastBreakPitch = roll.pitch;
+  const mat = new THREE.MeshStandardMaterial({ color:new THREE.Color(g.tint).multiplyScalar(.95).offsetHSL(0, 0, roll.tint), roughness:.06, metalness:.05, transparent:true, opacity:.72, envMapIntensity:1.3 });
   mat.side = THREE.DoubleSide; $('sint').textContent = '0%';
   const toLocal = (p, a) => new THREE.Vector3(-p.y, p.x * Math.cos(a), p.x * Math.sin(a));
   const pts = [];
   for (let i = 0; i < profPts.length - 1; i++) { const a = profPts[i], c = profPts[i + 1], n = Math.max(1, Math.ceil(a.distanceTo(c) / (LOW_POWER ? .18 : .1))); for (let k = 0; k < n; k++) pts.push(a.clone().lerp(c, k / n)); }
   pts.push(profPts[profPts.length - 1]);
-  const SEG = LOW_POWER ? 7 : 13, jit = pts.map(() => Array.from({ length:SEG }, () => rand(-.22, .22)));
+  const SEG = LOW_POWER ? 7 : 13, jit = pts.map(() => Array.from({ length:SEG }, () => rand(-roll.jit, roll.jit)));
   const bq = bottle.quaternion;
   for (let i = 0; i < pts.length - 1; i++) for (let s = 0; s < SEG; s++) {
     const step = Math.PI * 2 / SEG, ang = (row, k) => k * step + jit[row][k % SEG];
@@ -188,7 +195,7 @@ function shatter() {
       const m = new THREE.Mesh(geo, mat); m.position.copy(c).applyQuaternion(bq).add(bottle.position); m.quaternion.copy(bq); m.castShadow = FULL_EFFECTS; fx.add(m);
       const out = new THREE.Vector3(0, c.y, c.z).applyQuaternion(bq).normalize();
       // cada astilla sale despedida desde el punto de impacto, con giro propio
-      debris.push({ m, v:new THREE.Vector3(S.v[0] * .5 + out.x * rand(.4, 1.5), Math.abs(S.v[1]) * .2 + out.y * .45 + rand(.08, .7), S.v[2] * .55 + out.z * rand(.4, 1.5)), w:new THREE.Vector3(rand(-9, 9), rand(-9, 9), rand(-9, 9)) });
+      debris.push({ m, v:new THREE.Vector3(S.v[0] * .5 + roll.drift.x + out.x * rand(.4, 1.5) * roll.fling, Math.abs(S.v[1]) * .2 + out.y * .45 + rand(.08, .7), S.v[2] * .55 + roll.drift.z + out.z * rand(.4, 1.5) * roll.fling), w:new THREE.Vector3(rand(-9, 9), rand(-9, 9), rand(-9, 9)) });
     }
   }
   // destellos: la luz de la sala enciende las astillas un instante al salir volando
@@ -208,11 +215,11 @@ function shatter() {
   chipBudget = LOW_POWER ? 20 : 60;
   // grietas que crecen desde el punto de impacto y se extienden sobre el vidrio, en todas direcciones
   {
-    const bq2 = bottle.quaternion, rays = LOW_POWER ? 6 : 10, S2 = 7, bl = BOTTLES[cur.bottle];
-    const k0 = Math.floor(profPts.length * rand(.35, .6)), P0 = profPts[k0] || profPts[0];
+    const bq2 = bottle.quaternion, rays = roll.rays, S2 = 7, bl = BOTTLES[cur.bottle];
+    const k0 = Math.floor(profPts.length * roll.impact), P0 = profPts[k0] || profPts[0];
     const u0 = clamp(-P0.y, -bl.len * .4, bl.len * .4), th0 = rand(0, Math.PI * 2), R0 = Math.max(.02, P0.x) * 1.012;
     const phis = Array.from({ length:rays }, (_, r) => r * Math.PI * 2 / rays + rand(-.22, .22));
-    const reach = Array.from({ length:rays }, () => rand(.7, 1.25));
+    const reach = Array.from({ length:rays }, () => rand(.7, 1.25) * roll.reach);
     const pos = new Float32Array(rays * S2 * 6), w = new THREE.Vector3();
     const at = (r, d) => {
       const f = reach[r] * d, ph = phis[r];
@@ -232,14 +239,14 @@ function shatter() {
   {
     const dm = new THREE.MeshBasicMaterial({ color:new THREE.Color(g.tint).lerp(new THREE.Color(0xffffff), .5), map:glintTex || null, transparent:true, opacity:.85, depthWrite:false, blending:THREE.AdditiveBlending });
     const dg = new THREE.PlaneGeometry(.012, .012);
-    for (let i = 0; i < (LOW_POWER ? 20 : 70); i++) {
+    for (let i = 0; i < Math.round((LOW_POWER ? 20 : 70) * roll.dust); i++) {
       const m = new THREE.Mesh(dg, dm);
       m.position.copy(bottle.position).add(new THREE.Vector3(rand(-.08, .08), rand(-.08, .12), rand(-.08, .08)));
       m.visible = true; fx.add(m);
       shardDust.push({ m, t:0, life:rand(.4, .85), v:new THREE.Vector3(S.v[0] * .3 + rand(-1.8, 1.8), rand(.3, 2.4), S.v[2] * .3 + rand(-1.8, 1.8)) });
     }
   }
-  spill(1.8);
+  spill(roll.spill);
   bottle.visible = false;
 }
 function spill(k) {
@@ -267,10 +274,11 @@ function addPuddle(x, z, color, size) {
   m.material.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -z0), new THREE.Plane(new THREE.Vector3(0, 0, -1), z1)];
   m.rotation.x = -Math.PI / 2; m.position.set(x, surfaceY(z) + .006, clamp(z, z0 + .08, z1 - .08)); m.scale.set(.2, .2, 1); m.userData.noAO = true; fx.add(m); puddles.push(m);
 }
-let shardSoundCooldown = 0, chipBudget = 0, chipGeo = null;
+let shardSoundCooldown = 0, chipBudget = 0, chipGeo = null, lastBreakPitch = 1;
 // Un trozo que pega fuerte contra el piso se astilla en pedazos más chicos, como en la vida real.
 function spawnChips(p, src) {
   if (!chipGeo) chipGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(.018, .004, .006), new THREE.Vector3(.004, .012, -.01)]);
+  chipGeo.computeVertexNormals(); // sin normales el astilla que se apoya rompe al quedar en reposo
   for (let k = 0; k < 2 && chipBudget > 0; k++, chipBudget--) {
     const m = new THREE.Mesh(chipGeo, src.material);
     m.position.copy(p).add(new THREE.Vector3(rand(-.02, .02), .012, rand(-.02, .02))); fx.add(m);
