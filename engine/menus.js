@@ -80,19 +80,6 @@ function openSheet(kind, goingBack = false) {
     const g = grid(); g.classList.add('big');
     card(g, '🏆 Niveles', `${LEVEL_CAP} niveles · ${totalStars()}/${LEVEL_CAP * 3} ★ · desbloqueado ${Math.min(save.unlocked, LEVEL_CAP)}/${LEVEL_CAP}`, mode === 'level', () => openSheet('levels'));
     card(g, '💀 Niveles extremos', `40 niveles, de fácil a extremo<br>${Object.keys(save.xt2).length}/${XT_LEVELS.length} superados`, mode === 'extreme', () => openSheet('extreme'));
-    card(g, '🌿 Zen', 'Practicá a tu ritmo · sin daño por impactos ni presión por puntos', mode === 'zen', () => { closeSheet(); startMode('zen'); });
-    card(g, '🏠 Libre', `Ganá monedas con tus casas y botellas<br>${save.ownH.length}/${HOUSE_IDS.length} casas · ${save.ownB.length}/${Object.keys(BOTTLES).length} botellas`, mode === 'free', () => { closeSheet(); startMode('free'); });
-    card(g, '🔥 Racha', `3 vidas, monedas extra. Récord ${save.bestRun}`, mode === 'run', () => { closeSheet(); startMode('run'); });
-    card(g, '♾️ Modo infinito', `Obstáculos aleatorios, dificultad creciente y récord: ${save.bestInf} pts`, mode === 'infinite', () => { closeSheet(); startMode('infinite'); });
-    card(g, '🌍 Gira Mundial', `Conquistá los ${TOUR.length} lugares<br>🛂 ${save.stamps.length}/${TOUR.length} sellos`, mode === 'tour', () => { closeSheet(); startMode('tour'); });
-    card(g, '⚔️ Duelo', `2 jugadores, mismo aparato<br>${DUEL_N} tiros cada uno`, mode === 'duel', () => { closeSheet(); startMode('duel'); });
-    card(g, '🏃 Relevos', `Si se queda en la escalera, sigue otra botella desde ahí<br>3 botellas`, mode === 'relay', () => { closeSheet(); startMode('relay'); });
-    const d = save.daily[today()];
-    card(g, '📅 Desafío del día', d ? `${5 - d.used} tiros · mejor ${d.best}` : '5 tiros, una sola combinación', mode === 'daily', () => { closeSheet(); startMode('daily'); }, d && d.used >= 5);
-    card(g, '⭐ Logros', `${save.ach.length}/${Object.keys(ACH).length}`, false, () => openSheet('ach'));
-    el('h3', '', `Misiones <span class="small">(Libre, Racha y Desafío)</span>`);
-    el('div', 'missions', save.missions.map((m) => `<div class="m"><span>${MISSIONS[m.id].t.replace('{n} veces', m.n === 1 ? '1 vez' : m.n + ' veces').replace('{n}', m.n)}</span><b>+${m.pay}</b><div class="mini"><i style="width:${Math.min(100, m.v / m.n * 100)}%"></i></div></div>`).join(''));
-    el('div', 'chestline', `🎁 Caja de premio ${'●'.repeat(save.chest)}${'○'.repeat(Math.max(0, 5 - save.chest))}`);
   } else if (kind === 'levels') {
     var curG; head(`Niveles · ${totalStars()}/${LEVEL_CAP * 3} ★`); el('p', 'small', 'En cada nivel: ★ llegar abajo · ★ juntar las 3 monedas · ★ frenar en la diana'); const g = grid();
     sh.removeChild(g); const WN = ["Primeros pasos", "Calentando", "Pulso firme", "Sin red", "Vértigo", "Cuerda floja", "Maestría", "Leyenda"];
@@ -112,7 +99,7 @@ function openSheet(kind, goingBack = false) {
   } else if (kind === 'shop') {
     head('Colección'); const top = el('div', 'quick');
     el('button', '', 'Niveles', top).onclick = () => openSheet('levels');
-    el('button', '', 'Modos y más', top).onclick = () => openSheet('home');
+    el('button', '', 'Menú principal', top).onclick = () => openSheet('home');
     const tabs = el('div', 'row tabs');
     [['houses', 'Casas'], ['bottles', 'Botellas'], ['styles', 'Estilos']].forEach(([k, n]) => { const b = el('button', tab === k ? 'on' : '', n, tabs); b.onclick = () => { tab = k; openSheet('shop'); }; });
     el('p', 'small', 'Cada nivel o lugar que pasás por primera vez te desbloquea otro. También podés comprarlos con monedas.'); const g = grid();
