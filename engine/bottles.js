@@ -169,7 +169,7 @@ function shatter() {
   const g = GLASS[cur.bottle];
   // vidrio roto: translúcido y sin transmisión, para que no encandile con el bloom
   if (g.metal) { $('sint').textContent = '0%'; spill(1); return; }
-  const mat = new THREE.MeshStandardMaterial({ color:new THREE.Color(g.tint).multiplyScalar(.75), roughness:.22, metalness:.1, transparent:true, opacity:.6, envMapIntensity:.6 });
+  const mat = new THREE.MeshStandardMaterial({ color:new THREE.Color(g.tint).multiplyScalar(.95), roughness:.06, metalness:.05, transparent:true, opacity:.72, envMapIntensity:1.3 });
   mat.side = THREE.DoubleSide; $('sint').textContent = '0%';
   const toLocal = (p, a) => new THREE.Vector3(-p.y, p.x * Math.cos(a), p.x * Math.sin(a));
   const pts = [];
