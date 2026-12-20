@@ -37,6 +37,15 @@ function makeBottle(group, id, contentId, plane) {
   const glass = out.glassMat = g.metal
     ? new THREE.MeshPhysicalMaterial({ color:g.tint, metalness:1, roughness:.23, clearcoat:.8, envMapIntensity:1.6 })
     : new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:id === 'kids' ? .07 : .03, metalness:0, transmission:1, thickness:.08, ior:1.5, attenuationColor:new THREE.Color(g.tint), attenuationDistance:g.dist * .16, clearcoat:.42, clearcoatRoughness:.055, envMapIntensity:.72, specularIntensity:.85 });
+  // Refractive glass renders the entire scene a second time. Keep the
+  // liquid and highlights but skip that extra pass on CPU-rendered frames.
+  if(softwareGL && group===bottle && !g.metal){
+    glass.transmission=0;
+    glass.transparent=true;
+    glass.depthWrite=false;
+    glass.color.set(g.tint);
+    glass.opacity=.24;
+  }
   mesh(new THREE.LatheGeometry(pts, LOW_POWER ? 28 : 56), glass, 0, 0, 0, pivot);
   if (!g.metal && cont.color !== null) {
     const inner = [new THREE.Vector2(.001,-b.len*.44),new THREE.Vector2(b.r*.875,-b.len*.44),

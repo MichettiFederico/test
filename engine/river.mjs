@@ -121,7 +121,8 @@ export function river({T,room,texture,animate,add,plane,stone,rng}){
   });
   const river=new T.Mesh(new T.PlaneGeometry(84,42),mat);
   river.name='Corriente del río';river.position.set(0,waterY,11);river.rotation.x=-Math.PI/2;
-  room.add(river);
+  // Test depth against opaque walls before shading the water.
+  river.renderOrder=2;room.add(river);
   mat.addEventListener('dispose',()=>field.dispose());
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   // The simulation clamps long frames for physics. Keep the river at

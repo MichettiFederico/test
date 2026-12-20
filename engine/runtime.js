@@ -318,7 +318,14 @@ const LOW_POWER = QUALITY_MODE === 'low' || (QUALITY_MODE === 'auto' && (cores <
 const FULL_EFFECTS = QUALITY_MODE === 'high';
 const DIRECT_RENDER = LOW_POWER;
 const renderer = new THREE.WebGLRenderer({ antialias:FULL_EFFECTS, powerPreference:LOW_POWER ? 'low-power' : 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, QUALITY_MODE === 'low' ? .8 : LOW_POWER ? .85 : FULL_EFFECTS ? 1.5 : 1));
+// Limit fill rate on software rasterizers only. Explicit quality choices prevail.
+const softwareGL = QUALITY_MODE === 'auto' && (() => {
+  const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
+  return !!info && /SwiftShader|llvmpipe|Basic Render Driver|WARP|softpipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+})();
+const initialRatio = softwareGL ? Math.min(.8, Math.sqrt(410000 / (innerWidth * innerHeight)))
+  : QUALITY_MODE === 'low' ? .8 : LOW_POWER ? .85 : FULL_EFFECTS ? 1.5 : 1;
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, initialRatio));
 renderer.domElement.addEventListener('webglcontextlost', () => {
   if (!mobile || gpuSafe) return;
   try { localStorage.setItem('pulso_gpu_safe', Date.now()); if (localStorage.getItem('pulso_gpu_safe')) location.reload(); } catch (_) {}
