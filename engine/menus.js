@@ -414,11 +414,6 @@ function wildAngle(pct, a) {
   const over = (pct - zone.hi) / Math.max(6, 100 - zone.hi);
   return a + (a < 0 ? -1 : 1) * (1 + over * 3.5) * Math.PI / 180;
 }
-function wildShot() {
-  const a = wildAngle(Math.round(power * 100), angle);
-  if (a === angle) return;
-  angle = a; toast('¡Sin control!', '#ff7b7b'); shake = .06;
-}
 function doPuff(dir) {
   if (state !== 'roll' || doom || puff.n <= 0 || puff.cd > 0) return false;
   puff.n--; puff.cd = .7; fx3.helped = true; puff.dir = dir; puff.t = 0;
