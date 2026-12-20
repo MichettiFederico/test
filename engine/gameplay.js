@@ -380,7 +380,7 @@ function powerUI() {
 function setup(house, bottleId) {
   clearObstacles();
   if (house !== cur.house || bottleId !== cur.bottle) { lastShot = null; ghost.count = 0; attempts = 0; }
-  const arrive = builtHouse !== house;
+  const arrive = builtHouse !== house || firstLakeHouse(house)!==lakeActive;
   cur = { house, bottle:bottleId }; buildHouse(house); reset();
   if (arrive && state === 'aim') intro = { t:0 };
 }
@@ -650,6 +650,7 @@ const openingLessons = [
 function storyIntro(i) {
   clearTimeout(storyTimer);
   document.getElementById('pulso-story-intro')?.remove();
+  if(lakeActive)return;
   const [name,line] = openingLessons[i] || storyChapter(i);
   const card = document.createElement('div');
   card.id = 'pulso-story-intro';

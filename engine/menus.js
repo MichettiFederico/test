@@ -238,6 +238,18 @@ let intro = null, ff = false, rockets = [];
 function introFrame(dt) {
   if (!intro) return;
   if (state !== 'aim' || drag || power > 0) { intro = null; return; }
+  if(lakeActive){
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){intro=null;return}
+    if(!$('goal')){
+      intro.start??=performance.now();
+      intro.t=(performance.now()-intro.start)/2800;
+    }
+    const u=clamp((intro.t-.2)/.8,0,1),f=u*u*(3-2*u);
+    camera.position.set(-1.52*(1-f),lerp(1.25,camPos.y,f)+Math.sin(u*Math.PI)*.56,lerp(1.55,camPos.z,f));
+    camera.lookAt(0,lerp(-1.78,camLook.y,f),lerp(11.9,camLook.z,f));
+    if(intro.t>=1)intro=null;
+    return;
+  }
   intro.t += dt / 2.8;
   if (intro.t >= 1) { intro = null; return; }
   const e = 1 - Math.pow(1 - intro.t, 3), k = 1 - e;

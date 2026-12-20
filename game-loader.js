@@ -39,7 +39,9 @@ try {
   const layoutImport = 'import * as stairGeometry from ' + JSON.stringify(layoutURL) + ';\n';
   const fluidURL = new URL('./engine/fluid.mjs', import.meta.url).href;
   const fluidImport = 'import {createFluid} from ' + JSON.stringify(fluidURL) + ';\n';
-  const blob = new Blob([layoutImport, fluidImport, parts.join('\n')], {type: 'text/javascript'});
+  const lakeURL = new URL('./engine/lake-house.mjs', import.meta.url).href;
+  const lakeImport = 'import {lakeHouse} from ' + JSON.stringify(lakeURL) + ';\n';
+  const blob = new Blob([layoutImport, fluidImport, lakeImport, parts.join('\n')], {type: 'text/javascript'});
   const url = URL.createObjectURL(blob);
   try { bootStage('module-start'); await import(url); bootStage('module-complete'); }
   finally { URL.revokeObjectURL(url); }

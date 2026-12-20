@@ -734,7 +734,14 @@ Object.assign(WORLDS, {
     w.each(30, (i) => { const b = w.add(i % 3 ? new THREE.IcosahedronGeometry(rand(.25, .6)) : new THREE.BoxGeometry(.6, .6, .6), w.flat([0xff70a6, 0x8fe3b8, 0xffc966, 0x8fb6ff][i % 4]), 0, 0, 0); w.anim((t) => { const u = (t * .06 + i / 30) % 1, a = i * 2.4 + u * 7, r = lerp(14, 2, u * u); b.position.set(Math.cos(a) * r, lerp(-1.5, -10.5, u) + Math.sin(a) * r * .25, lerp(1, 25, u)); b.scale.setScalar(Math.max(.05, 1 - u ** 3)); b.rotation.set(t + i, t * .7, 0); }); });
   })
 });
+let lakeActive=false;
+function firstLakeHouse(id){
+  return id==='cabin' && mode==='level' && levelIdx===0;
+}
 function buildHouse(id) {
+  if(lakeActive!==firstLakeHouse(id))builtHouse=null;
+  lakeActive=firstLakeHouse(id);
+  document.body.classList.toggle("lake-house",lakeActive);
   const was = builtHouse;
   if (was !== id) {
     // Dispose textures once, before disposing the materials in buildHouseBase.
@@ -749,17 +756,26 @@ function buildHouse(id) {
     });
     textures.forEach((texture) => texture.dispose());
   }
-  buildHouseBase(id); if (was !== id) ambBuild(id);
+  buildHouseBase(id); if (was !== id && !lakeActive) ambBuild(id);
 }
 function buildHouseBase(id) {
   audio.room(id);
   if (builtHouse === id) return; builtHouse = id;
   const geometries = new Set(), materials = new Set();
-  houseGroup.traverse((o) => { if (o.geometry) geometries.add(o.geometry); if (o.material) [].concat(o.material).forEach(m => materials.add(m)); });
+  houseGroup.traverse((o) => { if(o.isInstancedMesh)o.dispose(); if (o.geometry) geometries.add(o.geometry); if (o.material) [].concat(o.material).forEach(m => materials.add(m)); });
   geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose());
   houseGroup.clear(); houseAnim = [];
   const custom = { springfield:buildToonHouse, hogwarts:buildMagicCastle, ...WORLDS }[id];
   dust.visible = id === 'hogwarts';
+  if(lakeActive){
+    flames.length=0;scuffs=[];
+    scene.background=new THREE.Color(0xbdd7e1);scene.fog=new THREE.Fog(0xf5cfaa,18,46);
+    sun.color.set(0xffddb2);sun.intensity=1.46;hemi.intensity=.88;
+    renderer.toneMappingExposure=1.07;
+    lakeHouse({T:THREE,Round:RoundedBoxGeometry,root:houseGroup,animate:houseAnim,texture:canvasTex,
+      steps:NUM_STEPS,rise:STEP_H,depth:STEP_D,width:STAIR_W,landing:BOTTOM_Z,end:END_Z});
+    houseAnim.forEach(f=>f(0));captureRoom();return;
+  }
   if (custom) { flames.length = 0; custom(); houseAnim.forEach((f) => f(0)); scuffs = []; captureRoom(); return; }
   const L = LOOK[id], T = makeTex(HOUSES[id].tex);
   scene.background = new THREE.Color(L.sky); scene.fog = new THREE.Fog(L.sky, 15, 32);

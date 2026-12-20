@@ -51,11 +51,11 @@ test('arranca con render WebGL y recupera la escena al recargar', async ({ page 
   expect(errors, errors.join('\n')).toEqual([]);
 
   // Regression: repeated level changes and a shot must not break the game API.
-  await page.evaluate(() => {
-    window.__game.level(1);
-    window.__game.level(2);
-    window.__game.level(0);
-  });
+  const interiors = await page.evaluate(() => [0,1,2,0].map(i=>{
+    window.__game.level(i);
+    return document.body.classList.contains('lake-house');
+  }));
+  expect(interiors).toEqual([true,false,false,true]);
   await expect.poll(() => page.evaluate(() => window.__game?.info()?.state)).toBe('aim');
   // Exercise the new collection screen and Zen entry point before the campaign shot.
   await page.evaluate(() => window.__game.open('story-relics'));

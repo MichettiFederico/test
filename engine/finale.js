@@ -325,7 +325,11 @@ const slosh = { a:0, v:0, pz:0, ax:0, vx:0, px:0, body:null };
 function updateCamera(dt) {
   const p = bottle.position, portrait = camera.aspect < .8;
   camera.fov = portrait ? 68 : 50;
-  if (state === 'aim' || state === 'push') { wantP.set(0, portrait ? 3.15 : 2.16, portrait ? -3.05 : -2.96); wantL.set(0, portrait ? -3 : -1.9, portrait ? 2.95 : 1.72); if (portrait) camera.fov = 70; wantP.y += ORIGIN.y; wantL.y += ORIGIN.y; wantP.z += ORIGIN.z - START_Z; wantL.z += ORIGIN.z - START_Z; if (HZ) { wantP.y += portrait ? .72 : .85; wantP.z -= .42; wantL.y -= .55; } }
+  if(lakeActive && (state==='aim'||state==='push')){
+    wantP.set(0,portrait?3.48:2.98,portrait?-3.86:-4.11);
+    wantL.set(0,portrait?-1.45:-1.33,3.55);
+  }
+  else if (state === 'aim' || state === 'push') { wantP.set(0, portrait ? 3.15 : 2.16, portrait ? -3.05 : -2.96); wantL.set(0, portrait ? -3 : -1.9, portrait ? 2.95 : 1.72); if (portrait) camera.fov = 70; wantP.y += ORIGIN.y; wantL.y += ORIGIN.y; wantP.z += ORIGIN.z - START_Z; wantL.z += ORIGIN.z - START_Z; if (HZ) { wantP.y += portrait ? .72 : .85; wantP.z -= .42; wantL.y -= .55; } }
   else if (state === 'end' && $('result').classList.contains('campaign-victory') && !$('result').classList.contains('hide') && integrity > 0 && replayT < 0) {
     // A restrained cinematic dolly around the actual winning bottle and house.
     const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.sin(endT * .22);

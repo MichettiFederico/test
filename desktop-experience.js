@@ -11,6 +11,11 @@
   const css=document.createElement('style');
   css.textContent=`
     #pf-desktop-coach{position:fixed;z-index:17;left:20px;bottom:20px;max-width:320px;width:calc(100vw - 40px);box-sizing:border-box;padding:18px;border:1px solid #f9e6bb55;border-radius:18px;background:linear-gradient(160deg,#202939f2,#111520f5);color:#f8f3eb;font:14px/1.55 system-ui,sans-serif;box-shadow:0 14px 55px #0008}
+    body.lake-house #hint{top:auto;bottom:12px;max-width:calc(100vw - 28px);width:max-content;white-space:nowrap;font-size:13px;padding:8px 13px;background:#28150edb;border:1px solid #f4d6ad55}
+    body.lake-house #hint br,body.lake-house #hint .small,body.lake-house:has(#pf-desktop-coach) #hint{display:none}
+    @media(max-width:740px){body.lake-house #hint{bottom:calc(58px + env(safe-area-inset-bottom));font-size:12px}}
+    body.lake-house #pf-desktop-coach{background:linear-gradient(150deg,#432719ee,#23140cf5);border-color:#efbb784d}
+    @media(max-width:900px),(max-height:540px){body.lake-house #pf-desktop-coach{display:none}body.lake-house:has(#pf-desktop-coach) #hint:not(.hide){display:block}}
     #pf-desktop-coach h2{margin:0 0 8px;font-size:18px;color:#ffe0a0}
     #pf-desktop-coach p{margin:0 0 12px}
     #pf-desktop-coach button{font:700 13px system-ui;cursor:pointer;padding:9px 12px;border-radius:9px;border:1px solid #ffffff44;background:#eed49a;color:#252014}
