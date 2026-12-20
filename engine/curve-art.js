@@ -1,3 +1,4 @@
+import {createFluid} from './fluid.mjs';
 import {crossing,depth,rise} from './curve-run.js';
 const T=window.__3.THREE;
 export const collection=[
@@ -24,15 +25,40 @@ export function grain(wood){
   map.colorSpace=T.SRGBColorSpace;wood.map=map;
 }
 
-export function details({scene,roll,glass,bottle,liquid,label,mesh,group,ball,mat,glow}){
-  // A small studio reflection map keeps highlights readable even on the night routes.
-  const cv=document.createElement('canvas');cv.width=256;cv.height=128;
-  const c=cv.getContext('2d');c.fillStyle='#455575';c.fillRect(0,0,256,128);
-  c.fillStyle='#fff8df';for(const x of [12,80,103,186])c.fillRect(x,26,12,67);
-  const env=new T.CanvasTexture(cv);env.mapping=T.EquirectangularReflectionMapping;
-  glass.envMap=env;glass.envMapIntensity=1.45;glass.opacity=.47;glass.side=T.DoubleSide;
-  const flecks=new T.InstancedMesh(ball,glow(0xe2fffa),38),dummy=new T.Object3D();
-  bottle.add(flecks);
+export function details({scene,roll,glass,bottle,metal,label,mesh,ball,mat,glow}){
+  const cv=document.createElement('canvas');cv.width=512;cv.height=256;
+  const c=cv.getContext('2d'),sky=c.createLinearGradient(0,0,0,256);
+  for(const [p,col] of [[0,'#fff7e3'],[.4,'#acdbff'],[.52,'#2a2543'],[1,'#785940']])sky.addColorStop(p,col);
+  c.fillStyle=sky;c.fillRect(0,0,512,256);
+  c.fillStyle='#ffffff';
+  for(const x of [16,39,170,337,402])c.fillRect(x,38,x===170?34:9,135);
+  const env=new T.CanvasTexture(cv);env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace;
+  metal.envMap=glass.envMap=env;metal.envMapIntensity=1.55;
+  glass.envMapIntensity=1.25;glass.opacity=.24;glass.depthWrite=false;
+  glass.roughness=.085;glass.clearcoatRoughness=.055;glass.side=T.DoubleSide;
+  const dummy=new T.Object3D(),ribs=new T.InstancedMesh(new T.BoxGeometry(.053,.004,.006),metal,36);
+  for(let i=0;i<36;i++){
+    const a=i*Math.PI/18;
+    dummy.position.set(.492,.079*Math.cos(a),.079*Math.sin(a));dummy.rotation.x=a;
+    dummy.updateMatrix();ribs.setMatrixAt(i,dummy.matrix);
+  }
+  roll.add(ribs);dummy.rotation.x=0;
+  const seal=document.createElement('canvas');seal.width=768;seal.height=128;
+  const ink=seal.getContext('2d'),texture=new T.CanvasTexture(seal);
+  texture.colorSpace=T.SRGBColorSpace;label.material.map=texture;
+  const flecks=new T.InstancedMesh(new T.SphereGeometry(1,8,6),glow(0xe2fffa),26);
+  for(let i=0;i<26;i++){
+    const x=-.398+(i*37%100)*.00535,a=i*2.39;
+    dummy.position.set(x,.16*Math.cos(a),.16*Math.sin(a));
+    dummy.scale.setScalar(.002+i%5*.00096);dummy.updateMatrix();flecks.setMatrixAt(i,dummy.matrix);
+  }
+  roll.add(flecks);
+  const core=new T.Group();core.rotation.z=-Math.PI/2;bottle.add(core);
+  const plane=new T.Plane(new T.Vector3(0,-1,0),.04);
+  const inner=[[.001,-.459],[.125,-.457],[.147,-.433],[.147,.156],[.139,.201],[.118,.233],
+    [.081,.266],[.057,.304],[.047,.35],[.046,.435],[.001,.442]].map(([r,y])=>new T.Vector2(r,y));
+  const fluid=createFluid(T,core,inner,.16,plane,'water');
+  const spill=mat(0x007987);spill.roughness=.12;
   const flaws=new T.BufferGeometry(), v=[];
   for(let j=0;j<4;j++){
     let x=j%2?.06:-.36,a=j*1.57;
@@ -46,31 +72,45 @@ export function details({scene,roll,glass,bottle,liquid,label,mesh,group,ball,ma
   const cracks=new T.LineSegments(flaws,new T.LineBasicMaterial({color:0xf7ffff}));
   roll.add(cracks);
   const chips=new T.InstancedMesh(new T.TetrahedronGeometry(1),mat(0xb6ecff),42);
-  const drops=new T.InstancedMesh(ball,liquid.material,42);
+  const drops=new T.InstancedMesh(ball,spill,42);
   scene.add(chips,drops);
-  const puddle=mesh(scene,new T.CircleGeometry(1,32),liquid.material);
+  const puddle=mesh(scene,new T.CircleGeometry(1,32),spill);
   puddle.rotation.x=-Math.PI/2;
-  let start=null,tilt=0;
+  let start=null,tilt=0,style=0,previous=0,velocity=0,impulse=0;
   return {
     style(i){
-      const [,,tint,fluid,band]=collection[i];
-      glass.color.set(tint);liquid.material.color.set(fluid);label.material.color.set(band);
+      style=i;
+      const [,,tint,color,band]=collection[i];
+      fluid.setStyle(['water','cherry','moon','honey','nebula','glow'][i]);
+      glass.color.set(tint);spill.color.set(color);
+      metal.color.set([0xeab451,0xdc314b,0xbce4ff,0xf1ac31,0xc091ff,0x68efbb][i]);
+      label.material.color.set(0xffffff);
+      ink.fillStyle='#'+band.toString(16).padStart(6,'0');ink.fillRect(0,0,768,128);
+      ink.fillStyle=i<3?'#'+color.toString(16).padStart(6,'0'):'#ffe29c';
+      ink.font='bold 92px sans-serif';ink.textAlign='center';ink.textBaseline='middle';
+      for(let j=0;j<4;j++)ink.fillText(['❄','●','☾','⬢','✦','✧'][i],96+j*192,68);
+      ink.fillRect(0,7,768,4);ink.fillRect(0,117,768,4);texture.needsUpdate=true;
+      flecks.count=[26,22,12,0,8,16][i];
     },
-    impact(force){tilt=Math.min(.055,force*.015)},
+    impact(force){impulse=Math.min(1,force*.21)},
     frame(b,t,delta,y,reduced){
-      if(b.state==='aim'){start=null;tilt=0}
+      const honey=style===3;
+      if(b.state==='aim'||reduced||b.elapsed<previous){
+        start=null;tilt=velocity=impulse=0;
+      }
+      previous=b.elapsed;
       const broken=b.state==='broken';
       chips.visible=drops.visible=puddle.visible=broken;
       cracks.visible=b.hp<80;flaws.setDrawRange(0,b.hp<40?96:48);
-      tilt*=Math.exp(-3*delta);
-      liquid.rotation.z=-Math.PI/2+(reduced?0:(.012+tilt)*Math.sin(14*b.elapsed));
-      for(let i=0;i<38;i++){
-        const dew=i>=15,a=i*2.39+(dew?b.spin:0);
-        const size=dew?.009:.006+.004*Math.sin(i*38);
-        dummy.position.set(-.426+(i*37%60)*.01,dew?.162*Math.cos(a):-.11+((i*.17+t*.065)%.16),dew?.162*Math.sin(a):.052*Math.cos(a));
-        dummy.scale.setScalar(size);dummy.updateMatrix();flecks.setMatrixAt(i,dummy.matrix);
+      const step=Math.min(.05,delta)/4;
+      for(let k=0;k<4;k++){
+        velocity+=step*(-(honey?34:100)*tilt-(honey?10:4)*velocity);
+        tilt+=velocity*step;
       }
-      flecks.instanceMatrix.needsUpdate=true;
+      velocity+=impulse*(honey?.18:.86);impulse=0;
+      plane.normal.set(tilt,-1,tilt*1.7).applyQuaternion(bottle.quaternion).normalize();
+      plane.constant=-plane.normal.dot(bottle.position)+[.024,.046,.018,.042,.035,.03][style];
+      fluid.update(reduced?0:t);
       if(!broken){start=null;return}
       start??=t;
       const age=reduced?1.4:Math.max(0,Math.min(1.4,t-start));

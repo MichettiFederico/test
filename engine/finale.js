@@ -325,7 +325,7 @@ const slosh = { a:0, v:0, pz:0, ax:0, vx:0, px:0, body:null };
 function updateCamera(dt) {
   const p = bottle.position, portrait = camera.aspect < .8;
   camera.fov = portrait ? 68 : 50;
-  if (state === 'aim' || state === 'push') { wantP.set(0, portrait ? 4.25 : 3.1, portrait ? -2.75 : -3.05); wantL.set(0, portrait ? -3.3 : -1.8, portrait ? 3.5 : 2.7); if (portrait) camera.fov = 70; wantP.y += ORIGIN.y; wantL.y += ORIGIN.y; wantP.z += ORIGIN.z - START_Z; wantL.z += ORIGIN.z - START_Z; if (HZ) { wantP.y += portrait ? 1.5 : 1.9; wantL.y -= .5; } }
+  if (state === 'aim' || state === 'push') { wantP.set(0, portrait ? 3.15 : 2.16, portrait ? -3.05 : -2.96); wantL.set(0, portrait ? -3 : -1.9, portrait ? 2.95 : 1.72); if (portrait) camera.fov = 70; wantP.y += ORIGIN.y; wantL.y += ORIGIN.y; wantP.z += ORIGIN.z - START_Z; wantL.z += ORIGIN.z - START_Z; if (HZ) { wantP.y += portrait ? .72 : .85; wantP.z -= .42; wantL.y -= .55; } }
   else if (state === 'end' && $('result').classList.contains('campaign-victory') && !$('result').classList.contains('hide') && integrity > 0 && replayT < 0) {
     // A restrained cinematic dolly around the actual winning bottle and house.
     const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.sin(endT * .22);
@@ -355,7 +355,7 @@ function updateLiquid(dt) {
   const accZ = clamp((vz-slosh.pz)/Math.max(dt,.001),-30,30);
   slosh.px=vx; slosh.pz=vz;
   const ph = CONTENTS[contentOf(cur.bottle)].phys;
-  const [spring,damping,response] = ph === 'honey' ? [30,11,.06] : ph === 'sand' ? [20,14,.03] : ph === 'milk' ? [90,5,.24] : [90,3.5,.28];
+  const [spring,damping,response] = ph === 'honey' ? [30,11,.06] : ph === 'sand' ? [20,14,.03] : ph === 'oil' ? [48,8,.14] : ph === 'milk' ? [90,5,.24] : [90,3.5,.28];
   // Substeps keep the visual oscillator stable during fast-forward and frame spikes.
   const n=Math.max(1,Math.ceil(dt/.012)), h=dt/n;
   for(let i=0;i<n;i++){
@@ -368,13 +368,7 @@ function updateLiquid(dt) {
   liqPlane.normal.set(slosh.ax,-1,slosh.a).normalize();
   const level = bottle.position.y + b.r * (GLASS[cur.bottle].fill * 2 - 1) * .8;
   liqPlane.constant = -(liqPlane.normal.x * bottle.position.x + liqPlane.normal.y * level + liqPlane.normal.z * bottle.position.z);
-  if (bubbles) {
-    bubbles.quaternion.copy(bottle.quaternion).invert(); // las burbujas suben siempre hacia arriba
-    bubbles.position.set(0, 0, 0);
-    const a = bubbles.geometry.attributes.position;
-    for (let i = 0; i < a.count; i++) { let y = a.getY(i) + dt * (.1 + (i % 7) * .025); if (y > b.r * .7) y = -b.r * .75; a.setY(i, y); }
-    a.needsUpdate = true;
-  }
+  liquid.update(clock);
 }
 
 let last = performance.now(), clock = 0, firstFrameRendered = false;

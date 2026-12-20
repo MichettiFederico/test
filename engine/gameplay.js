@@ -161,8 +161,8 @@ function animateHand(clock) {
   if (!hand.visible) return;
   const p = power, ease = (u) => u * u * (3 - 2 * u);
   let off, lift = 0, pitch, curl;
-  if (state === 'aim') { const br = Math.sin(clock * 1.8); off = -.2 * p; lift = .02 * p + br * .003; pitch = -.56 - .3 * p; curl = .36 - .24 * p + br * .012; }
-  else if (state === 'push') { const u = clamp(launchT / .13, 0, 1) ** 2; off = lerp(-.2 * p, 0, u); lift = lerp(.02 * p, 0, u); pitch = lerp(-.56 - .3 * p, -.5, u); curl = lerp(.36 - .24 * p, .32, u); }
+  if (state === 'aim') { const br = Math.sin(clock * 1.8); off = -.135 - .2 * p; lift = .02 * p + br * .003; pitch = -.56 - .3 * p; curl = .36 - .24 * p + br * .012; }
+  else if (state === 'push') { const u = clamp(launchT / .13, 0, 1) ** 2; off = lerp(-.135 - .2 * p, 0, u); lift = lerp(.02 * p, 0, u); pitch = lerp(-.56 - .3 * p, -.5, u); curl = lerp(.36 - .24 * p, .32, u); }
   else if (S.t < .2) { const u = 1 - (1 - S.t / .2) ** 2; off = u * (.07 + .2 * p); pitch = lerp(-.5, -.1, u); curl = lerp(.32, .02, u); }
   else { const u = ease((S.t - .2) / .5); off = lerp(.07 + .2 * p, -.55, u); lift = u * .14; pitch = lerp(-.1, -.45, u); curl = lerp(.02, .3, u); }
   poseHand(pitch, curl);

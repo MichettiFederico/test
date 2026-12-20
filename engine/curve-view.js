@@ -28,6 +28,7 @@ const practice=index>unlocked;
 bindMap($('routes'),$('map'),save,index);
 const l=levels[index], track=route(l), {point,end}=track;
 const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power'});
+renderer.localClippingEnabled=true;
 document.body.append(renderer.domElement);
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(50,1,.03,70);
 let quality=Math.min(devicePixelRatio,1);
@@ -150,13 +151,18 @@ for(const side of [-1,1]){
 shape(fox,ball,dark,0,.49,-.26,.04,.026,.03);
 const bottle=group(), roll=group(bottle);
 const glass=new T.MeshPhysicalMaterial({color:0x68e9d4,roughness:.13,clearcoat:1,transparent:true,opacity:.64});
-const profile=[[0,-.49],[.135,-.49],[.16,-.46],[.16,.16],[.15,.22],[.072,.32],[.06,.46],[.078,.47],[.078,.49],[0,.49]];
-mesh(roll,new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),48),glass).rotation.z=-Math.PI/2;
-const tube=(p,r,w,x,m)=>{const o=mesh(p,new T.CylinderGeometry(r,r,w,40),m,x);o.rotation.z=-Math.PI/2;return o};
-tube(roll,.076,.075,.5,gold);const label=tube(roll,.161,.2,-.14,cream.clone());
-tube(roll,.164,.02,-.21,gold);tube(roll,.164,.02,-.07,gold);
-const liquid=tube(bottle,.115,.60,-.12,mat(0x007d85));liquid.position.y=-.026;
-const art=details({scene,roll,glass,bottle,liquid,label,mesh,group,ball,mat,glow});
+const profile=[[0,-.477],[.083,-.478],[.113,-.492],[.141,-.489],[.156,-.47],[.16,-.44],
+  [.16,.143],[.158,.186],[.15,.214],[.129,.243],[.092,.277],[.071,.31],[.061,.352],
+  [.06,.433],[.071,.442],[.071,.45],[.06,.458],[.076,.466],[.076,.49],[0,.49]];
+mesh(roll,new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),56),glass).rotation.z=-Math.PI/2;
+const tube=(p,r,w,x,m)=>{const o=mesh(p,new T.CylinderGeometry(r,r,w,48),m,x);o.rotation.z=-Math.PI/2;return o};
+const metal=mat(0xffbf48);metal.metalness=.68;metal.roughness=.23;
+tube(roll,.079,.071,.492,metal);
+tube(roll,.078,.012,.438,metal);
+const label=tube(roll,.161,.158,-.156,cream.clone());
+for(const x of [-.236,-.076])tube(roll,.162,.007,x,metal);
+for(const x of [-.442,-.423])mesh(roll,new T.TorusGeometry(.158,.004,6,48),glass,x).rotation.y=Math.PI/2;
+const art=details({scene,roll,glass,bottle,metal,label,mesh,ball,mat,glow});
 const animateEvent=events({l,track,group,mesh,shape,place,ball,cube,cream,dark,glow,mat,fox});
 const tools=hub({save,persist,index,track,art,practice});
 const hand=group(),purple=mat(0x9c5aec);
