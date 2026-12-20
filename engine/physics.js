@@ -74,6 +74,7 @@ function newBody(b, power, angle) {
   const dir = [Math.sin(yaw), 0, Math.cos(yaw)];
   const half = yaw / 2;
   return {
+    launchPower:power,
     p: [0, ORIGIN.y + b.r + 0.001, ORIGIN.z],
     q: [0, Math.sin(half), 0, Math.cos(half)],
     v: [dir[0] * speed, 0, dir[2] * speed],
@@ -338,6 +339,17 @@ function physStep(S, b, h) {
   return impact > 0.7 ? impact : 0;
 }
 
+// Al 100% en el tramo inicial, el primer golpe fuerte en la bajada rompe
+// la botella. No se modifica el impulso, la trayectoria ni el punto de contacto.
+function openingOverload(body, impact) {
+  return impact >= 2 && body.launchPower >= 1 && body.maxStep > 0 &&
+    mode === 'level' && levelIdx >= 0 && levelIdx < 5;
+}
+function impactLoad(body, b, h, impact) {
+  const load = impact * h.impact;
+  return openingOverload(body, impact) ? Math.max(load, b.brk) : load;
+}
+
 // Simula un tiro completo (sirve para calibrar monedas y diana de cada nivel)
 function simulate(b, h, power, angle, record) {
   const S = newBody(b, power, angle);
@@ -346,7 +358,7 @@ function simulate(b, h, power, angle, record) {
     const imp = physStep(S, b, h);
     if (imp && S.t > armed) {
       armed = S.t + 0.05;
-      const eff = imp * h.impact;
+      const eff = impactLoad(S,b,h,imp);
       maxImpact = Math.max(maxImpact, eff);
       if (eff >= b.brk) return { ok: false, broke: true, maxImpact, step: S.maxStep, path };
       dmg += damageFor(eff, b.brk);

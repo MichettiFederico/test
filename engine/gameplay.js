@@ -42,7 +42,8 @@ function updatePreview() {
   const { b, h } = effective(cur.house, cur.bottle, contentOf(cur.bottle)), B = newBody(b, pw / 100, wildAngle(pw, deg * Math.PI / 180)), max = guideSteps(), pts = [];
   let lx = B.p[0], lz = B.p[2], last = B.p[1];
   for (let i = 0; i < 2000 && pts.length < 90; i++) {
-    physStep(B, b, h);
+    const impact = physStep(B, b, h);
+    if (openingOverload(B, impact)) break;
     if (B.maxStep > max || B.still > .2 || (HZ && hzFell(B))) break;
     if (Math.hypot(B.p[0] - lx, B.p[1] - last, B.p[2] - lz) > .17) { lx = B.p[0]; last = B.p[1]; lz = B.p[2]; if (lz > ORIGIN.z + .35) pts.push([lx, last + .05, lz]); }
   }
@@ -774,7 +775,8 @@ function simStep() {
   const edges = openEdges(h.id);
   if ((HZ || edges.left || edges.right || edges.end) && hzFell(S)) return finish('fell');
   if (edges.end && S.p[2] > END_Z + b.len) return finish('fell');
-  juiceStep(imp && S.t > armed ? imp * h.impact : 0, b);
+  const eff = imp && S.t > armed ? impactLoad(S, b, h, imp) : 0;
+  juiceStep(eff, b);
   ideasStep(b);
   // Obstáculos del modo infinito: golpe único por objeto, con desvío y daño controlado.
   if (mode === 'infinite') for (const ob of activeObstacles) {
@@ -792,7 +794,7 @@ function simStep() {
   if (imp && S.t > armed) {
     victoryImpacts++;
     armed = S.t + .05;
-    const eff = imp * h.impact, dmg = damageFor(eff, b.brk);
+    const dmg = damageFor(eff, b.brk);
     window.PulsoCinema?.onImpact?.(eff / b.brk);
     hard = eff; impactFx(Math.min(1.2, eff / b.brk));
     audio.hit(cur.bottle, cur.house, eff / b.brk, clamp(S.p[0] / 1.6, -1, 1), contentOf(cur.bottle));
@@ -936,6 +938,7 @@ function finish(kind) {
   pending = { win, gift, title, pts, lines, stars, gain, perfect, delay:kind === 'fell' ? 2.3 : kind === 'broke' ? 1.28 : mode === 'level' && !win ? .45 : .25 };
 }
 function openingRetry(level){
+  if(lastShot?.p===100 && integrity<=0 && attempts<2)return 'Al 100% se rompe. Probá con '+level.p+'% de potencia.';
   if(attempts>=2)return 'Probá '+level.p+'% · '+(level.a?(level.a>0?'+':'')+level.a+'° a la '+(level.a>0?'izquierda':'derecha'):'recto')+' · sin frenar';
   if(integrity<=0)return 'El golpe fue fuerte. Bajá la potencia.';
   if(S.p[1]<surfaceY(S.p[2])-.4)return 'Buscá la madera entre los bordes iluminados.';

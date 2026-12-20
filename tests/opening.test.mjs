@@ -10,9 +10,10 @@ const shot=new Function(source('physics.js').replace(/^const .*window.__3;/m,'')
   runtime.slice(runtime.indexOf('const NEW_PLACES'),runtime.indexOf('const GLASS'))+`
   let levelIdx=0,mode='level',mod=null;
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
-  return (i,layout,house,p,a)=>{
+  return (i,layout,house,p,a,gameMode="level",id="kids")=>{
+    mode=gameMode;
     levelIdx=i;HZ={...layout,lv:true};
-    const {b,h}=effective(house,'kids','juice');
+    const {b,h}=effective(house,id,id==='kids'?'juice':'water');
     return simulate(b,h,p/100,a*Math.PI/180,true);
   };`)();
 for(const [i,l] of opening.entries())test(l.name+' · recorrido inicial',()=>{
@@ -30,4 +31,20 @@ for(const [i,l] of opening.entries())test(l.name+' · recorrido inicial',()=>{
     for(const [x,y,z] of l.coins)
       assert.ok(run.path.some(([a,b,c])=>Math.hypot(x-a,y-b,z-c)<.36),'moneda '+z);
   }
+});
+
+for(const [i,l] of opening.entries())test(l.name+' · al 100% se rompe al impactar en la escalera',()=>{
+  const layout=openingLayout(l);
+  for(let a=-12;a<=12;a+=.5){
+    const result=shot(i,layout,l.house,100,a);
+    assert.ok(result.broke&&result.step>0&&result.path.length>1,'ángulo '+a);
+  }
+  assert.ok(shot(i,layout,l.house,100,0,'level','brick').broke);
+});
+
+test('la rotura obligatoria solo rige al máximo y en los cinco primeros niveles de campaña',()=>{
+  const l=opening[0],layout=openingLayout(l);
+  assert.equal(shot(0,layout,l.house,99,0).broke,false);
+  assert.equal(shot(5,layout,l.house,100,0).broke,false);
+  assert.equal(shot(0,layout,l.house,100,0,'free').broke,false);
 });
