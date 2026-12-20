@@ -11,6 +11,11 @@
   const css=document.createElement('style');
   css.textContent=`
     #pf-desktop-coach{position:fixed;z-index:17;left:20px;bottom:20px;max-width:320px;width:calc(100vw - 40px);box-sizing:border-box;padding:18px;border:1px solid #f9e6bb55;border-radius:18px;background:linear-gradient(160deg,#202939f2,#111520f5);color:#f8f3eb;font:14px/1.55 system-ui,sans-serif;box-shadow:0 14px 55px #0008}
+    body.opening-stage #meter #aval{display:block;white-space:nowrap;background:#10191ac9;border-radius:8px;padding:3px 5px}
+    @media(max-width:600px){
+      body.opening-stage:not(.previewing) #chips{display:flex!important;max-width:calc(100vw - 64px);top:calc(108px + env(safe-area-inset-top))}
+      body.opening-stage #chips span{background:#102523e6;color:#fff}
+    }
     body.opening-stage #hint{top:auto;bottom:12px;max-width:calc(100vw - 28px);width:max-content;white-space:nowrap;font-size:13px;padding:8px 13px;background:#28150edb;border:1px solid #f4d6ad55}
     body.opening-stage #hint br,body.opening-stage #hint .small,body.opening-stage:has(#pf-desktop-coach) #hint{display:none}
     @media(max-width:740px){body.opening-stage #hint{bottom:calc(58px + env(safe-area-inset-bottom));font-size:12px}}

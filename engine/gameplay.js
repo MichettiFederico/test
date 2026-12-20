@@ -371,7 +371,10 @@ function powerUI() {
   $('meter').classList.toggle('hide', !on);
   const step = Math.floor(power * 20);
   if (on && step !== tickAt) { tickAt = step; if (!matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(6); }
-  const p = Math.round(power * 100), a = +(angle * 180 / Math.PI).toFixed(1); $('sweet').style.display = zone ? '' : 'none';
+  const guidance=mode==='level'&&opening[levelIdx];
+  const p = Math.round(power * 100), a = guidance ? Math.round(angle*360/Math.PI)/2 : +(angle * 180 / Math.PI).toFixed(1);
+  $('aval').style.color=guidance ? (a===guidance.a?'#77ffad':'#ffe4ac') : '';
+  $('sweet').style.display = zone ? '' : 'none';
   if (zone) { $('sweet').style.bottom = zone.lo + '%'; $('sweet').style.height = (zone.hi - zone.lo) + '%'; }
   zoneUI(); $('pval').textContent = p + '%'; $('aval').textContent = (a > 0 ? '+' : '') + a + '°'; $('pfill').style.height = p + '%';
   $('plast').classList.toggle('hide', !lastShot);
@@ -884,7 +887,7 @@ function finish(kind) {
   pending = { win, gift, title, pts, lines, stars, gain, perfect, delay:kind === 'fell' ? 2.3 : mode === 'level' && !win ? (kind === 'broke' ? .65 : .45) : kind === 'broke' ? .18 : .25 };
 }
 function openingRetry(level){
-  if(attempts>=2)return 'Probá '+level.p+'% · '+(level.a?Math.abs(level.a)+'° a la '+(level.a>0?'izquierda':'derecha'):'recto')+' · sin frenar';
+  if(attempts>=2)return 'Probá '+level.p+'% · '+(level.a?(level.a>0?'+':'')+level.a+'° a la '+(level.a>0?'izquierda':'derecha'):'recto')+' · sin frenar';
   if(integrity<=0)return 'El golpe fue fuerte. Bajá la potencia.';
   if(S.p[1]<surfaceY(S.p[2])-.4)return 'Buscá la madera entre los bordes iluminados.';
   if(Math.abs(S.p[0]-target.position.x)>.55)return level.hint;
@@ -944,7 +947,7 @@ function showResult() {
   if (campaignVictory) {
     $('rtitle').textContent = ['level','extreme'].includes(mode) ? '¡NIVEL SUPERADO!' : '¡BOTELLA A SALVO!';
     $('victory-place').textContent = (mode==='level'&&opening[levelIdx]?.place||HOUSES[cur.house].name) + (mode === 'level' ? ' · Nivel ' + (levelIdx + 1) : mode === 'extreme' ? ' · Extremo ' + (xtI + 1) : '');
-    if(r.gift)$('victory-place').textContent='¡Ganaste Expreso neón! · Tienda → Estilos';
+    if(r.gift)$('victory-place').textContent='¡Ganaste Expreso neón! · Menú → Estilos';
     else if(mode==='level'&&levelIdx<4&&!save.owned.includes('expreso'))
       $('victory-place').textContent=opening[levelIdx].place+' · '+(levelIdx+1)+'/5 para Expreso neón';
     const seconds = Math.max(0, Math.floor(S.t || 0));
