@@ -188,7 +188,7 @@ function shatter() {
       const m = new THREE.Mesh(geo, mat); m.position.copy(c).applyQuaternion(bq).add(bottle.position); m.quaternion.copy(bq); m.castShadow = FULL_EFFECTS; fx.add(m);
       const out = new THREE.Vector3(0, c.y, c.z).applyQuaternion(bq).normalize();
       // cada astilla sale despedida desde el punto de impacto, con giro propio
-      debris.push({ m, v:new THREE.Vector3(S.v[0] * .5 + out.x * rand(.5, 2.4), Math.abs(S.v[1]) * .3 + out.y * 1.5 + rand(.4, 2.4), S.v[2] * .55 + out.z * rand(.5, 2.4)), w:new THREE.Vector3(rand(-20, 20), rand(-20, 20), rand(-20, 20)) });
+      debris.push({ m, v:new THREE.Vector3(S.v[0] * .5 + out.x * rand(.4, 1.5), Math.abs(S.v[1]) * .2 + out.y * .45 + rand(.08, .7), S.v[2] * .55 + out.z * rand(.4, 1.5)), w:new THREE.Vector3(rand(-9, 9), rand(-9, 9), rand(-9, 9)) });
     }
   }
   // destellos: la luz de la sala enciende las astillas un instante al salir volando
@@ -246,9 +246,9 @@ function spill(k) {
   const id = contentOf(cur.bottle), c = CONTENTS[id];
   if (c.color === null) return;
   const sand = id === 'sand', thick = id === 'honey';
-  const dm = std(c.color, sand ? 1 : .1, 0, { emissive:c.color, emissiveIntensity:sand ? .03 : .15 }), dg = new THREE.SphereGeometry(sand ? .009 : thick ? .026 : .018, 8, 6);
+  const dm = std(c.color, sand ? 1 : .1, 0, { emissive:c.color, emissiveIntensity:sand ? .03 : .15 }), dg = new THREE.SphereGeometry(sand ? .009 : thick ? .026 : .011, 8, 6);
   const n = Math.max(1,Math.round((sand ? 260 : thick ? 30 : 90) * k * (LOW_POWER ? .4 : 1))), v = thick ? .35 : sand ? .6 : 1;
-  for (let i = 0; i < n; i++) { const m = new THREE.Mesh(dg, dm); m.position.copy(bottle.position); fx.add(m); drops.push({ m, v:new THREE.Vector3(S.v[0] * .4 + rand(-1.5, 1.5) * v, rand(.2, 3) * v, S.v[2] * .4 + rand(-1.5, 1.8) * v) }); }
+  for (let i = 0; i < n; i++) { const m = new THREE.Mesh(dg, dm); m.position.copy(bottle.position); fx.add(m); drops.push({ m, v:new THREE.Vector3(S.v[0] * .4 + rand(-1.5, 1.5) * v, rand(.1, 1.1) * v, S.v[2] * .4 + rand(-1.5, 1.8) * v) }); }
   if (c.phys === 'fizz') { const fm = std(0xfff8e8, .9), fg = new THREE.SphereGeometry(.022, 6, 5); for (let i = 0; i < (LOW_POWER ? 24 : 60); i++) { const m = new THREE.Mesh(fg, fm); m.position.copy(bottle.position); fx.add(m); drops.push({ m, v:new THREE.Vector3(rand(-1, 1), rand(1.5, 4), rand(-.8, 1.5)) }); } }
   if (!sand) addPuddle(bottle.position.x, bottle.position.z, c.color, .3 * k * (thick ? .7 : 1));
 }
@@ -309,7 +309,7 @@ function updateFx(dt) {
           audio.tone(rand(3000,9000),audio.ctx.currentTime,.07,.035 * Math.min(1, -d.v.y / 3));
           shardSoundCooldown = .05;
         }
-        d.v.y *= -.28; d.v.x *= .7; d.v.z *= .7; d.w.multiplyScalar(.6);
+        d.v.y *= -.12; d.v.x *= .45; d.v.z *= .45; d.w.multiplyScalar(.6);
         if (d.v.lengthSq() < .08) { d.rest = true; d.m.rotation.set(-Math.PI / 2, 0, d.m.rotation.z); d.m.updateMatrix(); const n = d.m.geometry.attributes.normal; d.m.quaternion.setFromUnitVectors(new THREE.Vector3(n.getX(0), n.getY(0), n.getZ(0)), new THREE.Vector3(0, 1, 0)); }
       }
     }
