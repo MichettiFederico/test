@@ -289,8 +289,8 @@ function updateFx(dt) {
   }
   for (const w of webs) {
     w.t += dt;
-    // la grieta avanza rápido desde el impacto y después se desvanece
-    w.o.geometry.setDrawRange(0, Math.floor(Math.min(1, w.t / .12) * w.n) * 2);
+    // en vidrio real la grieta viaja a unos 1.500 m/s: aparece casi al instante y después se desvanece
+    w.o.geometry.setDrawRange(0, Math.floor(Math.min(1, w.t / .05) * w.n) * 2);
     if (w.t > .6) w.o.material.opacity = Math.max(0, .95 * (1 - (w.t - .6) / .6));
     if (w.t > 1.2) w.o.visible = false;
   }
