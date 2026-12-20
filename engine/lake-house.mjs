@@ -1,3 +1,4 @@
+import {river} from './river.mjs';
 // Primer desliz. The room uses the campaign floor as its local zero.
 export function lakeHouse({T,Round,root,animate,texture,steps,rise,depth,width,landing,end}){
   const floor=-steps*rise,back=end+2.56;
@@ -5,7 +6,6 @@ export function lakeHouse({T,Round,root,animate,texture,steps,rise,depth,width,l
   let seed=97;
   const rng=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   const surface=(color,map,roughness=.72)=>new T.MeshStandardMaterial({color,map:map||null,roughness});
-  const flat=color=>new T.MeshBasicMaterial({color});
   const cube=new T.BoxGeometry(),soft=new Round(1,1,1,3,.15);
   const pole=new T.CylinderGeometry(.5,.51,1,18),shade=new T.CylinderGeometry(.29,.52,1,24);
   const orb=new T.SphereGeometry(.5,14,10),stone=new T.DodecahedronGeometry(.55);
@@ -46,31 +46,81 @@ export function lakeHouse({T,Round,root,animate,texture,steps,rise,depth,width,l
     c.fillStyle=g;c.fillRect(0,0,128,128);
   });
   const pool=(color,opacity,light=false)=>new T.MeshBasicMaterial({color,map:glowTex,transparent:true,opacity,depthWrite:false,blending:light?T.AdditiveBlending:T.NormalBlending});
-  const glow=pool(0xff8a25,.52,true),shadow=pool(0x190903,.85),plane=new T.PlaneGeometry();
+  const glow=pool(0xff8a25,.48,true),shadow=pool(0x190903,.85),plane=new T.PlaneGeometry();
   const patch=(mat,x,y,z,w,d)=>add(plane,mat,x,y,z,w,d,1,-Math.PI/2);
-  // Lake, successive mountain ridges, evergreen shoreline and reflected light.
-  const view=texture(1536,768,(c,w,h)=>{
-    const sky=c.createLinearGradient(0,0,0,h);
-    for(const [at,col] of [[0,'#7096bd'],[.45,'#fff2c9'],[.54,'#ffd7a1'],[.541,'#a3d5dd'],[1,'#316d82']])sky.addColorStop(at,col);
-    c.fillStyle=sky;c.fillRect(0,0,w,h);
-    for(let k=0;k<4;k++){
-      c.fillStyle=['#9baec0','#7e95a3','#597974','#305b54'][k];
-      for(let x=0;x<w;x++){
-        const y=255+k*46+Math.sin(x*.012+k)*37+Math.cos(x*.028-k)*11+rng()*7;
-        const top=Math.min(y,414);
-        c.fillRect(x,top,1,416-top);
-        if(k===3&&x%3===0){
-          const height=6+rng()*28;c.beginPath();c.moveTo(x,top-height);c.lineTo(x-5,top+4);c.lineTo(x+5,top+4);c.fill();
-        }
-      }
-    }
-    for(let k=0;k<3900;k++){
-      c.fillStyle=k%2?'#fffbd640':'#25576b20';c.fillRect(rng()*w,418+rng()*350,4+rng()*38,1+rng()*2);
+  river({T,room,texture,animate,add,plane,stone,rng});
+  // Solid plank walls surround actual openings. The jambs, glass and sills
+  // use the same local frame for both the gable and the two side walls.
+  // Soft occlusion around the edges of the glazing and lamp reflections.
+  const recess=texture(128,128,c=>{
+    c.fillStyle='#100806';
+    for(let i=0;i<12;i++){
+      c.globalAlpha=(1-i/12)**2*.38;
+      c.fillRect(i,i,128-i*2,1);c.fillRect(i,127-i,128-i*2,1);
+      c.fillRect(i,i,1,128-i*2);c.fillRect(127-i,i,1,128-i*2);
     }
   });
-  const outside=new T.MeshBasicMaterial({map:view,side:T.DoubleSide,toneMapped:false});
-  add(plane,outside,0,3.95,back+.65,23,10,1,0,Math.PI);
-  for(const s of [-1,1])add(plane,outside,s*7.55,3.95,4.7,21.6,10,1,0,-s*Math.PI/2);
+  const shadeGlass=new T.MeshBasicMaterial({map:recess,transparent:true,side:T.DoubleSide,depthWrite:false});
+  const frameWood=surface(0xcb966f,timber(false),.42);
+  const glassMap=texture(256,256,c=>{
+    const g=c.createLinearGradient(0,0,256,148);
+    for(const [at,color] of [[0,'#cfeaff48'],[.19,'#d2edff0b'],[.29,'#fff6df42'],[.35,'#fff6df0d'],[.38,'#fff6df2b'],[.4,'#b8deff05'],[1,'#8ac4e323']])g.addColorStop(at,color);
+    c.fillStyle=g;c.fillRect(0,0,256,256);
+  });
+  const glazing=new T.MeshBasicMaterial({map:glassMap,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:.46});
+  function wall(side,lo,hi,openings){
+    const horiz=side===0;
+    function board(m,x,y,w,h,d,inset=0,tint=0xffffff){
+      if(horiz)box(m,x,y,back-inset,w,h,d,0,0,0,tint);
+      else box(m,side*(6.88-inset),y,x,w,h,d,0,Math.PI/2,0,tint);
+    }
+    const bottom=1.2,head=5.6;
+    function span(a,b,y0,y1){
+      board(walnut,(a+b)/2,(y0+y1)/2,b-a,y1-y0,.19,-.08);
+      for(let j=0;j<Math.round((y1-y0)/.4);j++){
+        const y=y0+j*.4+.2;
+        board(oak,(a+b)/2,y,b-a,.388,.165,.068,[0xbf9b85,0xc28264,0xe2af86,0xb7846a,0xd7996c][Math.floor(rng()*5)]);
+      }
+    }
+    span(lo,hi,0,bottom);span(lo,hi,head,8.8);
+    board(walnut,(lo+hi)/2,.19,hi-lo,.36,.25,.17);
+    board(frameWood,(lo+hi)/2,1.16,hi-lo,.11,.24,.16);
+    let left=lo;
+    for(const [a,b] of openings){
+      span(left,a,bottom,head);left=b;
+      const x=(a+b)/2,y=(bottom+head)/2,w=b-a,h=head-bottom;
+      for(const u of [a,b]){
+        board(walnut,u,y,.24,h+.42,.46,.08);
+        board(frameWood,u,y,.14,h+.42,.1,.35);
+      }
+      for(const t of [bottom,head])board(walnut,x,t,w+.55,.22,.46,.12);
+      board(oak,x,bottom+.06,w+.63,.12,.72,.22);
+      board(frameWood,x,head+.13,w+.57,.08,.51,.15);
+      board(frameWood,x,y,.092,h,.21,.07);
+      board(frameWood,x,head-.99,w,.105,.21,.07);
+      for(const mat of [glazing,shadeGlass]){
+        if(horiz)add(plane,mat,x,y,back,w,h,1,0,Math.PI);
+        else add(plane,mat,side*6.88,y,x,w,h,1,0,Math.PI/2);
+      }
+    }
+    span(left,hi,bottom,head);
+  }
+  wall(0,-6.88,6.88,[[-6.19,-2.57],[2.57,6.19]]);
+  for(const s of [-1,1]){
+    wall(s,-5.5,back,[[-.7,3.94],[6.99,12.45]]);
+    // Recessed wall lamps between the windows.
+    for(const z of [5.46,13.39]){
+      const x=s*6.32;
+      box(walnut,s*6.62,3.17,z,.21,1.25,.45);
+      box(iron,x,2.93,z,.69,.075,.087);
+      add(shade,parchment,x,3.37,z,.56,.68,.56);
+      for(const y of [3.02,3.72])add(pole,brass,x,y,z,y>3.1?.34:.58,.06,y>3.1?.34:.58);
+      add(plane,glow,s*6.52,3.33,z,2.24,2.95,1,0,-s*Math.PI/2);
+    }
+  }
+  // Close the rear of the cabin behind the launch camera and the ridge.
+  for(let j=0;j<24;j++)box(oak,0,j*.4+.2,-5.56,13.86,.396,.22);
+  for(let j=0;j<4;j++)box(oak,0,8.94+j*.32,back,11-j*2.48,.34,.18);
   // Dark parquet, individually shaded boards and polished stair noses.
   box(walnut,0,-.13,4,15,.2,22);
   for(let i=0;i<55;i++){
@@ -99,17 +149,12 @@ export function lakeHouse({T,Round,root,animate,texture,steps,rise,depth,width,l
     beam(x,top+1,-1.72,.14,3.55,0,Math.PI/2);
     box(walnut,x,top+.08,-1.8,.1,.18,3.6);
     box(walnut,x,.08,(landing+end)/2,.105,.16,end-landing);
-    // Log frame and window mullions.
-    for(let i=0;i<11;i++){
-      const z=-4+i*1.92;
-      beam(s*6.88,4.3,z,i%3===0?.43:.16,8.6);
-    }
-    for(const y of [.34,3.4,6.3,8.55])beam(s*6.88,y,4.5,.27,20,0,Math.PI/2);
-    for(let i=0;i<4;i++)beam(s*(2.14+i*1.56),4.35,back,i===0?.5:.22,8.7);
+    for(const z of [-5.25,4.38,6.58,12.8,back])beam(s*6.66,4.3,z,.38,8.6);
+    beam(s*6.66,5.98,4.48,.38,20,0,Math.PI/2);
     beam(s*2.56,4.37,back-1.4,.43,8.74);
     beam(s*3.32,5.43,back-1.4,.23,2.35,-s*.77);
     beam(s*4.8,6.92,back-.6,.32,6.7,s*1.07);
-    for(let i=0;i<4;i++)beam(s*6.36,.11+i*.27,4.5,.3,20,0,Math.PI/2);
+
     for(const z of [1,6.5,11.35]){
       beam(s*5.48,4.2,z,.42,8.4);
       beam(s*4.74,7.54,z,.26,2.45,s*.76);
@@ -117,7 +162,7 @@ export function lakeHouse({T,Round,root,animate,texture,steps,rise,depth,width,l
     for(let i=0;i<17;i++)beam(s*(i*.422+.18),9.91-i*.116,4.5,.46,20,0,Math.PI/2);
     for(const z of [1,6.5,11.35])beam(s*3.48,8.78,z,.42,7.5,s*1.3);
   }
-  for(const y of [.39,3.42,6.42,8.6])beam(0,y,back,.33,14,Math.PI/2);
+  for(const y of [6.02,8.5])beam(0,y,back,.33,14,Math.PI/2);
   // Irregular fieldstone chimney with a tapered breast, open firebox and mantel.
   const granite=texture(256,256,c=>{
     c.fillStyle='#eee7e0';c.fillRect(0,0,256,256);
@@ -142,6 +187,11 @@ export function lakeHouse({T,Round,root,animate,texture,steps,rise,depth,width,l
     }
   }
   box(mortar,0,.17,face-.26,4.12,.34,1.04);
+  patch(shadow,0,.018,face-.46,6.1,1.97);
+  for(const s of [-1,1]){
+    patch(shadow,s*3.33,.019,11.68,1.54,1.37);
+    patch(shadow,s*2.56,.019,back-1.4,1.46,1.46);
+  }
   beam(0,2.55,face-.27,.41,4.45,Math.PI/2);
   box(walnut,0,2.77,face-.22,4.54,.13,.74);
   for(let i=0;i<5;i++)beam(0,.42+i*.076,face-.38,.16,1.85,i%2?1.44:1.69);
@@ -174,6 +224,16 @@ export function lakeHouse({T,Round,root,animate,texture,steps,rise,depth,width,l
     }
   });
   const cushion=surface(0xffffff,weave);
+  linen.map=texture(256,256,c=>{
+    c.fillStyle='#fff7ee';c.fillRect(0,0,256,256);
+    c.fillStyle='#92634722';
+    for(let i=0;i<256;i+=3){c.fillRect(i,0,1,256);c.fillRect(0,i,256,1)}
+    for(let i=0;i<17;i++){
+      c.fillStyle='rgba(86,43,25,'+(.34*(1-i/17)**2)+')';
+      c.fillRect(0,i,256,1);c.fillRect(0,255-i,256,1);
+      c.fillRect(i,0,1,256);c.fillRect(255-i,0,1,256);
+    }
+  });
   const carpet=surface(0xf7c87e,texture(512,512,c=>{
     c.fillStyle='#ad825d';c.fillRect(0,0,512,512);
     for(let i=0;i<4;i++)for(let j=0;j<4;j++){
@@ -193,6 +253,7 @@ export function lakeHouse({T,Round,root,animate,texture,steps,rise,depth,width,l
     for(let i=-1;i<2;i++){
       add(soft,linen,x-s*.15,.65,z+i*1.18,1.27,.32,1.15);
       add(soft,linen,x+s*.37,1.2,z+i*1.18,.43,.97,1.19,0,0,-s*.21);
+      if(i||s===1)patch(shadow,x,.814,z+i*1.32,.99,1.14);
       if(i||s===1)add(soft,i?cushion:red,x+s*.026,1.11,z+i*1.32,.33,.69,.72,i*.37,0,-s*.35);
     }
     const tx=s*2.78;
@@ -200,6 +261,8 @@ export function lakeHouse({T,Round,root,animate,texture,steps,rise,depth,width,l
     box(oak,tx,.69,z,1.32,.14,2.05);
     box(walnut,tx,.25,z,1.13,.065,1.87);
     for(const a of [-1,1])for(const b of [-1,1])box(walnut,tx+a*.51,.34,z+b*.87,.14,.64,.14);
+    patch(shadow,tx,.763,z,1.06,1.02);
+    patch(shadow,tx,.763,z-.58,.84,.57);
     add(pole,cream,tx,.785,z,.62,.052,.62);
     for(let i=-1;i<2;i++)add(orb,i?red:brass,tx+i*.155,.89,z+.07*i*i,.18,.18,.18);
     for(let i=0;i<2;i++)box(i?cream:iron,tx,.797+i*.07,z-.58,.52,.07,.32,0,i*.21);
