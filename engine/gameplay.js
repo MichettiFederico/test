@@ -30,7 +30,7 @@ preview.count = 0; preview.frustumCulled = false; preview.renderOrder = 5; previ
 let previewKey = '', previewUpdatedAt = -Infinity;
 const previewColor = new THREE.Color(), previewMatrix = new THREE.Matrix4(), previewVector = new THREE.Vector3();
 // hasta qué escalón se adelanta la guía: cuanto más difícil, menos ayuda
-const guideSteps = () => mode === 'level' ? (levelIdx < 4 ? 6 : levelIdx < 8 ? 4 : 3) : mode === 'run' ? 3 : 4;
+const guideSteps = () => mode==="level"&&!practiceLink&&levelFails[levelIdx]>=3 ? 12 : mode === 'level' ? (levelIdx < 4 ? 6 : levelIdx < 8 ? 4 : 3) : mode === 'run' ? 3 : 4;
 function updatePreview() {
   if (state !== 'aim' || power < .02) { preview.count = 0; previewKey = ''; previewUpdatedAt = -Infinity; return; }
   const pw = Math.round(power * 100), deg = Math.round(angle * 360 / Math.PI) / 2, key = [pw, deg, cur.house, cur.bottle, contentOf(cur.bottle), mode, levelIdx, ORIGIN.z, zone?.lo, zone?.hi, HZ?.id].join();
@@ -287,7 +287,7 @@ let mode = 'level', levelIdx = clamp((save.level || 1) - 1, 0, LEVEL_CAP - 1), r
 let power = 0, angle = 0, lastShot = null, integrity = 100, armed = 0, got = [false, false, false], attempts = 0;
 let victoryImpacts = 0, victoryMultiplier = 1;
 /* ---------- botella de rescate: si un nivel se pone difícil se puede comprar otra y usarla solo en ese nivel ---------- */
-const RESCUE_AFTER = 3;          // fallos seguidos en el mismo nivel antes de ofrecerla
+const RESCUE_AFTER = 4;          // fallos seguidos en el mismo nivel antes de ofrecerla
 const levelBottle = {};          // índice de nivel -> botella elegida solo para ese nivel (no se guarda en el progreso)
 const levelFails = {};           // índice de nivel -> fallos seguidos
 const bottleOf = (i) => levelBottle[i] || LEVELS[i].bottle;
@@ -457,6 +457,7 @@ function buildOddProps() {
 // Stable per-level target: varied positions without moving the goal on retries.
 function campaignTarget(ref) {
   if(opening[levelIdx])return opening[levelIdx].goal;
+  if (ref?.target) return ref.target;
   const i = levelIdx;
   const lanes = [0,-.48,.48,-.72,.72,0,.85,-.85,.38,-.38];
   const xLimit = Math.min(STAIR_W/2-.65, i<3?.48:i<10?.85:.95);
@@ -654,7 +655,7 @@ function refreshOpeningArt() {
   halo.rotation.x=-Math.PI/2;halo.position.set(target.position.x,y+.028,target.position.z);openingArt.add(halo);
 }
 function reset() {
-  paused=false; braking=false;restoreBest();idleSince=clock;
+  paused=false; braking=false;coach();restoreBest();idleSince=clock;
   campaignTargetReached = false;
   audio.stopMotion(); audio.resetMotion();
   if (mode === 'daily' && save.daily[today()].used >= 5) { toast('Volvé mañana por otro desafío', '#ffc966'); mode = 'level'; loadLevel(levelIdx); return; }
@@ -706,8 +707,8 @@ const openingLessons = [
 function storyIntro(i) {
   clearTimeout(storyTimer);
   document.getElementById('pulso-story-intro')?.remove();
-  if(openingIndex>=0)return;
-  const [name,line] = openingLessons[i] || storyChapter(i);
+  if(openingIndex>=0&&i!==9)return;
+  const [name,line] = i%9===0?[worldTitles[i/9],'Mundo '+(1+i/9)+' · '+HOUSES[cur.house].name]:[worldTitles[Math.floor(i/9)],LEVELS[i].name];
   const card = document.createElement('div');
   card.id = 'pulso-story-intro';
   card.setAttribute('role','status');
@@ -717,7 +718,7 @@ function storyIntro(i) {
   card.append(title,subtitle); document.body.append(card);
   storyTimer = setTimeout(()=>card.remove(),levelIdx<10?4500:3000);
 }
-function loadLevel(i) { i = Math.max(0, Math.min(LEVELS.length - 1, Number.isFinite(+i) ? Math.trunc(+i) : 0)); closeRescue(); if (i !== levelIdx) { delete levelBottle[levelIdx]; delete levelFails[levelIdx]; lastShot=null; } mode = 'level'; levelIdx = i; save.level = i + 1; persist(); attempts = 0; const L = LEVELS[i]; dailyContent = null; setup(L.house, bottleOf(i)); storyIntro(i); }
+function loadLevel(i) { i = Math.max(0, Math.min(LEVELS.length - 1, Number.isFinite(+i) ? Math.trunc(+i) : 0)); closeRescue(); if (i !== levelIdx) { delete levelBottle[levelIdx]; assistIndex=-1; delete levelFails[levelIdx]; lastShot=null; } mode = 'level'; levelIdx = i; save.level = i + 1; persist(); attempts = 0; const L = LEVELS[i]; dailyContent = null; setup(L.house, bottleOf(i)); storyIntro(i); }
 function nextRun() {
   // la dificultad sube con la racha
   const n = comboKeys.length, lo = Math.min(n - 8, run.count * 3), k = comboKeys[lo + Math.floor(Math.random() * 8)].split('_');
@@ -765,6 +766,7 @@ function shoot() {
   powerUI(); hud();
 }
 function launch() {
+  hitTrack=[];
   S = newBody(effective(cur.house, cur.bottle, contentOf(cur.bottle)).b, power, angle); state = 'roll'; S.steerBudget=.64; brakeLeft = BRAKE_MAX; audio.whoosh(power);
 }
 let campaignTargetReached = false;
@@ -804,7 +806,7 @@ function simStep() {
     hard = eff; impactFx(Math.min(1.2, eff / b.brk));
     audio.hit(cur.bottle, cur.house, eff / b.brk, clamp(S.p[0] / 1.6, -1, 1), contentOf(cur.bottle));
     shake = Math.max(shake, Math.max(0, eff / b.brk - .3) * .09);
-    const stress = eff / b.brk;
+    const stress = eff / b.brk;hitTrack.push([S.t,stress,clamp(S.p[0]/1.6,-1,1)]);
     if (mode !== 'zen' && stress >= .90 && stress < 1.02 && S.t - lastStressCue > .45) { lastStressCue = S.t; audio.stress(stress); $('vig').style.opacity = .42; setTimeout(() => { if (state === 'roll') $('vig').style.opacity = 0; }, 110); }
     if (mode !== 'zen' && (eff >= b.brk || integrity - dmg <= 0)) { return startDoom(stress); }
     else if (mode !== 'zen' && dmg > 0) {
@@ -973,16 +975,20 @@ function openingRetry(level){
 function showResult() {
   const r = pending; pending = null;
   if (!r) return;
+  rememberRun(r);
   window.dispatchEvent(new CustomEvent('pulso:result',{detail:{win:!!r.win,mode,level:levelIdx+1,steps:S.maxStep,integrity:Math.max(0,integrity),points:Number(r.pts)||0}}));
   // Campaign failures restart through the normal reset path, without a modal.
   if (mode === 'level' && !r.win) {
     const level=cur.bottle===LEVELS[levelIdx].bottle&&opening[levelIdx];
-    const hint=level?openingRetry(level):'¡Probá de nuevo!';
+    const ref=PITS[levelIdx+1].ref;
+    const hint=practiceLink?'Probá otra vez':level?openingRetry(level):attempts>=2?
+      ((lastShot?.p>ref.p?'Menos fuerza':lastShot?.p<ref.p?'Más fuerza':'Ajustá la dirección')+' · '+ref.p+'% · '+ref.a+'°'):
+      integrity<=0?'El impacto fue fuerte':S.p[1]<target.position.y-.5?'Caíste por un hueco':S.p[2]>target.position.z?'Te pasaste del círculo':'Te faltó recorrido';
     levelFails[levelIdx] = (levelFails[levelIdx] || 0) + 1;
     reset();
     $('result').classList.remove('campaign-victory');
     toast(r.kind==='miss' && r.dist>.55 && r.dist<1.55 ? 'A '+cm(r.dist-.55)+' del borde · '+hint : hint, '#8fe3b8');
-    if (!practiceLink && levelFails[levelIdx] >= RESCUE_AFTER) offerRescue();
+    if (!practiceLink && levelFails[levelIdx] === 4 && levelFails[levelIdx] >= RESCUE_AFTER) offerRescue();
     return;
   }
   $('rtitle').textContent = r.title; $('rtitle').style.color = r.win ? '#8fe3b8' : '#ff8a8a';

@@ -64,8 +64,12 @@ function openSheet(kind, goingBack = false) {
       card(g,(owned.includes(i)?'✦ ':'🔒 ')+name,storyChapter(Math.ceil(i*LEVELS.length/5))[0],owned.includes(i),()=>{},true);
     });
   }
+  if(kind==='stats')dashboard(el,head);
+  if(kind==='cinema')filmMenu(el,head);
   if (kind === 'home') {
-    head('Pulso Fino');menuTools(kind,el,head,sh);
+    head('Pulso Fino');frontDoor(el);
+  } else if(kind==='extras'){
+    head('Explorar');
     const options=el('div','quick');
     preference(options,'showBest','Fantasma',true);
     preference(options,'autoReplay','Repetir dianas perfectas',false);
@@ -86,7 +90,7 @@ function openSheet(kind, goingBack = false) {
     card(g, '💀 Niveles extremos', `40 niveles, de fácil a extremo<br>${Object.keys(save.xt2).length}/${XT_LEVELS.length} superados`, mode === 'extreme', () => openSheet('extreme'));
   } else if (kind === 'levels') {
     var curG; head(`Niveles · ${totalStars()}/${LEVEL_CAP * 3} ★`); el('p', 'small', '★ Frená en el círculo · ★★ Conservá 85% · ★★★ Además, a menos de 18 cm del centro'); routeMap(sh); const g = grid();
-    sh.removeChild(g); const WN = ["Primeros pasos", "Calentando", "Pulso firme", "Sin red", "Vértigo", "Cuerda floja", "Maestría", "Leyenda"];
+    sh.removeChild(g); const WN = worldTitles;
     LEVELS.forEach((L, i) => { const st = save.stars[L.id] || [0, 0, 0], open = L.id <= save.unlocked, boss = L.id % 9 === 0;
       if (i % 9 === 0) { const w = i / 9, got = LEVELS.slice(w * 9, w * 9 + 9).reduce((n, q) => n + (save.stars[q.id] || []).filter(Boolean).length, 0), wh = document.createElement('div');
         wh.className = 'worldh' + (w * 9 + 1 > save.unlocked ? ' lock' : ''); wh.innerHTML = `<span>Mundo ${w + 1} · ${WN[w]}</span><small>${got}/27 ★ · jefe: nivel ${w * 9 + 9}</small>`; sh.appendChild(wh); curG = grid(); sh.appendChild(curG); }
@@ -164,7 +168,7 @@ function cycleCam() { camMode = 0; }
 $('camBtn').textContent = '🎥 ' + CAMS[camMode];
 $('camBtn').onclick = (e) => { e.currentTarget.blur(); cycleCam(); };
 let recorder = null;
-function startReplay() { replayT = 0; $('result').classList.add('hide'); clearFx(); buildBottle(cur.bottle); bottle.visible = true; }
+function startReplay() { soundIndex=0;stats.replays++;replayT = 0; $('result').classList.add('hide'); clearFx(); buildBottle(cur.bottle); bottle.visible = true; }
 $('rsave').onclick = ()=>startClip();
 /* ---------- vista previa de lugares bloqueados ---------- */
 let pv = null;

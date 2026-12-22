@@ -120,7 +120,7 @@ test('taller, cuatro jugadores y arranque sin red',async({page,context})=>{
   await expect(page.locator('#modal')).toBeHidden();
   expect(await page.evaluate(()=>window.__game.save.design.name)).toBe('Milo');
   await menu.click();
-  await page.getByRole('button',{name:'Duelo local'}).click();
+  await page.getByRole('button',{name:'Jugar con amigos'}).click();
   await page.locator('#sheet select').first().selectOption('4');
   await expect(page.locator('#sheet select:visible')).toHaveCount(5);
   await page.getByRole('button',{name:'Comenzar'}).click();

@@ -337,6 +337,7 @@ function menuTools(kind,el,head,sh){
   }
   if(kind==='preferences'){
     head('Opciones');
+    el('button','card','Panel de juego').onclick=()=>openSheet('stats');
     const options=el('div','quick');
     for(const [key,title] of [['progressive','Freno progresivo'],['perfectBrake','Freno perfecto'],['steer','Corregir con mouse'],['contrast','Alto contraste']])
       preference(options,key,title,false);

@@ -37,6 +37,7 @@ const shell=[
   "engine/scenarios.js",
   "engine/stair-layouts.mjs",
   "engine/studio.js",
+  "engine/director.js",
   "game-loader.js",
   "performance-and-accessibility.js",
   "player-experience.js",

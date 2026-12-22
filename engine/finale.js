@@ -143,6 +143,7 @@ opening.forEach((level,i)=>{
   Object.assign(LEVELS[i],{name:level.name,house:level.house,bottle:'kids',challenge:level.hint});
   PITS[i+1]=openingLayout(level);
 });
+setCampaign();
 /* ---------- caída al pozo en cámara lenta ---------- */
 var brakeLeft = 1.5; const BRAKE_MAX = 1.5;
 let fallA = null, fallPts = null;
@@ -272,8 +273,8 @@ gl.addEventListener('pointermove', (e) => {
   power = clamp((dy - 12) / (mobile ? Math.min(Math.max(220, innerHeight * .4), innerHeight * .46) : Math.max(220, innerHeight * .4)), 0, 1);
   const ax = Math.sign(dx) * Math.max(0, Math.abs(dx) - 18);
   angle = clamp(ax / 180 * MAX_ANGLE, -MAX_ANGLE, MAX_ANGLE);
-  const ref=mode==='level'&&cur.bottle===LEVELS[levelIdx].bottle&&opening[levelIdx];
-  if(ref&&Math.abs(power*100-ref.p)<=(attempts>=2?2.5:1.1)&&Math.abs(angle*180/Math.PI-ref.a)<=(attempts>=2?1.5:.7)){
+  const ref=mode==='level'&&!practiceLink&&cur.bottle===LEVELS[levelIdx].bottle&&(assisted()?PITS[levelIdx+1].ref:opening[levelIdx]);
+  if(ref&&Math.abs(power*100-ref.p)<=(assisted()?10:attempts>=2?2.5:1.1)&&Math.abs(angle*180/Math.PI-ref.a)<=(assisted()?5:attempts>=2?1.5:.7)){
     power=ref.p/100;angle=ref.a*Math.PI/180;
   }
   powerUI();
@@ -360,7 +361,7 @@ function updateCamera(dt) {
   else if (camMode === 2) { wantP.set(p.x * .9, p.y + .62, p.z - 1.05); wantL.set(p.x, p.y - .2, p.z + 1.2); }
   else { const dangerZoom = state==='roll'&&!calm.matches ? (integrity<25?.72:1-.17*clamp((p.z-BOTTOM_Z+1)/2,0,1)):1; wantP.set(p.x * .45 * dangerZoom, p.y + 1.55 * dangerZoom, p.z - 2.15 * dangerZoom); wantL.set(p.x * .7, p.y - .35, p.z + .8); }
   const k = 1 - Math.pow(state === 'aim' ? .02 : .006, dt);
-  camPos.lerp(wantP, k); camLook.lerp(wantL, 1 - Math.pow(.001, dt));
+  filmCamera(p);camPos.lerp(wantP, k); camLook.lerp(wantL, 1 - Math.pow(.001, dt));
   camera.position.copy(camPos);
   if (shake > .001) { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { camera.position.x += rand(-shake, shake); camera.position.y += rand(-shake, shake); } shake *= Math.pow(.004, dt); }
   camera.lookAt(camLook); if (camera.userData.lastFov !== camera.fov) { camera.updateProjectionMatrix(); camera.userData.lastFov = camera.fov; }
@@ -436,11 +437,11 @@ function frame(now) {
     if (S.maxStep > hiStep) { const nowStep = performance.now(); speedCombo = Math.min(2.5, speedCombo + (lastStepAt && nowStep - lastStepAt < 850 ? .12 : .03)); lastStepAt = nowStep; hiStep = S.maxStep; if (hiStep === NUM_STEPS && integrity > 0) { slowT = .35; timeScale = .45; toast('¡Abajo!', '#8fe3b8'); } }
   }
   if (replayT >= 0 && frames.length) {
-    replayT += raw * .45;
+    replayT += raw * (save.view===6&&S.breakEnergy&&replayT>frames.at(-1).t-.28?.18:.55);replayAudio();
     let lo = 0, hi = frames.length - 1; while (lo < hi) { const mid = (lo + hi) >>> 1; if (frames[mid].t < replayT) lo = mid + 1; else hi = mid; } const i = lo;
     bottle.position.set(...frames[i].p); bottle.quaternion.set(...frames[i].q);
-    if(replayT>=frames.at(-1).t&&S.breakEnergy&&!fracture){syncBottle();shatter()}
-    if (replayT > frames[frames.length - 1].t + .5) { replayT = -1; $('result').classList.remove('hide'); if (recorder?.state === 'recording') recorder.stop(); }
+    if(replayT>=frames.at(-1).t&&S.breakEnergy&&!fracture){shatter();audio.shatter(cur.bottle)}
+    if (replayT > frames[frames.length - 1].t + .5) finishMovie();
   }
   if (state === 'end') { endT += raw; if (pending && endT > pending.delay && (!fallA || (fallA.hit && fallA.t - fallA.hitAt >= .65))) showResult(); }
 
@@ -492,7 +493,7 @@ function frame(now) {
   $('midretry').classList.toggle('hide', !canMidRetry());
   pitFrame(clock);
   film.uniforms.time.value = clock % 10;
-  guideFrame();
+  guideFrame();directorFrame();
   if(renderGate.ready()){
     const turn=opening[openingIndex]?.turn;
     const restore=turn && alignTrack(turn);

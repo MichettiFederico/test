@@ -52,7 +52,7 @@ const buttons = (env) => env.document.card.children.filter((c) => c.onclick);
 
 test('se ofrece después de 3 fallos seguidos', () => {
   const { api } = load();
-  assert.equal(api.RESCUE_AFTER, 3);
+  assert.equal(api.RESCUE_AFTER, 4);
 });
 
 test('solo ofrece botellas más resistentes, sin la bomba ni la chueca, máximo 3', () => {

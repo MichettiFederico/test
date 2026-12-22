@@ -288,6 +288,12 @@ const audio = {
         return;
       }
       if(state==="roll" && S.maxStep>=9)return;
+      if(mode==='level'){
+        const w=Math.floor(levelIdx/9),key=[1,1.122,.84,.749,1.26,1.498,1.335,.667][w];
+        if(step%8===0)chords[((step>>3)+w)%4].forEach(f=>this.tone(f*key,t,3.4,.013));
+        if(step%2===0)this.tone(key*scale[((step>>1)*(1+2*w)+w)%8],t,1.8,.014,w%2?'triangle':'sine');
+        step=(step+1)%32;return;
+      }
       if (step % 8 === 0) chords[(step / 8) % 4].forEach((f) => this.tone(f, t, 3.6, .018, 'sine'));
       if (Math.random() < .55) this.tone(scale[Math.floor(Math.random() * scale.length)], t + .02, 1.1, .022, 'triangle', rand(-.4, .4));
       step = (step + 1) % 32;

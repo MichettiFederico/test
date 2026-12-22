@@ -12,6 +12,7 @@ const sources = [
   "./data/pit-campaign.js",
   "./engine/campaign.js",
   "./engine/studio.js",
+  "./engine/director.js",
   "./engine/finale.js"
 ];
 const bootStage = (stage) => { performance.mark('pulso:' + stage); console.info('[pulso boot]', stage, Math.round(performance.now())); };
@@ -35,7 +36,15 @@ const fetchSource = async (url) => {
   }
 };
 try {
-  const parts = await Promise.all(sources.map(fetchSource));
+  window.pulsoThumbs=async out=>{
+    try{
+      const data=await fetchSource('./data/thumbnail-assets.js');
+      Object.assign(out,JSON.parse(data.slice(data.indexOf('{'),data.lastIndexOf('}')+1)));
+    }catch{ /* El menú también genera miniaturas locales. */ }
+  };
+  const parts = await Promise.all(sources.map(path=>path.endsWith('thumbnail-assets.js')
+    ? "const THUMBS={};window.addEventListener('pulso:ready',()=>requestIdleCallback(()=>window.pulsoThumbs(THUMBS)),{once:true});"
+    : fetchSource(path)));
   bootStage('fetch-complete');
   const layoutURL = new URL('./engine/stair-layouts.mjs', import.meta.url).href;
   const layoutImport = 'import * as stairGeometry from ' + JSON.stringify(layoutURL) + ';\n';

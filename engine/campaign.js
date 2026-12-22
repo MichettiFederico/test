@@ -189,19 +189,20 @@ function exitLink(){
   const url=new URL(location.href);url.searchParams.delete('reto');url.searchParams.delete('sombra');location.replace(url.href);
 }
 async function shareRun(){
+  if(assisted())return toast('Los tiros con ayuda no participan en retos');
   if(mode!=='level')return shareDaily();
   const url=new URL(location.href),dist=Math.hypot(S.p[0]-target.position.x,S.p[2]-target.position.z);
   url.searchParams.set('reto',[levelIdx+1,cur.bottle,Math.round(dist*1000)].join('-'));
   url.searchParams.set('sombra',encodeTrail(frames));
   const text='Frené a '+cm(dist)+' del centro en Pulso Fino. ¿Podés superarlo?';
   try{
-    if(navigator.share)return await navigator.share({title:'Pulso Fino',text,url:url.href});
-    await navigator.clipboard.writeText(text+' '+url.href);toast('Desafío copiado');
+    if(navigator.share){await navigator.share({title:'Pulso Fino',text,url:url.href});stats.shares++;return}
+    await navigator.clipboard.writeText(text+' '+url.href);stats.shares++;toast('Desafío copiado');
   }catch(e){if(e.name!=='AbortError')prompt('Copiá el enlace del desafío',url.href)}
 }
 function startClip(){
   if(!frames.length||recorder||replayT>=0)return;
-  const canvas=document.createElement('canvas');canvas.width=720;canvas.height=1280;
+  const canvas=document.createElement('canvas');const hd=save.hd??!LOW_POWER;canvas.width=hd?1080:720;canvas.height=hd?1920:1280;
   if(!window.MediaRecorder||!canvas.captureStream)return toast('Grabación no disponible');
   const type=['video/webm;codecs=vp9','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
   if(!type)return toast('Formato no compatible');
@@ -209,8 +210,14 @@ function startClip(){
   try{
     const chunks=[];
     stream=canvas.captureStream(30);
-    clip=canvas.getContext('2d');
-    recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:4e6});
+    clip=canvas.getContext('2d');clip.scale(canvas.width/720,canvas.height/1280);
+    loops=save.loopClip?1:0;
+    audio.init();
+    if(audio.ctx&&audio.out){
+      if(!recordBus){recordBus=audio.ctx.createMediaStreamDestination();audio.out.connect(recordBus)}
+      stream.addTrack(recordBus.stream.getAudioTracks()[0].clone());
+    }
+    recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:hd?8e6:4e6});
     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
     recorder.onstop=()=>{
       stream.getTracks().forEach(t=>t.stop());clip=null;recorder=null;
@@ -228,6 +235,10 @@ function drawClip(){
   const pos=bottle.position.clone().project(camera);
   const x=clamp((pos.x+1)*c.width/2-w/2,0,c.width-w);
   clip.drawImage(c,x,(c.height-h)/2,w,h,0,0,720,1280);
+  clip.fillStyle='#09251ee0';clip.fillRect(0,1196,720,84);
+  clip.textAlign='center';clip.fillStyle='#fff2d3';clip.font='bold 23px system-ui';
+  clip.fillText(location.host+location.pathname,360,1246,665);
+  if(save.scoreClip!==false)clip.fillText((reel?.score||save.best[levelIdx+1]||0)+' pts',360,149);
   clip.fillStyle='#09251ee0';clip.fillRect(0,0,720,98);
   clip.textAlign='center';clip.fillStyle='#ffe7ae';clip.font='bold 34px system-ui';
   clip.fillText('PULSO FINO  ·  '+(mode==='level'?'Nivel '+(levelIdx+1):BOTTLES[cur.bottle].name),360,61);
