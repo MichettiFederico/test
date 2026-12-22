@@ -104,12 +104,14 @@ function contactProps(body,b,imp){
     const lastProp=propList[i-1];
     const chain=(o.type==='tile'||o.type==='glass')&&lastProp&&
       ['ball','tile'].includes(lastProp.type)&&body.t>=lastProp.at+.072;
-    if(!chain&&(Math.abs(z-o.z)>o.r+b.r||Math.abs(x-o.x)>b.len*.45+o.r||
+    // The first kitchen ball is linked to the pressure plate on the landing.
+    const plate=mode==='level'&&levelIdx===1&&o.type==='ball'&&z>=BOTTOM_Z&&Math.abs(x)<.56;
+    if(!chain&&!plate&&(Math.abs(z-o.z)>o.r+b.r||Math.abs(x-o.x)>b.len*.45+o.r||
       y<o.y-.04||y>o.y+b.r+(o.type==='wet'?.045:o.r*2+.045)))continue;
     o.at=body.t;o.direction=Math.sign(o.x-x)||1;
     body.chain=(body.chain||0)+1;
     if(!chain){
-      if(o.type==='ball'){body.v[0]-=o.direction*.24;body.v[2]*=.91}
+      if(o.type==='ball'&&!plate){body.v[0]-=o.direction*.24;body.v[2]*=.91}
       if(o.type==='wet'){body.v[2]*=1.08;body.w[0]*=1.08}
       if(o.type==='pillow'||o.type==='box'){body.cushion=body.t+.16;body.v[2]*=.77}
       if(o.type==='books')body.v[2]*=.84;
@@ -302,7 +304,7 @@ function menuTools(kind,el,head,sh){
     el('button','main','Comenzar').onclick=()=>partyStart(players.slice(0,+count.value).map(p=>p.value));
   }
   if(kind==='album'){
-    head('Álbum de Milo');
+    head('Álbum de Milo');setDen(el);
     el('p','small','Milo gana su collar con una victoria y el cascabel con tres. Se duerme si esperás un rato antes de lanzar.');
     for(const [name,goal] of [['Pulso perfecto','Tres estrellas sin frenar'],['Milagro','Llegá con 1%'],['Cirujano','A menos de 1 cm'],['Salvación','Recuperá la botella desde el borde'],['Volador','Saltá cuatro peldaños'],['Intocable','Sin daños'],['Caos total','Activá cinco objetos']]){
       const n=save.moments?.[name]||0;
@@ -337,6 +339,8 @@ function menuTools(kind,el,head,sh){
   }
   if(kind==='preferences'){
     head('Opciones');
+    const rate=field('Límite de FPS','select',save.fps||0,[[0,'Automático'],[30,'30'],[60,'60'],[120,'120']]);
+    rate.onchange=()=>{save.fps=+rate.value;persist()};
     el('button','card','Panel de juego').onclick=()=>openSheet('stats');
     const options=el('div','quick');
     for(const [key,title] of [['progressive','Freno progresivo'],['perfectBrake','Freno perfecto'],['steer','Corregir con mouse'],['contrast','Alto contraste']])

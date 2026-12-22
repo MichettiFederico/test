@@ -134,6 +134,7 @@ function frontDoor(el){
   for(const [name,key] of [['Niveles','levels'],['Mis botellas','shop'],['Jugar con amigos','party'],['Configuración','preferences']])
     el('button','card',name,nav).onclick=()=>{if(key==='shop')tab='bottles';openSheet(key)};
   const more=el('div','quick');
+  for(const [title,url] of [['Crear nivel','./milo.html'],['Laboratorio de Milo','./milo.html?lab']])el('button','',title,more).onclick=()=>location.assign(url);
   for(const [s,key] of [['Taller y juego libre','workshop'],['Álbum de Milo','album'],['Mis videos','cinema'],['Más opciones','extras']])
     el('button','',s,more).onclick=()=>openSheet(key);
 }
@@ -245,4 +246,75 @@ function dashboard(el,head){
   for(const [title,value] of Object.entries({'Primer tiro':rate(r=>r.shots),'Victoria en nivel 1':rate(r=>r.won),'Llegada al 5':rate(r=>r.level>=5),'Llegada al 10':rate(r=>r.level>=10),'Minutos activos':(sum('ms')/60000/rows.length).toFixed(1),'Retorno día 1 / 7':[data.return1,data.return7].map(x=>x?'Sí':'Sin registro').join(' / '),'Sin errores':rate(r=>!r.errors),'Compartidos':sum('shares'),'Repeticiones':sum('replays'),'Último escalón más frecuente al abandonar':top(exits)??'—','Botella más usada':BOTTLES[top(usage)]?.name||'—','Inicio / reintento (ms)':measurements.readyMs+' / '+measurements.retryMs,'FPS':measurements.fps,'Memoria JS (MB)':performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):'—'})){
     const row=el('div','pf-field');el('span','','',row).textContent=title;el('b','','',row).textContent=value;
   }
+}
+
+// A single particle buffer and two translucent shafts for the river windows.
+const sunRoom=new THREE.Group();scene.add(sunRoom);
+const motes=new THREE.Points(new THREE.BufferGeometry().setFromPoints(
+  Array.from({length:152},(_,i)=>new THREE.Vector3(2.4*Math.sin(71*i),((i*3.17)%4)-1.5-i/34,i*.074-1))),
+  new THREE.PointsMaterial({color:0xffe5ae,size:.012,transparent:true,opacity:.5,depthWrite:false}));
+sunRoom.add(motes);
+const rayTexture=canvasTex(128,128,c=>{
+ const g=c.createLinearGradient(0,0,128,0);
+ for(const [x,a] of [[0,0],[.27,.24],[.42,.48],[.48,.31],[.65,.4],[1,0]])g.addColorStop(x,'rgba(255,225,158,'+a+')');
+ c.fillStyle=g;c.fillRect(0,0,128,128);
+});
+for(const z of [1.7,5.4]){
+ const shaft=new THREE.Mesh(new THREE.PlaneGeometry(2.1,11),new THREE.MeshBasicMaterial({map:rayTexture,transparent:true,opacity:.105,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
+ shaft.rotation.z=-1;shaft.position.set(0,-.15*z,z);sunRoom.add(shaft);
+}
+const buddy=new THREE.Group();scene.add(buddy);
+const perch=mesh(new THREE.SphereGeometry(.087,12,8),std(0xf7ca67),0,0,0,buddy,false);
+perch.scale.y=.84;
+mesh(new THREE.SphereGeometry(.055,10,8),std(0xffdf88),-.043,.068,0,buddy,false);
+mesh(new THREE.SphereGeometry(.011,8,6),std(0x132920),-.06,.079,-.048,buddy,false);
+const wing=mesh(new THREE.SphereGeometry(.05,9,6),std(0xe6824a),.025,0,-.06,buddy,false);
+const hat=mesh(new THREE.ConeGeometry(.114,.2,14),std(0x479d87),0,.185,0,catParts.head,false);
+const cushion=mesh(new THREE.CylinderGeometry(.39,.4,.072,26),std(0xa25f40),0,0,0,scene,false);
+const ears=catParts.head.children.filter(o=>o!==hat&&o.geometry?.type==='ConeGeometry');
+function setDen(el){
+ const bar=el('div','quick');
+ for(const [key,label] of [['catHat','Gorro'],['catHide','Escondite'],['catFriend','Pajarito']])preference(bar,key,label,key!=='catHat');
+ for(const [i,label] of ['Rincón de miel','Rincón de bosque','Rincón de mora'].entries())
+   el('button',save.den===i?'main':'',label,bar).onclick=()=>{save.den=i;persist();openSheet('album')};
+}
+function lifeFrame(dt){
+ sunRoom.visible=openingIndex===0&&perf.level<2&&!LOW_POWER;
+ if(sunRoom.visible)motes.position.set(.14*Math.sin(clock*.28),.25*Math.sin(clock*.42),.09*Math.cos(clock*.28));
+ if(openingIndex===0)renderer.toneMappingExposure=lerp(renderer.toneMappingExposure,1.03+.09*clamp(camera.position.z/9,0,1),1-Math.exp(-2*dt));
+ film.uniforms.motion.value=!calm.matches&&state==='roll'&&perf.level===0?clamp(Math.abs(S.v[2])*.0009,0,.008):0;
+ const win=state==='end'&&campaignTargetReached&&mode==='level'&&!reel;
+ hat.visible=!!save.catHat;
+ cushion.visible=cat.visible;cushion.position.set(-STAIR_W/2+.42,-NUM_STEPS*STEP_H+.013,END_Z-.65);
+ cushion.material.color.setHex([0xca8340,0x26866b,0x984976][save.den]||0xca8340);
+ miloTag.material.color.copy(cushion.material.color);
+ buddy.visible=cat.visible&&save.catFriend!==false;
+ const t=calm.matches?0:clock;
+ buddy.position.copy(cushion.position);buddy.position.x+=.58+.12*Math.sin(t);
+ buddy.position.y+=.17+Math.max(0,Math.sin(t*2))*(win?.7:.14);
+ wing.rotation.z=Math.sin(t*16);wing.scale.x=1.38;
+ if(state==='aim'&&!drag&&clock-idleSince>4&&clock-idleSince<8&&buddy.visible)catParts.head.rotation.y=-.85;
+ for(const e of ears)e.rotation.z=-e.position.x*4+Math.sin(t*9)*Math.pow(Math.max(0,Math.cos(t*1.3)),9)*.31;
+ if(!calm.matches&&win)cat.position.y+=Math.abs(Math.sin(endT*6))*.32;
+ if(save.catHide!==false&&state==='roll'&&S.p[2]>9&&S.p[0]<-.65)cat.position.x-=.84;
+ if(bottle.userData.cut){
+   const plane=bottle.userData.cut;
+   plane.normal.set(1,0,0).applyQuaternion(bottle.quaternion);
+   plane.constant=BOTTLES[cur.bottle].len*.36-plane.normal.dot(bottle.position);
+ }
+}
+function chipNeck(b){
+ if(bottle.userData.cut||GLASS[cur.bottle].opaque)return;
+ S.leaking=true;
+ const cut=bottle.userData.cut=new THREE.Plane();
+ bottle.traverse(o=>{
+   if(!o.material)return;
+   o.material.clippingPlanes=[...(o.material.clippingPlanes||[]),cut];o.material.needsUpdate=true;
+ });
+ const m=new THREE.Group();fx.add(m);
+ mesh(new THREE.CylinderGeometry(b.r*.41,b.r*.46,b.len*.15,16,1,true),std(0x9ed9cc,.14),0,0,0,m,false);
+ mesh(new THREE.CylinderGeometry(b.r*.46,b.r*.46,b.len*.065,16),std(0xe8c170,.26),0,b.len*.094,0,m,false);
+ m.position.set(-b.len*.43,0,0).applyQuaternion(bottle.quaternion).add(bottle.position);
+ m.quaternion.copy(bottle.quaternion);m.rotateZ(Math.PI/2);
+ debris.push({m,v:new THREE.Vector3(...S.v).multiplyScalar(.65).add(new THREE.Vector3(-.62,1,.3)),w:new THREE.Vector3(5,1,7)});
 }

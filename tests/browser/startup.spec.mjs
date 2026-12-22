@@ -38,6 +38,7 @@ test('arranca con render WebGL y recupera la escena al recargar', async ({ page 
       gameAvailable: !!window.__game,
     };
   });
+  console.log('Chrome metrics',JSON.stringify(await page.evaluate(()=>({ready:window.PulsoMetrics.readyMs,heap:performance.memory?.usedJSHeapSize,bytes:performance.getEntriesByType('resource').reduce((s,r)=>s+r.transferSize,0)}))));
   expect(metrics.startupMs).toBeLessThan(budgetMs);
   expect(errors, errors.join('\n')).toEqual([]);
 
@@ -132,5 +133,26 @@ test('taller, cuatro jugadores y arranque sin red',async({page,context})=>{
     await page.waitForFunction(()=>window.__pulsoGameReady===true);
     await expect(page.locator('#pulso-startup-recovery')).toHaveCount(0);
   }finally{await context.setOffline(false)}
+  expect(errors).toEqual([]);
+});
+
+test('editor, tiro ganador de mouse y laboratorio de veinte botellas',async({page,context})=>{
+  test.setTimeout(110000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
+  await page.goto('/milo.html');
+  await expect(page.locator('#route')).toContainText('12 escalones');
+  await page.mouse.move(860,350);await page.mouse.down();await page.mouse.move(860,380);await page.mouse.up();
+  await expect(page.locator('#link')).toBeEnabled({timeout:55000});
+  await page.locator('#link').click();
+  await expect(page.locator('#link')).toHaveText('¡Copiado!');
+  const url=await page.evaluate(()=>navigator.clipboard.readText());
+  await page.goto(url);
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('Reto privado');
+  await expect(page.locator('#controls input').first()).toBeDisabled();
+  await page.goto('/milo.html?lab');
+  const count=page.getByLabel('Botellas',{exact:true});await count.fill('20');await count.blur();
+  await page.locator('#view').click();await expect(page.locator('#view')).toHaveText('Seguir botella');
   expect(errors).toEqual([]);
 });

@@ -124,6 +124,8 @@ function dewTex() {
   if (dew) return dew;
   dew = canvasTex(512, 512, (c) => {
     c.fillStyle = 'rgb(128,128,255)'; c.fillRect(0, 0, 512, 512);
+    c.strokeStyle='rgba(92,146,235,.52)';c.lineWidth=.55;
+    for(let i=0;i<83;i++){const x=rand(0,512),y=rand(0,512);c.beginPath();c.moveTo(x,y);c.lineTo(x+rand(2,24),y+rand(-3,3));c.stroke()}
     for (let i = 0; i < 700; i++) { const x = rand(0, 512), y = rand(0, 512), r = Math.pow(Math.random(), 3) * 7 + 1.5;
       const g = c.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, 'rgb(60,190,220)'); g.addColorStop(.5, 'rgb(128,128,255)'); g.addColorStop(1, 'rgb(195,65,220)');
       c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
@@ -132,6 +134,7 @@ function dewTex() {
   return dew;
 }
 function buildBottle(id) {
+  bottle.userData.cut=null;
   const o = makeBottle(bottle, id, contentOf(id), liqPlane);
   if (roomRT) {
     bottle.traverse((m) => { if (m.isMesh && (m.material.metalness > .5 || m.material.transmission > 0)) { m.material.envMap = roomRT.texture; m.material.envMapIntensity = m.material.transmission > 0 ? 1 : 1.5; } });
@@ -160,6 +163,13 @@ function addCrack() {
     return b.r*1.018;
   }
   const point=(x,a)=>{const r=radiusAt(x);return new THREE.Vector3(x,Math.cos(a)*r,Math.sin(a)*r);};
+  if(x0>b.len*.32){
+    for(let j=0;j<32;j++)pts.push(point(b.len*.425,j*Math.PI/16),point(b.len*.425,(j+1)*Math.PI/16));
+  }else if(x0< -b.len*.29&&integrity<=65)chipNeck(b);
+  else for(let j=0;j<15;j++){
+    const u=j/15,v=(j+1)/15;
+    pts.push(point(b.len*(u*.52-.28),a0+.08*Math.sin(j*4)),point(b.len*(v*.52-.28),a0+.08*Math.sin((j+1)*4)));
+  }
   for(let br=0;br<branches;br++){
     let x=x0,a=a0;const dir=br*Math.PI*2/branches+rand(-.2,.2);
     for(let i=0;i<segments;i++){

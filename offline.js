@@ -1,6 +1,9 @@
 const shell=[
   "index.html",
   "curvas.html",
+  "milo.html",
+  "engine/lab.js",
+  "engine/lab-run.mjs",
   "app.webmanifest",
   "marca.svg",
   "cinematic-experience.js",
@@ -45,7 +48,7 @@ const shell=[
   "startup-guard.js",
   "vendor/three-bundle.js"
 ];
-const cacheName='pulso-fino-shell-1';
+const cacheName='pulso-fino-shell-2';
 const paths=new Set(shell.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(cacheName).then(c=>c.addAll([...paths])));

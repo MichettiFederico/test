@@ -412,11 +412,15 @@ const bloom = !FULL_EFFECTS ? null : new UnrealBloomPass(new THREE.Vector2(inner
 if (bloom) composer.addPass(bloom);
 if (composer) composer.addPass(new OutputPass());
 const film = new ShaderPass({
-  uniforms:{ tDiffuse:{ value:null }, time:{ value:0 }, tint:{ value:new THREE.Color(1, 1, 1) }, sat:{ value:1 } },
+  uniforms:{ motion:{value:0}, tDiffuse:{ value:null }, time:{ value:0 }, tint:{ value:new THREE.Color(1, 1, 1) }, sat:{ value:1 } },
   vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader:`uniform sampler2D tDiffuse; uniform float time, sat; uniform vec3 tint; varying vec2 vUv;
+  fragmentShader:`uniform sampler2D tDiffuse; uniform float time, sat, motion; uniform vec3 tint; varying vec2 vUv;
     void main(){ vec2 d = vUv - .5; float r = dot(d, d); vec2 o = d * r * .006;
       vec3 c = vec3(texture2D(tDiffuse, vUv + o).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - o).b);
+      if(motion>0.0){
+        vec2 dir=d*motion;
+        c=mix(c,(texture2D(tDiffuse,vUv-dir).rgb+texture2D(tDiffuse,vUv+dir).rgb)*.5,smoothstep(.02,.24,r)*.58);
+      }
       c = mix(vec3(dot(c, vec3(.299, .587, .114))), c, sat) * tint;
       c = mix(c, c * c * (3.0 - 2.0 * c), .22);
       c *= 1.0 - smoothstep(.2, .66, r) * .42;

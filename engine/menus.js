@@ -264,7 +264,7 @@ function updateFireworks(dt) {
   });
 }
 let braking = false;
-$('gl').addEventListener('pointerdown', () => { intro = null; if (state === 'roll'&&!paused) { braking = true; if (brakeLeft > 0) navigator.vibrate?.(15); } });
+$('gl').addEventListener('pointerdown', (e) => { intro = null; if (e.button===2&&state === 'roll'&&!paused) { braking = true; if (brakeLeft > 0) navigator.vibrate?.(15); } });
 for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { braking = false; });
 addEventListener('keydown', (e) => { if (!paused && state === 'roll' && ['s', 'arrowdown'].includes(e.key.toLowerCase())) braking = true; });
 addEventListener('keyup', (e) => { if (['s', 'arrowdown'].includes(e.key.toLowerCase())) braking = false; });

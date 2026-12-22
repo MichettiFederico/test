@@ -351,8 +351,15 @@ addEventListener('keydown',e=>{
   hud();
 });
 addEventListener('keyup',e=>{if(e.code==='Space')release()});
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;document.body.classList.remove('photo');$('result').hidden=false;$('title').textContent='Recuperando gráficos…';$('detail').textContent='Si tarda, recargá la página.'});
-canvas.addEventListener('webglcontextrestored',()=>{lost=false;quality=.75;resize();reset();});
+let beforeLoss;
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();
+  beforeLoss={hidden:$('result').hidden,title:$('title').textContent,detail:$('detail').textContent};
+  lost=true;document.body.classList.remove('photo');$('result').hidden=false;$('title').textContent='Recuperando gráficos…';$('detail').textContent='Si tarda, recargá la página.'});
+canvas.addEventListener('webglcontextrestored',()=>{lost=false;quality=.75;resize();
+  if(beforeLoss){
+    $('result').hidden=beforeLoss.hidden;$('title').textContent=beforeLoss.title;$('detail').textContent=beforeLoss.detail;
+    beforeLoss=null;
+  }});
 const sparks=Array.from({length:18},()=>shape(scene,ball,amber,0,0,0,.041,.055,.018));
 function tick(){
   if(Boolean(inputs.keys.length%2)!==braking)inputs.keys.push(stepNumber);

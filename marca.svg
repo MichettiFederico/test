@@ -3,4 +3,6 @@
 <rect width="512" height="512" fill="#0a2420" rx="108"/>
 <path d="M48 284h101v62h104v62h166" fill="none" stroke="#ffe3a1" stroke-width="23" stroke-linejoin="round" stroke-linecap="round"/>
 <g transform="rotate(30 256 215)"><path d="M122 118h143q45 0 66 38l19 12h53v58h-53l-19 12q-21 38-66 38H122q-28 0-28-28V146q0-28 28-28" fill="url(#b)" stroke="#baffed" stroke-width="10"/>
-<path d="M194 124h70v146h-70zM394 155h31v84h-31z" fill="#ffce74"/><path d="M130 148h39" stroke="white" stroke-width="13" stroke-linecap="round"/></g></svg>
+<path d="M194 124h70v146h-70zM394 155h31v84h-31z" fill="#ffce74"/><path d="M130 148h39" stroke="white" stroke-width="13" stroke-linecap="round"/></g>
+<g fill="#e8c170" stroke="#0a2420" stroke-width="8"><path d="M305 322l3-74 45 31q28-8 54 2l43-30 3 77q0 57-74 57t-74-63Z"/></g>
+<path d="M332 320q11-15 22 0m50 0q11-15 22 0m-59 19q12 13 24 0" fill="none" stroke="#0a2420" stroke-width="9" stroke-linecap="round"/></svg>

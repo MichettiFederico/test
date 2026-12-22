@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><title>Milo · Pulso Fino</title><link rel="icon" href="./marca.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a2420;color:#fff2d3;font:15px system-ui;display:grid;grid-template-columns:330px auto;height:100vh}
+aside{padding:22px 20px;overflow:auto;scrollbar-color:#386258 #0a2420;border-right:1px solid #ffffff21}h1{font-size:25px;margin:8px 0}h2{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#e8c170;margin-top:24px}
+a{color:#78e4af;text-decoration:none}label,nav,header{display:flex;align-items:center;gap:7px;justify-content:space-between}nav{margin:18px 0}label{font-size:13px;padding:8px 0;border-bottom:1px solid #ffffff12}
+button,select,input{border:1px solid #78e4af33;border-radius:10px;background:#163c35;padding:8px;color:#fff2d3;font:inherit;accent-color:#e8c170;cursor:pointer}
+input{width:72px}select{max-width:153px}button:hover,a:hover{color:#e8c170}button:disabled{opacity:.45;cursor:default}
+main{position:relative;overflow:hidden}canvas{display:block;cursor:grab}canvas:active{cursor:grabbing}
+section,footer{position:absolute;left:50%;transform:translateX(-50%);padding:12px 20px;background:#0a2420ec;border:1px solid #ffe8b732;border-radius:18px;text-align:center;width:max-content;max-width:94%;box-shadow:0 10px 44px #061c1855}
+section{top:18px;pointer-events:none}footer{bottom:18px}strong{display:block;font-size:20px;margin:3px 0;color:#e8c170}small{color:#d4e8d9}#retry{background:#e8c170;color:#0a2420;font-weight:bold}summary{cursor:pointer;margin-top:20px}
+</style>
+<aside><header><a href="./">‹ Pulso Fino</a><img width="46" src="./marca.svg" alt="Milo"></header>
+<h1 id="title">Editor de niveles</h1><nav><a href="./milo.html">Editor</a><a href="?lab">Laboratorio de Milo</a></nav>
+<div id="controls"></div><button id="clear">Restablecer</button></aside>
+<main><canvas id="stage"></canvas><section><small id="route"></small><strong id="message">Arrastrá hacia abajo y soltá</strong><small>Mové el mouse hacia los lados para apuntar · Mantené el botón derecho para frenar</small></section>
+<footer><button id="retry">Otra vez</button> <button id="view">Vista general</button> <button id="link" disabled>Superá el nivel para compartir</button></footer></main>
+<script src="./vendor/three-bundle.js"></script><script type="module" src="./engine/lab.js"></script></html>

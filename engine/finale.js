@@ -414,6 +414,7 @@ function autoQuality(dt) {
 function frame(now) {
   requestAnimationFrame(frame);
   if (document.hidden || paused) { last = now; accum = 0; return; }
+  if(save.fps&&now-last<1000/save.fps-1)return;
   autoQuality((now - last) / 1000);
   const raw = Math.min((now - last) / 1000, .05); last = now; clock += raw;
   if (slowT > 0) { slowT -= raw; if (slowT <= 0) timeScale = 1; }
@@ -493,7 +494,7 @@ function frame(now) {
   $('midretry').classList.toggle('hide', !canMidRetry());
   pitFrame(clock);
   film.uniforms.time.value = clock % 10;
-  guideFrame();directorFrame();
+  guideFrame();directorFrame();lifeFrame(raw);
   if(renderGate.ready()){
     const turn=opening[openingIndex]?.turn;
     const restore=turn && alignTrack(turn);
