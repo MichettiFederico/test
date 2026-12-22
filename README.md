@@ -8,6 +8,16 @@
 
 Con el botón izquierdo, arrastrá hacia abajo para cargar fuerza y hacia los costados para apuntar. Soltá para lanzar. Mantené el botón derecho para frenar. Podés pausar durante la bajada.
 
+### Taller, duelo y opciones
+
+- **Taller y juego libre** permite probar botellas, color, sello, etiqueta y acabado. Elegí una carga entre 20 y 90 %. La cerámica y el metal son opacos. La botella dorada se desbloquea para la colección al superar el nivel 72. El taller permite probarla antes.
+- En el taller hay plataformas oscilantes, cintas, tablas que ceden sobre un escalón y dos carriles. El dorado da puntos extra. Las superficies y los objetos interactivos usan la simulación del tiro. La línea de ayuda solo estima el recorrido inicial.
+- **Duelo local** admite de dos a cuatro personas con el mismo mouse. Cada una elige su botella y hace cinco tiros. Se juega en una misma casa con el líquido predeterminado. El objetivo es sumar por integridad, distancia al centro y monedas.
+- **Opciones** permite activar freno progresivo, protección durante los 130 ms posteriores al inicio de la frenada, corrección lateral limitada y alto contraste. Hay traducción parcial de la interfaz principal a inglés y portugués. Los nombres y parte de la ayuda siguen en español.
+- La exportación JSON conserva niveles, estrellas, mejores puntuaciones, monedas, desbloqueos y álbum. Al importar, se combinan las marcas más altas. El diseño, las preferencias y las trayectorias se mantienen en el navegador de origen.
+- Los retos incluyen una muestra comprimida de la posición del rival. La rotación es ilustrativa. Solo se comparten coordenadas de la partida, botella, nivel y distancia.
+- La aplicación prepara una copia local tras el primer inicio en HTTPS o localhost. Esperá a que se complete la instalación del service worker antes de desconectar la red. Se requiere WebGL. Los navegadores compatibles ofrecen la instalación desde el menú. Compartir enlaces y enviar reportes requieren conexión.
+
 ### Campaña de 72 niveles
 
 - Las primeras diez bajadas recorren la cabaña del río, la cocina, la chimenea, la casa de los abuelos, la tormenta, la mansión de cristal, los juguetes, la biblioteca, la casa del árbol y la mansión del reloj. Las curvas de los niveles 5 y 8 usan distancia sobre el recorrido y desplazamiento lateral. El desvío en curva es una aproximación de juego.

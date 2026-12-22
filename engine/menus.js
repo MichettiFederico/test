@@ -65,7 +65,7 @@ function openSheet(kind, goingBack = false) {
     });
   }
   if (kind === 'home') {
-    head('Pulso Fino');
+    head('Pulso Fino');menuTools(kind,el,head,sh);
     const options=el('div','quick');
     preference(options,'showBest','Fantasma',true);
     preference(options,'autoReplay','Repetir dianas perfectas',false);
@@ -113,7 +113,8 @@ function openSheet(kind, goingBack = false) {
         closeSheet(); mode = 'free'; dailyContent = null; setup(h.id, save.ownB.includes(cur.bottle) ? cur.bottle : 'kids');
       }, false, houseThumb(h.id), !own); });
     else if (tab === 'bottles') Object.values(BOTTLES).forEach((b) => { const own = save.ownB.includes(b.id);
-      card(g, b.name, `${b.brk > 8 ? 'Resistente' : b.brk > 6.5 ? 'Delicada' : 'Muy frágil'} · ${own ? 'Jugar' : `🔒 ${BOTTLE_PRICE[b.id]}`}`, mode === 'free' && cur.bottle === b.id, () => {
+      card(g, b.name, `${b.brk > 8 ? 'Resistente' : b.brk > 6.5 ? 'Delicada' : 'Muy frágil'} · ${own ? 'Jugar' : b.id==='gold'?'Nivel 72':`🔒 ${BOTTLE_PRICE[b.id]}`}`, mode === 'free' && cur.bottle === b.id, () => {
+        if(!own&&b.id==='gold'){toast('Completá el nivel 72');return}
         if (!own) { if (buy(BOTTLE_PRICE[b.id], save.ownB, b.id, b.name)) { hud(); openSheet('shop'); } return; }
         closeSheet(); mode = 'free'; dailyContent = null; setup(save.ownH.includes(cur.house) ? cur.house : 'cabin', b.id);
       }, false, bottleThumb(b.id), !own); });
@@ -129,6 +130,7 @@ function openSheet(kind, goingBack = false) {
     Object.entries(ACH).forEach(([k, [t, d]]) => card(g, (save.ach.includes(k) ? '★ ' : '') + t, d, save.ach.includes(k), null));
     el('p', 'small', `Bajadas: ${save.wins} · Botellas rotas: ${save.breaks}`);
   }
+  if(['preferences','party','workshop','album'].includes(kind))menuTools(kind,el,head,sh);
   if(kind==='shop'&&tab==='bottles')displayCase(sh);
   $('modal').classList.remove('hide');
 }
@@ -263,10 +265,12 @@ for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, ()
 addEventListener('keydown', (e) => { if (!paused && state === 'roll' && ['s', 'arrowdown'].includes(e.key.toLowerCase())) braking = true; });
 addEventListener('keyup', (e) => { if (['s', 'arrowdown'].includes(e.key.toLowerCase())) braking = false; });
 function brakeStep() {
-  if (!braking || doom || brakeLeft <= 0) return;
+  if(!braking){S.brakeAt=undefined;return}
+  if(doom||brakeLeft<=0)return;
+  S.brakeAt??=S.t;
   brakeLeft = Math.max(0, brakeLeft - DT);
   fx3.helped = true;
-  const k = Math.exp(-2.6 * DT);
+  const k = Math.exp(-(save.progressive?1.25+Math.min(3,(S.t-S.brakeAt)*4.5):2.6)*DT);
   S.v[0] *= k; S.v[2] *= k; S.w = S.w.map((q) => q * k);
 }
 $('photoBtn').onclick = (e) => {
@@ -454,10 +458,10 @@ function startDoom(energy=1) {
 function juiceReset() {
   doom = null; puff.n = 2; puff.cd = 0; puff.slosh = 0; puff.t = 9;
   fx2 = { edge:0, edgeStep:-2, edges:0, slow:false, wall:false, bounce:0, bestBounce:0, wasAir:false, gems:0, lastCrack:-9 };
-  mod = rollMod();
+  mod = mode==='free'&&save.track?null:rollMod();
   LANE.side = (variant + Object.keys(HOUSES).indexOf(cur.house)) % 2 ? -1 : 1;
   lane.scale.x = LANE.side;
-  lane.visible = !['level', 'daily', 'duel'].includes(mode);
+  lane.visible = !['level', 'daily', 'duel'].includes(mode)&&!(mode==='free'&&save.track);
   gems.forEach((g) => g.visible = true);
   ideasReset();
   standProps(); placeRecord(); chips(); calcZones();

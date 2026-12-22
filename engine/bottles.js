@@ -15,7 +15,7 @@ const bottle = new THREE.Group(); scene.add(bottle);
 let breakLabel=null, liquid = null, glassMat = null, cracks = [], profPts = [];
 const liqPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
 let previewC = null;
-const contentOf = (id) => previewC || (mode === 'daily' && dailyContent) || (mode === 'level' || mode === 'extreme' ? DEFAULT_CONTENT[id] : save.content[id]) || DEFAULT_CONTENT[id];
+const contentOf = (id) => previewC || (mode === 'daily' && dailyContent) || (mode === 'level' || mode === 'extreme' || mode === 'duel' ? DEFAULT_CONTENT[id] : save.content[id]) || DEFAULT_CONTENT[id];
 let sandTex = null;
 function makeBottle(group, id, contentId, plane) {
   const geometries = new Set(), materials = new Set(), textures = new Set();
@@ -46,10 +46,16 @@ function makeBottle(group, id, contentId, plane) {
     glass.color.set(g.tint);
     glass.opacity=.24;
   }
-  mesh(new THREE.LatheGeometry(pts, LOW_POWER ? 28 : 56), glass, 0, 0, 0, pivot);
+  const design=bottleStyle();
+  if(design){
+    glass.color.set(design.tint);
+    if(design.finish==='steel'){glass.transmission=0;glass.metalness=.76;glass.opacity=1}
+    if(design.finish==='frost')glass.roughness=.78;
+  }
+  mesh(new THREE.LatheGeometry(pts,id==='square'?4:LOW_POWER ? 28 : 56), glass, 0, 0, 0, pivot);
   if (!g.opaque && !g.metal && cont.color !== null) {
-    const inner = [new THREE.Vector2(.001,-b.len*.44),new THREE.Vector2(b.r*.875,-b.len*.44),
-      ...pts.filter(p=>p.y> -b.len*.43&&p.y<b.len*.46).map(p=>new THREE.Vector2(p.x*.92,p.y)),
+    const inner = [new THREE.Vector2(.001,-b.len*.44),new THREE.Vector2(b.r*(id==='square'?.65:.875),-b.len*.44),
+      ...pts.filter(p=>p.y> -b.len*.43&&p.y<b.len*.46).map(p=>new THREE.Vector2(p.x*(id==='square'?.68:.92),p.y)),
       new THREE.Vector2(.001,b.len*.45)];
     if(contentId==='sand'){
       if(!sandTex)sandTex=canvasTex(256,256,c=>{
@@ -66,9 +72,9 @@ function makeBottle(group, id, contentId, plane) {
   }
   const [bg0, fg0, title, sub] = skin.id === 'expreso' ? [...skin.label, 'NEÓN', 'TOKIO · 05'] : g.label, [bg, fg] = skin.label || [bg0, fg0];
   const lab = canvasTex(1024, 384, (c, w, h) => {
-    c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = fg; c.lineWidth = 7; c.strokeRect(20, 20, w - 40, h - 40); c.lineWidth = 2; c.strokeRect(36, 36, w - 72, h - 72);
-    c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (const x of [w * .25, w * .75]) { c.font = '800 92px Fraunces, Georgia, serif'; c.fillText(title, x, h * .43,w*.43); c.font = '700 30px Nunito, sans-serif'; c.fillText(sub, x, h * .7,w*.43); }
+    c.fillStyle = design?.ink||bg; c.fillRect(0, 0, w, h); c.strokeStyle = fg; c.lineWidth = 7; c.strokeRect(20, 20, w - 40, h - 40); c.lineWidth = 2; c.strokeRect(36, 36, w - 72, h - 72);
+    c.fillStyle = design?'#fffde7':fg; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const x of [w * .25, w * .75]) { c.font = '800 92px Fraunces, Georgia, serif'; c.fillText(design?.name||title, x, h * .43,w*.43); c.font = '700 30px Nunito, sans-serif'; c.fillText(design?.sticker||sub, x, h * .7,w*.43); }
     for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(90,60,30,${Math.random() * .09})`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
   });
   const labLen = b.len * (id === 'perfume' ? .23 : .25);
@@ -89,11 +95,11 @@ function makeBottle(group, id, contentId, plane) {
   const labelProfile=Array.from({length:17},(_,i)=>{
     const y=lerp(low,high,i/16);return new THREE.Vector2(radiusAt(y)+.0015,y);
   });
-  mesh(new THREE.LatheGeometry(labelProfile,LOW_POWER?28:56),std(0xffffff,.48,0,{map:lab}),0,0,0,pivot);
-  const cap = std(skin.cap ?? g.cap, .32, id === 'kids' ? 0 : .75);
+  mesh(new THREE.LatheGeometry(labelProfile,id==='square'?4:LOW_POWER?28:56),std(0xffffff,.48,0,{map:lab}),0,0,0,pivot);
+  const cap = std(design?.cap ?? skin.cap ?? g.cap, .32, id === 'kids' ? 0 : .75);
   const cr = b.r * (id === 'thermos' ? .66 : .47), ch = b.len * (id === 'perfume' ? .15 : .08);
   mesh(new THREE.CylinderGeometry(cr * .94, cr, ch, 32), cap, 0, b.len * .5 + ch * .3, 0, pivot);
-  const trim = std(skin.cap ?? g.cap,.22,.5);
+  const trim = std(design?.cap ?? skin.cap ?? g.cap,.22,.5);
   mesh(new THREE.CylinderGeometry(cr*.99,cr*.99,ch*.105,32),trim,0,b.len*.5-ch*.31,0,pivot);
   if(!g.metal){
     const heel=new THREE.TorusGeometry(b.r*.966,b.r*.032,6,LOW_POWER?24:48);
@@ -132,7 +138,7 @@ function buildBottle(id) {
     coinMat.envMap = roomRT.texture; coinMat.envMapIntensity = 1.6; coinMat.needsUpdate = true;
   }
   // gotitas de condensación en las bebidas frías con gas
-  if (!GLASS[id].opaque && !GLASS[id].metal) { o.glassMat.normalMap = dewTex(); o.glassMat.normalScale.set(.22, .22); o.glassMat.roughness = .07; }
+  if (!GLASS[id].opaque && !GLASS[id].metal) { o.glassMat.normalMap = dewTex(); o.glassMat.normalScale.set(.22, .22); if(!bottleStyle())o.glassMat.roughness = .07; }
   liquid = o.liquid; glassMat = o.glassMat; profPts = o.profPts; cracks = [];
 }
 function addCrack() {

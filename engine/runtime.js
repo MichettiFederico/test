@@ -46,6 +46,10 @@ for (const [id, [name, tex, friction, restitution, roll, impact, price, rev, hz]
   LOOK[id] = { wall:'#333', low:'#444', riser:'#555', trim:'#999', sky:'#111', sun:0xffffff, art:['#f55','#5f5','#55f'], rev, hz };
 }
 const GLASS = {
+  square:{tint:0x66ebcc,dist:3,fill:.56,cap:0x21595c,label:['#b1ebe0','#143f39','CUBO','agua'],f:[450,840,1040],dec:.21},
+  rubber:{opaque:true,tint:0xfe7062,dist:2,fill:.5,cap:0x307573,label:['#fcc456','#482220','POP','goma'],f:[118,205,380],dec:.055},
+  ice:{tint:0x9ddafe,dist:1.8,fill:.9,cap:0x91eefe,label:['#e3faff','#296091','GLACIAR','hielo'],f:[850,1350,1900],dec:.25},
+  gold:{metal:true,tint:0xffc552,dist:3,fill:.55,cap:0x123931,label:['#123931','#ffd78a','ORO','72'],f:[700,1250,1900],dec:.4},
   ceramic:{opaque:true,tint:0x3970a4,dist:1,fill:.62,cap:0xf3d283,label:['#eee6db','#24467a','AZUL','cerámica'],f:[580,970,1620],dec:.15},
   emerald:{tint:0x0b935e,dist:1.55,fill:.57,cap:0xf5c76a,label:['#103d37','#efdb97','ESMERALDA','edición especial'],f:[820,1390,2390],dec:.32},
   kids:     {tint:0xcdeeff, dist:5, liq:0x6fdc6a, fill:.55, cap:0xffd23f, label:['#fff4c2','#e4572e','KIDS POP','limonada'], f:[420,730,1100], dec:.09},
@@ -85,7 +89,7 @@ const LEVEL_NAMES = [
   'Pasillo secreto','La casa del gato','Noche de tormenta','Piso encerado','Vuelta de tuerca','El gran salón',
   'Escalera de caracol','Desafío de cristal','La biblioteca','Ritmo de vértigo','Puertas abiertas','Último descanso'
 ];
-const DEFAULT_CONTENT = { ceramic:'water', emerald:'water', bomb:'water', brick:'water', wonky:'soda', kids:'juice', thermos:'water', wine:'wine', champagne:'champ', beer:'lager', thin:'juice', perfume:'scent' };
+const DEFAULT_CONTENT = { square:'water', rubber:'water', ice:'water', gold:'juice', ceramic:'water', emerald:'water', bomb:'water', brick:'water', wonky:'soda', kids:'juice', thermos:'water', wine:'wine', champagne:'champ', beer:'lager', thin:'juice', perfume:'scent' };
 const levelPairs = [...new Set(Object.keys(REFS).filter(k => { const [h,b,phys] = k.split('_'); return phys === CONTENTS[DEFAULT_CONTENT[b]]?.phys; }).map(k => { const a = k.split('_'); return a[0] + '_' + a[1]; }))];
 const parsedPairs = levelPairs.map(k => { const [house, bottle] = k.split('_'); return {house, bottle}; }).filter(x => HOUSES[x.house] && BOTTLES[x.bottle] && !['rio','beach'].includes(x.house));
 if (parsedPairs.length) {
@@ -116,7 +120,7 @@ function unlockExpress(){
 }
 unlockExpress();
 const HOUSE_PRICE = { carpet:0, cabin:30, beach:50, loft:80, dojo:110, marble:150, castle:200, springfield:260, hogwarts:320, paris:300, tokyo:280, newyork:310, egypt:340, rio:290 };
-const BOTTLE_PRICE = { ceramic:105, emerald:180, bomb:220, brick:300, wonky:190, kids:0, thermos:25, wine:40, champagne:70, beer:90, thin:130, perfume:170 };
+const BOTTLE_PRICE = { square:120, rubber:140, ice:160, ceramic:105, emerald:180, bomb:220, brick:300, wonky:190, kids:0, thermos:25, wine:40, champagne:70, beer:90, thin:130, perfume:170 };
 for (const [id, v] of Object.entries(NEW_PLACES)) HOUSE_PRICE[id] = v[6];
 delete HOUSE_PRICE.carpet; delete HOUSE_PRICE.rio; delete HOUSE_PRICE.beach; HOUSE_PRICE.cabin = 0;
 const HOUSE_IDS = Object.keys(HOUSES).filter(h => !['carpet','rio','beach'].includes(h));
@@ -296,7 +300,12 @@ const audio = {
     const t = this.ctx.currentTime, g = GLASS[bottle], v = clamp(k, .08, 1.1);
     const soft = (house === 'carpet' ? .35 : house === 'dojo' ? .55 : 1) * (mode === 'zen' ? .55 : 1);
     this.surface(house, v, pan);
-    g.f.forEach((f, i) => this.tone(f * rand(.985, 1.015), t, g.dec * ring / (i + 1) * (.5 + v * .6), v * .2 * soft / (i + 1), 'sine', pan));
+    const resonance=mode==='free'?1.22-fillRatio()*.4:1;
+    if(v>.32){
+      const echo=house==='castle'||house==='marble'?.14:.055;
+      this.tone(g.f[0]*resonance,t+echo,.22,.038*v*soft,'sine',-pan*.55);
+    }
+    g.f.forEach((f, i) => this.tone(f * resonance * rand(.985, 1.015), t, g.dec * ring / (i + 1) * (.5 + v * .6), v * .2 * soft / (i + 1), 'sine', pan));
     this.burst(t, .07 + (1 - soft) * .08, v * .55, house === 'carpet' ? 350 : LOOK[house].hz, 'lowpass', pan);
     this.tone(95, t, .12, v * .3, 'sine', pan, false);
     if (ph !== 'empty' && ph !== 'sand' && v > .3) this.burst(t + .03, .18, v * .12, 700, 'bandpass', pan);

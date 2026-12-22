@@ -17,6 +17,10 @@ const HOUSES = {
   rio: { id:'rio', name:'Río de Janeiro', tex:'beach', friction:0.64, restitution:0.2, roll:0.056, impact:0.9, bonus:330 }
 };
 const BOTTLES = {
+  square:{id:'square',name:'Cuadrada',mass:.85,r:.15,len:.62,brk:7.9},
+  rubber:{id:'rubber',name:'Goma',mass:.55,r:.15,len:.65,brk:12.1},
+  ice:{id:'ice',name:'Glaciar',mass:1.4,r:.16,len:.68,brk:8},
+  gold:{id:'gold',name:'Dorada',mass:.42,r:.145,len:.60,brk:9},
   ceramic:{id:'ceramic',name:'Cerámica azul',mass:1.32,r:.16,len:.65,brk:7.4},
   emerald:{id:'emerald',name:'Esmeralda',mass:.78,r:.15,len:.69,brk:8.7},
   kids:     { id:'kids',     name:'Plástico · Kids',    mass:0.42, r:0.145, len:0.60, brk:9.0 },
@@ -392,7 +396,7 @@ function effective(houseId, bottleId, contentId) {
   const h = HOUSES[houseId], c = PHYS[CONTENTS[contentId].phys];
   return {
     b: { ...BOTTLES[bottleId], vk: c.vk },
-    h: { ...h, restitution: h.restitution * c.rest, roll: h.roll * c.roll, impact: h.impact * c.imp }
+    h: { ...h, restitution: h.restitution * c.rest * (bottleId==='rubber'?1.85:bottleId==='ice'?.65:1), roll: h.roll * c.roll, impact: h.impact * c.imp }
   };
 }
 

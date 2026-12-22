@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 const html=readFileSync('index.html','utf8');
-const parts=['engine/physics.js','data/trajectory-reference.js','engine/runtime.js','engine/scenarios.js','engine/bottles.js','engine/gameplay.js','data/thumbnail-assets.js','engine/menus.js','engine/environments.js','data/pit-campaign.js','engine/campaign.js','engine/finale.js'];
+const parts=['engine/physics.js','data/trajectory-reference.js','engine/runtime.js','engine/scenarios.js','engine/bottles.js','engine/gameplay.js','data/thumbnail-assets.js','engine/menus.js','engine/environments.js','data/pit-campaign.js','engine/campaign.js','engine/studio.js','engine/finale.js'];
 const game=parts.map(p=>readFileSync(p,'utf8')).join('\n');
 for (const [name,re] of [
   ['HTML document',/<!doctype html>/i],

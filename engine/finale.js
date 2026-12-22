@@ -387,7 +387,7 @@ function updateLiquid(dt) {
   }
   const b = BOTTLES[cur.bottle];
   liqPlane.normal.set(slosh.ax,-1,slosh.a).normalize();
-  const level = bottle.position.y + b.r * (GLASS[cur.bottle].fill * 2 - 1) * .8;
+  const level = bottle.position.y + b.r * (Math.max(.03,fillRatio()-(S.spilled||0)) * 2 - 1) * .8;
   liqPlane.constant = -(liqPlane.normal.x * bottle.position.x + liqPlane.normal.y * level + liqPlane.normal.z * bottle.position.z);
   liquid.update(clock);
 }
@@ -451,7 +451,7 @@ function frame(now) {
   else if (state !== 'end') { $('tension').style.opacity = 0; $('danger').style.opacity = 0; }
   const b = BOTTLES[cur.bottle];
   animateHand(clock);
-  updateBalloons(clock); updateCat(raw, clock);
+  updateBalloons(clock);updateCat(raw,clock);miloFrame();showProps(replayT>=0?replayT:S.t+(state==='end'?endT:0));
   for (const f of houseAnim) f(clock);
   flames.forEach((f, i) => f.scale.set(1 + Math.sin(clock * 17 + i) * .12, 1 + Math.sin(clock * 23 + i * 2.3) * .25 + rand(-.08, .08), 1));
   updatePreview(); aim.visible = false;

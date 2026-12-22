@@ -332,7 +332,7 @@ let goldenCount = 0, speedCombo = 1, lastStepAt = 0, hitstop = 0, nearMissUsed =
 let timeScale = 1, slowT = 0, shake = 0, accum = 0, endT = 0, frames = [], replayT = -1, variant = 0, newRound = false, launchT = 0, drag = null, hiStep = 0;
 
 const entry = (h, b) => REFS[h + '_' + b + '_' + CONTENTS[contentOf(b)].phys] || REFS['carpet_' + b + '_' + CONTENTS[contentOf(b)].phys] || REFS['carpet_kids_water'];
-const refOf = (h, b) => { if (mode === 'level' && PITS[levelIdx + 1]) return PITS[levelIdx + 1].ref; const oy = ORIGIN.y, oz = ORIGIN.z, hz = HZ; ORIGIN.y = 0; ORIGIN.z = START_Z; HZ = null; let list; try { list = entry(h, b).list; } finally { ORIGIN.y = oy; ORIGIN.z = oz; HZ = hz; } return list[mode === 'level' ? (Math.floor(levelIdx / 3) % list.length) : variant % list.length]; };
+const refOf = (h, b) => { if(mode==='duel')return PITS[1].ref; if (mode === 'level' && PITS[levelIdx + 1]) return PITS[levelIdx + 1].ref; const oy = ORIGIN.y, oz = ORIGIN.z, hz = HZ; ORIGIN.y = 0; ORIGIN.z = START_Z; HZ = null; let list; try { list = entry(h, b).list; } finally { ORIGIN.y = oy; ORIGIN.z = oz; HZ = hz; } return list[mode === 'level' ? (Math.floor(levelIdx / 3) % list.length) : variant % list.length]; };
 while (save.missions.length < 3) save.missions.push(newMission(save.missions.map((m) => m.id)));
 let style = { pts:0, chain:0, last:-9, air:0, from:0, wall:-9, walls:0, turned:false, list:[] };
 const resetStyle = () => { style = { pts:0, chain:0, last:-9, air:0, from:0, wall:-9, walls:0, turned:false, list:[] }; $('trick').className = ''; };
@@ -394,7 +394,7 @@ function hud() {
   else if (mode === 'tour') { html = `<b>🌍 Gira Mundial</b><div class="small">${HOUSES[cur.house].name} · ${save.stamps.length}/${TOUR.length} sellos</div>`; $('s3l').textContent = 'Intento'; $('s3').textContent = attempts + 1; }
   else if (mode === 'extreme') { const L = XT_LEVELS[xtI]; html = `<b>${L.id}. ${L.name}</b><div class="small">${[L.wname, L.rain && 'lluvia', L.snow && 'nieve', L.wind && 'viento ' + (L.wind > 0 ? '←' : '→'), L.gust && 'ráfagas'].filter(Boolean).join(' · ')}</div>`; $('s3l').textContent = 'Intento'; $('s3').textContent = attempts + 1; }
   else if (mode === 'relay') { html = `<b>🏃 Relevos</b><div class="small">${BOTTLES[cur.bottle].name}</div>`; $('s3l').textContent = 'Botella'; $('s3').textContent = (relay.i + 1) + '/' + RELAY_BOTTLES.length; }
-  else if (mode === 'duel') { html = `<b>⚔️ Turno: Jugador ${duel.turn + 1}</b><div class="small">J1 ${duel.scores[0]} · J2 ${duel.scores[1]}</div>`; $('s3l').textContent = 'Tiro'; $('s3').textContent = Math.min(DUEL_N, duel.shots[duel.turn] + 1) + '/' + DUEL_N; }
+  else if (mode === 'duel') { html = `<b>⚔️ Turno: Jugador ${duel.turn + 1}</b><div class="small">${partyScores()}</div>`; $('s3l').textContent = 'Tiro'; $('s3').textContent = Math.min(DUEL_N, duel.shots[duel.turn] + 1) + '/' + DUEL_N; }
   else if (mode === 'daily') { html = `<b>Desafío del día</b><div class="small">Mejor: ${save.daily[today()].best} pts</div>`; $('s3l').textContent = 'Tiros'; $('s3').textContent = 5 - save.daily[today()].used; }
   else { html = `<b>${mode === 'zen' ? 'Zen' : 'Libre'}</b><div class="small">${HOUSES[cur.house].name}</div>`; $('s3l').textContent = 'Racha'; $('s3').textContent = save.streak; }
   $('info').innerHTML = html;
@@ -654,7 +654,7 @@ function refreshOpeningArt() {
   halo.rotation.x=-Math.PI/2;halo.position.set(target.position.x,y+.028,target.position.z);openingArt.add(halo);
 }
 function reset() {
-  paused=false; braking=false;restoreBest();
+  paused=false; braking=false;restoreBest();idleSince=clock;
   campaignTargetReached = false;
   audio.stopMotion(); audio.resetMotion();
   if (mode === 'daily' && save.daily[today()].used >= 5) { toast('Volvé mañana por otro desafío', '#ffc966'); mode = 'level'; loadLevel(levelIdx); return; }
@@ -675,7 +675,7 @@ function reset() {
   target.position.set(goal[0], surfaceY(goal[1]) + .012, goal[1]);
   refreshOpeningArt();
   $('result').classList.add('hide'); $('bottom').classList.remove('hide'); $('tension').style.opacity = 0; $('danger').style.opacity = 0; $('sstep').textContent = '0/12'; $('sint').textContent = '100%';
-  buildOddProps();
+  buildOddProps();buildProps();
   syncHist(); powerUI(); hud();
   placeBalloons({...ref, target:goal}); catState.mood = 0; catState.jump = 0;
   juiceReset(); lostAt = 0; xtSync();
@@ -728,7 +728,7 @@ function startMode(m) {
   closeRescue(); mode = m; attempts = 0; dailyContent = null;
   if (m === 'relay') relayStart();
   else if (m === 'tour') { const i = tourNext(-1); setup(TOUR[i < 0 ? 0 : i], 'kids'); }
-  else if (m === 'duel') { duel = { turn:0, scores:[0, 0], shots:[0, 0] }; const ids = HOUSE_IDS; lastShot = null; ghost.count = 0; setup(ids[Math.random() * ids.length | 0], 'kids'); }
+  else if (m === 'duel') partyStart();
   else if (m === 'run') { run = { lives:3, count:0, score:0 }; nextRun(); }
   else if (m === 'infinite') { run = { lives:1, count:0, score:0 }; nextRun(); }
   else if (m === 'daily') {
@@ -748,7 +748,7 @@ function tourNext(from) {
   for (let k = 1; k <= TOUR.length; k++) { const i = (from + k + TOUR.length) % TOUR.length; if (!save.stamps.includes(TOUR[i])) return i; }
   return -1;
 }
-const duelOver = () => duel && duel.shots[0] >= DUEL_N && duel.shots[1] >= DUEL_N;
+const duelOver = () => duel && duel.shots.every(n=>n>=DUEL_N);
 
 /* ---------- tiro ---------- */
 function shoot() {
@@ -765,7 +765,7 @@ function shoot() {
   powerUI(); hud();
 }
 function launch() {
-  S = newBody(effective(cur.house, cur.bottle, contentOf(cur.bottle)).b, power, angle); state = 'roll'; brakeLeft = BRAKE_MAX; audio.whoosh(power);
+  S = newBody(effective(cur.house, cur.bottle, contentOf(cur.bottle)).b, power, angle); state = 'roll'; S.steerBudget=.64; brakeLeft = BRAKE_MAX; audio.whoosh(power);
 }
 let campaignTargetReached = false;
 function campaignOnTarget() {
@@ -775,7 +775,8 @@ function simStep() {
   const { b, h } = effective(cur.house, cur.bottle, contentOf(cur.bottle));
   modPhys(b, h);
   brakeStep();
-  const imp = physStep(S, b, h);
+  advancedStep(b,h);
+  const imp = protectImpact(contactProps(S,b,physStep(S,b,h)));
   const edges = openEdges(h.id);
   if ((HZ || edges.left || edges.right || edges.end) && hzFell(S)) return finish('fell');
   if (edges.end && S.p[2] > END_Z + b.len) return finish('fell');
@@ -807,7 +808,8 @@ function simStep() {
     if (mode !== 'zen' && stress >= .90 && stress < 1.02 && S.t - lastStressCue > .45) { lastStressCue = S.t; audio.stress(stress); $('vig').style.opacity = .42; setTimeout(() => { if (state === 'roll') $('vig').style.opacity = 0; }, 110); }
     if (mode !== 'zen' && (eff >= b.brk || integrity - dmg <= 0)) { return startDoom(stress); }
     else if (mode !== 'zen' && dmg > 0) {
-      integrity -= dmg; if (!GLASS[cur.bottle].metal) addCrack();
+      integrity -= dmg;
+      if(integrity<=65&&!GLASS[cur.bottle].metal&&!GLASS[cur.bottle].opaque)S.leaking=true; if (!GLASS[cur.bottle].metal) addCrack();
       flash(); slowT = .5; timeScale = .3;
       toast(stress >= .9 ? '¡CASI SE ROMPE!' : 'Se rajó…', '#ffc966');
     }
@@ -863,7 +865,7 @@ function finish(kind) {
   const dist = Math.hypot(S.p[0] - target.position.x, S.p[2] - target.position.z);
   const inT = win && dist <= .55, perfect = win && dist < .18;
   cleanStop = win && S.grounded && Math.abs(S.v[0]) + Math.abs(S.v[2]) < .12 && Math.abs((S.p[2] % STEP_D) - .02) < .02;
-  if (kind === 'broke') breakImpact();
+  if (kind === 'broke') {breakImpact();splashMark(true)}
   let gain = 0, pts = 0, lines = [], stars = [0, 0, 0], title;
   if (win) {
     save.wins++; save.streak++;
@@ -918,6 +920,7 @@ function finish(kind) {
         if(reward&&!save.ownB.includes(reward)){save.ownB.push(reward);gift=BOTTLES[reward].name}
       }
       if (id % 9 === 0 && !old.some(Boolean)) { save.coins += 100; gain += 100; lines.push(`👑 ¡Mundo ${id / 9} completado! +100 monedas`); }
+      if (id===LEVEL_CAP&&!save.ownB.includes('gold')){save.ownB.push('gold');gift='Dorada'}
       if (id === LEVEL_CAP) lines.push('🏆 ¡Completaste los 72 niveles! La campaña queda disponible para perfeccionar estrellas y récords.');
     }
   } else if (mode === 'run' || mode === 'infinite') {
@@ -933,10 +936,11 @@ function finish(kind) {
     lines.push(save.stamps.length === TOUR.length ? '🏆 ¡Diste la vuelta al mundo!' : `🛂 Sello conseguido: ${save.stamps.length}/${TOUR.length}`);
   }
   if (mode === 'duel') {
-    duel.scores[duel.turn] += pts; duel.shots[duel.turn]++;
-    const [a, b] = duel.scores;
-    if (duelOver()) { title = a === b ? '¡Empate!' : `🏆 Ganó el Jugador ${a > b ? 1 : 2}`; lines = [`Final: ${a} a ${b}`]; }
-    else lines.push(`J1 ${a} · J2 ${b}`);
+    pts=partyPoints(win,dist,n);
+    duel.scores[duel.turn]+=pts;duel.shots[duel.turn]++;
+    const bestScore=Math.max(...duel.scores);
+    if(duelOver())title=duel.scores.filter(v=>v===bestScore).length>1?'¡Empate!':'Ganó J'+(duel.scores.indexOf(bestScore)+1);
+    lines=[partyScores()];
   }
   if (win && (inT || mode === 'tour' || (mode === 'level' && levelIdx < 10 && integrity === 100))) fireworks(perfect ? 9 : 5);
   if (mod?.id === 'double' && gain) { save.coins += gain; gain *= 2; lines.push('💰 Doble de monedas'); }
@@ -950,7 +954,12 @@ function finish(kind) {
   if (win) { catState.mood = 2.5; setTimeout(() => { if (state === 'end' && pending?.win) meow(true); }, 450); }
   if (mode !== 'level' && save.streak === 3) banner('🔥 ¡En llamas! Monedas ×2 hasta que falles');
   persist(); hud();
-  pending = { kind, dist, win, gift, title, pts, lines, stars, gain, perfect, delay:kind === 'fell' ? 2.3 : kind === 'broke' ? 1.28 : mode === 'level' && !win ? .24 : .25 };
+  const moment=highlight(dist,win);
+  if(moment){
+    save.moments??={};save.moments[moment]=(save.moments[moment]||0)+1;persist();
+    audio.chime([440+moment.length*17,880,1320],.065,.06);
+  }
+  pending = { kind, dist, moment, win, gift, title, pts, lines, stars, gain, perfect, delay:kind === 'fell' ? 2.3 : kind === 'broke' ? 1.28 : mode === 'level' && !win ? .24 : .25 };
 }
 function openingRetry(level){
   if(lastShot?.p===100 && integrity<=0 && attempts<2)return 'Al 100% se rompe. Probá con '+level.p+'% de potencia.';
@@ -1002,7 +1011,7 @@ function showResult() {
   if (r.win && mode !== 'zen') { const t0 = performance.now(); const tick = (t) => { const k = clamp((t - t0) / 700, 0, 1); el.textContent = '+' + Math.round(r.pts * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
   const nx = $('rnext');
   nx.classList.toggle('hide', !((mode === 'extreme' && r.win && xtI + 1 < XT_LEVELS.length) || mode === 'duel' || mode === 'relay' || (mode === 'tour' && r.win) || (mode === 'level' && r.win && campaignTargetReached && save.unlocked > LEVELS[levelIdx].id && levelIdx + 1 < LEVELS.length) || mode === 'run' || mode === 'infinite'));
-  nx.textContent = mode === 'relay' ? (relay.over ? 'Otro relevo ▶' : 'Siguiente botella ▶') : mode === 'duel' ? (duelOver() ? 'Revancha ▶' : `Le toca al Jugador ${2 - duel.turn} ▶`) : mode === 'tour' ? (tourNext(TOUR.indexOf(cur.house)) < 0 ? 'Gira completa 🏆' : 'Próximo destino ✈️') : (mode === 'run' || mode === 'infinite') ? (run.lives ? 'Seguir ▶' : mode === 'infinite' ? 'Nuevo récord ♾️' : 'Nueva racha') : (levelIdx === LEVELS.length - 1 ? 'Campaña completa' : 'Siguiente ▶');
+  nx.textContent = mode === 'relay' ? (relay.over ? 'Otro relevo ▶' : 'Siguiente botella ▶') : mode === 'duel' ? (duelOver() ? 'Revancha ▶' : `Le toca al Jugador ${(duel.turn+1)%duel.ids.length+1} ▶`) : mode === 'tour' ? (tourNext(TOUR.indexOf(cur.house)) < 0 ? 'Gira completa 🏆' : 'Próximo destino ✈️') : (mode === 'run' || mode === 'infinite') ? (run.lives ? 'Seguir ▶' : mode === 'infinite' ? 'Nuevo récord ♾️' : 'Nueva racha') : (levelIdx === LEVELS.length - 1 ? 'Campaña completa' : 'Siguiente ▶');
   $('rretry').classList.toggle('hide', ['run', 'infinite', 'duel', 'relay'].includes(mode));
   $('rshare').classList.toggle('hide', !(mode === 'daily' && save.daily[today()].best > 0));
   if (mode === 'extreme' || mode === 'zen') $('rnear').innerHTML = ''; else nearUI(r);
@@ -1022,7 +1031,7 @@ function showResult() {
     const seconds = Math.max(0, Math.floor(S.t || 0));
     $('victory-badge').textContent = '◉ +' + r.gain + ' monedas · ' + (integrity >= 99 ? 'Botella intacta' : 'Integridad ' + Math.round(integrity) + '%');
     $('victory-time').textContent = '◷ Tiempo: ' + String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
-    $('victory-impacts').textContent = 'Impactos: ' + victoryImpacts;
+    $('victory-impacts').textContent = r.moment||('Impactos: ' + victoryImpacts);
     $('victory-bonus').textContent = 'Bonus: ×' + victoryMultiplier.toFixed(1);
     if(mode==='level'){
       $('victory-time').textContent='Centro · '+cm(r.dist);
@@ -1043,7 +1052,7 @@ function showResult() {
   }
   $('result').classList.remove('hide'); $('bottom').classList.add('hide');
   if (campaignVictory && !nx.classList.contains('hide')) nx.focus({preventScroll:true});
-  if(mode==='level'&&r.win&&r.perfect&&save.autoReplay&&frames.length&&!calm.matches){
+  if(mode==='level'&&r.win&&(r.perfect||r.moment)&&save.autoReplay&&frames.length&&!calm.matches){
     startReplay();replayT=Math.max(0,frames.at(-1).t-1.5);
   }
 }
@@ -1082,7 +1091,7 @@ function next() {
   if (mode === 'duel') {
     if (state !== 'end' || pending) return;
     if (duelOver()) return startMode('duel');
-    duel.turn = 1 - duel.turn; lastShot = null; ghost.count = 0; histKey = ''; reset(); toast(`Jugador ${duel.turn + 1}, es tu turno`, '#ffc966'); return;
+    duel.turn=(duel.turn+1)%duel.ids.length; lastShot=null;ghost.count=0;histKey='';setup('cabin',duel.ids[duel.turn]); toast(`Jugador ${duel.turn + 1}, es tu turno`, '#ffc966'); return;
   }
   if (mode === 'tour') {
     const i = tourNext(TOUR.indexOf(cur.house));

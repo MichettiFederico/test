@@ -198,6 +198,11 @@ export function openingWorld({T,root,animate,texture,steps,rise,depth,width,land
       }
     }
     if(index===1){
+      box(0xd96339,3.11,1.6,8.1,.67,.49,.48);
+      box(0x201922,3.11,1.85,8.1,.54,.025,.13);
+      const toast=group(3.11,1.8,8.1);
+      box(0xf3c17a,0,0,0,.44,.37,.075,0,0,0,plain,toast);
+      move(t=>{const u=t%4;toast.position.y=1.67+Math.max(0,u*(4.8-u*6))});
       for(const s of [-1,1]){
         for(let i=0;i<6;i++){
           const z=7+i;
@@ -244,6 +249,13 @@ export function openingWorld({T,root,animate,texture,steps,rise,depth,width,land
       }
     }
     if(index===6){
+      const train=group(0,.22,12.15);
+      for(let j=0;j<4;j++){
+        box(palette[j],j*.67,0,0,.61,.32,.38,0,0,0,plain,train);
+        for(const x of [-.2,.2])ball(wood,j*.67+x,-.12,-.19,.19,.19,.08,0,0,0,plain,train);
+      }
+      post(wood,-.19,.27,0,.14,.3,.14,0,0,0,plain,train);
+      move(t=>train.position.x=3.72-t*1.4%9.6);
       for(let i=0;i<56;i++){
         const x=(i%2?1:-1)*(2.2+random()*1.9),z=3+random()*10;
         box(palette[i%5],x,.34,z,.68,.68,.68,0,random()*2,0);
@@ -252,6 +264,13 @@ export function openingWorld({T,root,animate,texture,steps,rise,depth,width,land
       for(let i=-3;i<=3;i++)ball(palette[(i+3)%5],i*.72,4.6+.11*i*i,12,.59,.78,.59);
     }
     if(index===7){
+      const falling=group(-2.91,4.9,7.1);
+      box(0xbb413f,0,0,0,.48,.71,.17,0,0,0,plain,falling);
+      box(0xffdb99,0,0,0,.49,.68,.12,0,0,0,plain,falling);
+      move(t=>{const f=Math.min(1,(t%7)/1.5);
+        falling.position.set(-2.91+.7*f,4.9-4.78*f*f,7.1);
+        falling.rotation.x=f*4.71;
+      });
       for(const s of [-1,1])for(let j=0;j<7;j++){
         box(wood,3.47*s,j*.87,7,1,.1,14);
         for(let i=0;i<54;i++){

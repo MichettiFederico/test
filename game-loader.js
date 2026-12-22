@@ -11,6 +11,7 @@ const sources = [
   "./engine/environments.js",
   "./data/pit-campaign.js",
   "./engine/campaign.js",
+  "./engine/studio.js",
   "./engine/finale.js"
 ];
 const bootStage = (stage) => { performance.mark('pulso:' + stage); console.info('[pulso boot]', stage, Math.round(performance.now())); };
@@ -53,4 +54,13 @@ try {
 } catch (error) {
   console.error('Pulso Fino: falló la carga modular', error);
   window.__bootFail?.('No se pudieron cargar los módulos del juego.', error?.message || error);
+}
+
+// Registration runs after the first playable frame and never blocks startup.
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  const manifest=document.createElement('link');
+  manifest.rel='manifest';manifest.href='./app.webmanifest';document.head.append(manifest);
+  const enableOffline=()=>navigator.serviceWorker.register('./offline.js').catch(e=>console.warn('Sin caché local',e));
+  if(window.__pulsoGameReady)enableOffline();
+  else window.addEventListener('pulso:ready',enableOffline,{once:true});
 }

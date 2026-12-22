@@ -53,7 +53,7 @@ function restoreBest(){
     pacer.geometry.rotateZ(Math.PI/2);pacer.userData.id=body.id;
   }
   newPrecision=false;
-  bestPath=mode==='level' ? save.accuracy[precisionKey()]?.path||[] : [];
+  bestPath=inDuelLink()&&challenge.path.length>1?challenge.path:mode==='level' ? save.accuracy[precisionKey()]?.path||[] : [];
   if(mode==='level')setGhost(save.showBest===false?[]:bestPath.map(f=>f.slice(1,4)));
 }
 function keepBest(dist){
@@ -127,7 +127,7 @@ document.head.append(cssCampaign);
 function preference(parent,key,title,initial){
   const b=document.createElement('button');
   const draw=()=>{const on=save[key]??initial;b.textContent=title+(on?' · Sí':' · No');b.setAttribute('aria-pressed',String(on))};
-  b.onclick=()=>{save[key]=!(save[key]??initial);persist();draw();if(key==='showBest')restoreBest()};
+  b.onclick=()=>{save[key]=!(save[key]??initial);persist();draw();if(key==='showBest')restoreBest();if(key==='contrast')contrastMode()};
   draw();parent.append(b);
 }
 function displayCase(sh){
@@ -181,17 +181,18 @@ function readChallenge(){
   const token=new URL(location.href).searchParams.get('reto')||'';
   const m=/^(\d{1,2})-([a-z]{1,12})-(\d{1,3})$/.exec(token);
   if(!m||+m[1]<1||+m[1]>LEVEL_CAP||!Object.hasOwn(BOTTLES,m[2])||+m[3]>550)return null;
-  return {i:+m[1]-1,id:m[2],mm:+m[3]};
+  return {i:+m[1]-1,id:m[2],mm:+m[3],path:decodeTrail(new URL(location.href).searchParams.get('sombra'))};
 }
 let challenge=readChallenge();
 const inDuelLink=()=>challenge&&mode==='level'&&challenge.i===levelIdx;
 function exitLink(){
-  const url=new URL(location.href);url.searchParams.delete('reto');location.replace(url.href);
+  const url=new URL(location.href);url.searchParams.delete('reto');url.searchParams.delete('sombra');location.replace(url.href);
 }
 async function shareRun(){
   if(mode!=='level')return shareDaily();
   const url=new URL(location.href),dist=Math.hypot(S.p[0]-target.position.x,S.p[2]-target.position.z);
   url.searchParams.set('reto',[levelIdx+1,cur.bottle,Math.round(dist*1000)].join('-'));
+  url.searchParams.set('sombra',encodeTrail(frames));
   const text='Frené a '+cm(dist)+' del centro en Pulso Fino. ¿Podés superarlo?';
   try{
     if(navigator.share)return await navigator.share({title:'Pulso Fino',text,url:url.href});

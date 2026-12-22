@@ -103,3 +103,34 @@ test('tutorial, tiro con mouse, victoria y avance de campaña', async ({page})=>
   await expect(page.locator('#info')).toContainText('Cocina al amanecer');
   expect(errors).toEqual([]);
 });
+
+test('taller, cuatro jugadores y arranque sin red',async({page,context})=>{
+  test.setTimeout(120000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.__pulsoGameReady===true);
+  const menu=page.locator('[data-open=home]');
+  await menu.click();
+  await page.getByRole('button',{name:'Taller y juego libre'}).click();
+  await page.locator('#sheet input[type=text]').fill('Milo');
+  await page.locator('#sheet select').first().selectOption('rubber');
+  await page.locator('#sheet select').nth(1).selectOption('lift');
+  await page.getByRole('button',{name:'Guardar y jugar'}).click();
+  await expect(page.locator('#modal')).toBeHidden();
+  expect(await page.evaluate(()=>window.__game.save.design.name)).toBe('Milo');
+  await menu.click();
+  await page.getByRole('button',{name:'Duelo local'}).click();
+  await page.locator('#sheet select').first().selectOption('4');
+  await expect(page.locator('#sheet select:visible')).toHaveCount(5);
+  await page.getByRole('button',{name:'Comenzar'}).click();
+  await expect(page.locator('#info')).toContainText('J4');
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  try{
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.__pulsoGameReady===true);
+    await expect(page.locator('#pulso-startup-recovery')).toHaveCount(0);
+  }finally{await context.setOffline(false)}
+  expect(errors).toEqual([]);
+});

@@ -12,7 +12,7 @@ const match = loader.match(/const sources = \[([\s\S]*?)\];/);
 assert.ok(match, 'game-loader.js must declare a sources list');
 const sources = [...match[1].matchAll(/"([^"]+)"|'([^']+)'/g)].map(m => (m[1] || m[2]).replace(/^\.\//, ''));
 
-assert.equal(sources.length, 12, 'loader must list the 12 engine/data fragments');
+assert.equal(sources.length, 13, 'loader must list the 13 engine/data fragments');
 assert.equal(new Set(sources).size, sources.length, 'loader sources must be unique');
 for (const file of sources) assert.ok(existsSync(file), `loader source missing: ${file}`);
 

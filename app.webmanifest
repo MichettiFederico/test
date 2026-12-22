@@ -1,0 +1,6 @@
+{
+  "name":"Pulso Fino","short_name":"Pulso Fino","lang":"es-AR",
+  "start_url":"./","scope":"./","display":"standalone",
+  "background_color":"#0a2420","theme_color":"#163c35",
+  "icons":[{"src":"./marca.svg","type":"image/svg+xml","sizes":"any","purpose":"any"}]
+}
