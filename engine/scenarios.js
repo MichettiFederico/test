@@ -779,7 +779,7 @@ function buildHouseBase(id) {
     const draw=openingIndex===0?lakeHouse:openingWorld;
     draw({T:THREE,Round:RoundedBoxGeometry,root:houseGroup,animate:houseAnim,texture:canvasTex,
       steps:NUM_STEPS,rise:STEP_H,depth:STEP_D,width:STAIR_W,landing:BOTTOM_Z,end:END_Z,
-      index:openingIndex,won:()=>state==='end'&&campaignTargetReached,coinsTaken:i=>got[i]});
+      index:openingIndex,turn:plan.turn,react:()=>state==='end'&&(campaignTargetReached||integrity<=0),won:()=>state==='end'&&campaignTargetReached,coinsTaken:i=>got[i]});
     houseAnim.forEach(f=>f(0));captureRoom();return;
   }
   if (custom) { flames.length = 0; custom(); houseAnim.forEach((f) => f(0)); scuffs = []; captureRoom(); return; }

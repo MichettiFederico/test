@@ -10,6 +10,7 @@ const sources = [
   "./engine/menus.js",
   "./engine/environments.js",
   "./data/pit-campaign.js",
+  "./engine/campaign.js",
   "./engine/finale.js"
 ];
 const bootStage = (stage) => { performance.mark('pulso:' + stage); console.info('[pulso boot]', stage, Math.round(performance.now())); };

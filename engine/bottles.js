@@ -34,12 +34,12 @@ function makeBottle(group, id, contentId, plane) {
   const b = BOTTLES[id], g = GLASS[id], cont = CONTENTS[contentId], skin = SKINS.find((s) => s.id === save.skin) || SKINS[0];
   const pivot = new THREE.Group(); pivot.rotation.z = Math.PI / 2; group.add(pivot);
   const pts = out.profPts = profile(id, b.len, b.r);
-  const glass = out.glassMat = g.metal
+  const glass = out.glassMat = g.opaque ? new THREE.MeshPhysicalMaterial({color:g.tint,roughness:.25,clearcoat:.75}) : g.metal
     ? new THREE.MeshPhysicalMaterial({ color:g.tint, metalness:1, roughness:.23, clearcoat:.8, envMapIntensity:1.6 })
     : new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:id === 'kids' ? .07 : .03, metalness:0, transmission:1, thickness:.08, ior:1.5, attenuationColor:new THREE.Color(g.tint), attenuationDistance:g.dist * .16, clearcoat:.42, clearcoatRoughness:.055, envMapIntensity:.72, specularIntensity:.85 });
   // Refractive glass renders the entire scene a second time. Keep the
   // liquid and highlights but skip that extra pass on CPU-rendered frames.
-  if(softwareGL && group===bottle && !g.metal){
+  if(softwareGL && group===bottle && !g.metal && !g.opaque){
     glass.transmission=0;
     glass.transparent=true;
     glass.depthWrite=false;
@@ -47,7 +47,7 @@ function makeBottle(group, id, contentId, plane) {
     glass.opacity=.24;
   }
   mesh(new THREE.LatheGeometry(pts, LOW_POWER ? 28 : 56), glass, 0, 0, 0, pivot);
-  if (!g.metal && cont.color !== null) {
+  if (!g.opaque && !g.metal && cont.color !== null) {
     const inner = [new THREE.Vector2(.001,-b.len*.44),new THREE.Vector2(b.r*.875,-b.len*.44),
       ...pts.filter(p=>p.y> -b.len*.43&&p.y<b.len*.46).map(p=>new THREE.Vector2(p.x*.92,p.y)),
       new THREE.Vector2(.001,b.len*.45)];
@@ -132,7 +132,7 @@ function buildBottle(id) {
     coinMat.envMap = roomRT.texture; coinMat.envMapIntensity = 1.6; coinMat.needsUpdate = true;
   }
   // gotitas de condensación en las bebidas frías con gas
-  if (CONTENTS[contentOf(id)].phys === 'fizz' && !GLASS[id].metal) { o.glassMat.normalMap = dewTex(); o.glassMat.normalScale.set(.5, .5); o.glassMat.roughness = .07; }
+  if (!GLASS[id].opaque && !GLASS[id].metal) { o.glassMat.normalMap = dewTex(); o.glassMat.normalScale.set(.22, .22); o.glassMat.roughness = .07; }
   liquid = o.liquid; glassMat = o.glassMat; profPts = o.profPts; cracks = [];
 }
 function addCrack() {

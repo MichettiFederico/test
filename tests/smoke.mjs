@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 const html=readFileSync('index.html','utf8');
-const parts=['engine/physics.js','data/trajectory-reference.js','engine/runtime.js','engine/scenarios.js','engine/bottles.js','engine/gameplay.js','data/thumbnail-assets.js','engine/menus.js','engine/environments.js','data/pit-campaign.js','engine/finale.js'];
+const parts=['engine/physics.js','data/trajectory-reference.js','engine/runtime.js','engine/scenarios.js','engine/bottles.js','engine/gameplay.js','data/thumbnail-assets.js','engine/menus.js','engine/environments.js','data/pit-campaign.js','engine/campaign.js','engine/finale.js'];
 const game=parts.map(p=>readFileSync(p,'utf8')).join('\n');
 for (const [name,re] of [
   ['HTML document',/<!doctype html>/i],
@@ -35,7 +35,7 @@ assert.match(guard,/window\.__game/,'startup recovery checks game API');
 const performance=readFileSync('performance-and-accessibility.js','utf8');
 assert.match(performance,/hookedCanvas/,'WebGL context hooks are idempotent');
 const player=readFileSync('player-experience.js','utf8');
-assert.match(player,/pointer:fine/,'PC does not stack onboarding tutorials');
+assert.doesNotMatch(player,/firstPlayGuide/,'onboarding is handled by the in-game gesture');
 assert.match(game,/window\.PulsoInsights\?\.record\('shot'/,'game records shots when insights module is available');
 assert.match(game,/window\.PulsoInsights\?\.record\(kind === 'win'/,'game records final outcomes');
 assert.ok(html.indexOf('src="./startup-guard.js"')<html.indexOf('let finished = false'),'guard precedes bootstrap');

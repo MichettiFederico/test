@@ -17,12 +17,14 @@ const HOUSES = {
   rio: { id:'rio', name:'Río de Janeiro', tex:'beach', friction:0.64, restitution:0.2, roll:0.056, impact:0.9, bonus:330 }
 };
 const BOTTLES = {
-  kids:     { id:'kids',     name:'Botella Kids',    mass:0.42, r:0.145, len:0.60, brk:9.0 },
+  ceramic:{id:'ceramic',name:'Cerámica azul',mass:1.32,r:.16,len:.65,brk:7.4},
+  emerald:{id:'emerald',name:'Esmeralda',mass:.78,r:.15,len:.69,brk:8.7},
+  kids:     { id:'kids',     name:'Plástico · Kids',    mass:0.42, r:0.145, len:0.60, brk:9.0 },
   thermos:  { id:'thermos',  name:'Térmica de Acero',mass:0.90, r:0.150, len:0.68, brk:9.5 },
   wine:     { id:'wine',     name:'Vino Reserva',    mass:1.08, r:0.155, len:0.78, brk:6.9 },
   champagne:{ id:'champagne',name:'Champagne',       mass:1.20, r:0.165, len:0.80, brk:7.0 },
   thin:     { id:'thin',     name:'Vidrio Fino',     mass:0.46, r:0.135, len:0.66, brk:6.2 },
-  beer:     { id:'beer',     name:'Porrón de Cerveza',mass:0.60,r:0.130, len:0.76, brk:6.6 },
+  beer:     { id:'beer',     name:'Clásica',mass:0.60,r:0.130, len:0.76, brk:6.6 },
   perfume:  { id:'perfume',  name:'Frasco de Perfume',mass:0.64,r:0.125, len:0.54, brk:6.1 }
 };
 Object.assign(BOTTLES, {
@@ -151,6 +153,7 @@ function hzForces(S) {
 const hzFell = (S) => S.p[1] < surfaceY(clamp(S.p[2], -1, END_Z)) - .55 || Math.abs(S.p[0]) > 2.6;
 // Open boundaries are shared by scenery and physics.
 function openEdges(id) {
+  if(mode==='level' && levelIdx===8)return {left:true,right:true,end:false};
   return { left:id==='rio', right:id==='rio'||id==='beach', end:['egypt','rio','beach','paris'].includes(id) };
 }
 function gatherContacts(S, b, h) {
@@ -226,7 +229,10 @@ function invI(S, b, a, v) {
 // Avanza un paso DT. Devuelve la velocidad del golpe (0 si no hubo golpe nuevo)
 // Deterministic household hazards; shared by trajectory preview and live physics.
 const oddStepTypes = ['wax','carpet','spring','drum','slope','sock','wet','wind','robot','cable','split','lip'];
+const toyX=t=>.85*Math.sin(t*3.8);
 function oddStepKind(k) {
+  if(mode==='level' && levelIdx<10)
+    return opening[levelIdx]?.surfaces?.[k] || null;
   if (mode !== 'level' || levelIdx < 3 || k < 0 || k >= NUM_STEPS) return null;
   // Special surfaces must never bridge or alter a hazard-grid tile.
   if (HZ && HZ.rows[k] && !/^#{10}$/.test(HZ.rows[k])) return null;
@@ -251,10 +257,14 @@ function oddForces(S,b,k) {
   if (kind === 'spring') S.v[1] += .22;
   if (kind === 'slope') S.v[2] *= .91;
   if (kind === 'sock' && Math.abs(x-.35)<.32) { S.v[0] -= .25; S.w[1] += .7; }
-  if (kind === 'robot' && Math.abs(x+.35)<.35) { S.v[0] += .32; S.v[2] *= .8; }
+  if (kind === 'robot' && Math.abs(x-(levelIdx===6?toyX(S.t):-.35))<.35) { S.v[0] += .32; S.v[2] *= .8; }
   if (kind === 'cable' || kind === 'lip') { S.v[2] *= .88; S.v[1] += .12; }
 }
 function physStep(S, b, h) {
+  // Intrinsic track coordinates. Lateral drift increases with speed on bends.
+  const turn=mode==='level' && opening[levelIdx]?.turn;
+  if(turn && S.p[2]>0 && S.p[2]<BOTTOM_Z)
+    S.v[0]-=S.v[2]**2*turn/BOTTOM_Z*.15*DT;
   const oddK = Math.floor(S.p[2] / STEP_D);
   const odd = oddSurface(oddK,S.p[0]);
   oddForces(S,b,oddK);

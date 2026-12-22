@@ -35,6 +35,7 @@ function buy(price, list, id, name) {
 }
 function openSheet(kind, goingBack = false) {
   if (state === 'roll' || state === 'push') return;
+  if(practiceLink)return exitLink();
   if (!goingBack && currentSheet && currentSheet !== kind && !$('modal').classList.contains('hide')) sheetHistory.push(currentSheet);
   currentSheet = kind;
   const sh = $('sheet'); sh.innerHTML = '';
@@ -65,6 +66,9 @@ function openSheet(kind, goingBack = false) {
   }
   if (kind === 'home') {
     head('Pulso Fino');
+    const options=el('div','quick');
+    preference(options,'showBest','Fantasma',true);
+    preference(options,'autoReplay','Repetir dianas perfectas',false);
     const curves = el('button', 'card', '<b>Circuito de curvas</b><small>10 recorridos · Botellas, retos y videos</small>');
     curves.style.cssText = 'width:100%;margin:8px 0';
     curves.onclick = () => location.assign('./curvas.html');
@@ -81,12 +85,12 @@ function openSheet(kind, goingBack = false) {
     card(g, '🏆 Niveles', `${LEVEL_CAP} niveles · ${totalStars()}/${LEVEL_CAP * 3} ★ · desbloqueado ${Math.min(save.unlocked, LEVEL_CAP)}/${LEVEL_CAP}`, mode === 'level', () => openSheet('levels'));
     card(g, '💀 Niveles extremos', `40 niveles, de fácil a extremo<br>${Object.keys(save.xt2).length}/${XT_LEVELS.length} superados`, mode === 'extreme', () => openSheet('extreme'));
   } else if (kind === 'levels') {
-    var curG; head(`Niveles · ${totalStars()}/${LEVEL_CAP * 3} ★`); el('p', 'small', 'En cada nivel: ★ llegar abajo · ★ juntar las 3 monedas · ★ frenar en la diana'); const g = grid();
+    var curG; head(`Niveles · ${totalStars()}/${LEVEL_CAP * 3} ★`); el('p', 'small', '★ Frená en el círculo · ★★ Conservá 85% · ★★★ Además, a menos de 18 cm del centro'); routeMap(sh); const g = grid();
     sh.removeChild(g); const WN = ["Primeros pasos", "Calentando", "Pulso firme", "Sin red", "Vértigo", "Cuerda floja", "Maestría", "Leyenda"];
     LEVELS.forEach((L, i) => { const st = save.stars[L.id] || [0, 0, 0], open = L.id <= save.unlocked, boss = L.id % 9 === 0;
       if (i % 9 === 0) { const w = i / 9, got = LEVELS.slice(w * 9, w * 9 + 9).reduce((n, q) => n + (save.stars[q.id] || []).filter(Boolean).length, 0), wh = document.createElement('div');
         wh.className = 'worldh' + (w * 9 + 1 > save.unlocked ? ' lock' : ''); wh.innerHTML = `<span>Mundo ${w + 1} · ${WN[w]}</span><small>${got}/27 ★ · jefe: nivel ${w * 9 + 9}</small>`; sh.appendChild(wh); curG = grid(); sh.appendChild(curG); }
-      card(curG, `${boss ? '👑 ' : ''}${L.id}. ${L.name}`, open ? `${st.map((s) => s ? '★' : '☆').join('')} ${save.best[L.id] || ''}<br>${boss ? 'JEFE DEL MUNDO' : (L.tier || 'Campaña') + ' · ' + (L.challenge || 'Precisión')}<br>${(opening[i]?.place||HOUSES[L.house].name)} · ${BOTTLES[L.bottle].name}` : `🔒 ${(opening[i]?.place||HOUSES[L.house].name)}<br>👁 Ver el lugar`, mode === 'level' && i === levelIdx, () => { if (!open) return openPreview(L.house, 'levels',i); closeSheet(); loadLevel(i); }, false, open ? null : houseThumb(L.house), !open); });
+      card(curG, `${boss ? '👑 ' : ''}${L.id}. ${L.name}`, open ? `${st.map((s) => s ? '★' : '☆').join('')} ${save.best[L.id] || ''}<br>${boss ? 'JEFE DEL MUNDO' : (L.tier || 'Campaña') + ' · ' + (L.challenge || 'Precisión')}<br>${(opening[i]?.place||HOUSES[L.house].name)} · ${BOTTLES[L.bottle].name}` : `🔒 ${(opening[i]?.place||HOUSES[L.house].name)}<br>👁 Ver el lugar`, mode === 'level' && i === levelIdx, () => { if (!open) return openPreview(L.house, 'levels',i); closeSheet(); loadLevel(i); }, false, houseThumb(L.house), !open); });
   } else if (kind === 'content') {
     head('Contenido de la botella'); el('p', 'small', GLASS[cur.bottle].metal ? 'El termo es opaco: no se ve, pero cambia cómo rueda.' : 'Cambia cómo rueda, rebota y se rompe.'); const g = grid();
     el('p', 'small', 'Se desbloquea uno cada vez que pasás un nivel o un lugar nuevo, o con monedas.');
@@ -111,7 +115,7 @@ function openSheet(kind, goingBack = false) {
     else if (tab === 'bottles') Object.values(BOTTLES).forEach((b) => { const own = save.ownB.includes(b.id);
       card(g, b.name, `${b.brk > 8 ? 'Resistente' : b.brk > 6.5 ? 'Delicada' : 'Muy frágil'} · ${own ? 'Jugar' : `🔒 ${BOTTLE_PRICE[b.id]}`}`, mode === 'free' && cur.bottle === b.id, () => {
         if (!own) { if (buy(BOTTLE_PRICE[b.id], save.ownB, b.id, b.name)) { hud(); openSheet('shop'); } return; }
-        closeSheet(); mode = 'free'; dailyContent = null; setup(save.ownH.includes(cur.house) ? cur.house : 'rio', b.id);
+        closeSheet(); mode = 'free'; dailyContent = null; setup(save.ownH.includes(cur.house) ? cur.house : 'cabin', b.id);
       }, false, bottleThumb(b.id), !own); });
     else SKINS.forEach((s) => { const own = save.owned.includes(s.id), on = s.trail ? save.trail === s.id : save.skin === s.id;
       card(g, s.name, `${s.desc}<br>${on ? 'En uso' : own ? 'Usar' : s.milestone ? 'Completá el nivel 5' : '🔒 ' + s.cost}`, on, () => {
@@ -125,9 +129,10 @@ function openSheet(kind, goingBack = false) {
     Object.entries(ACH).forEach(([k, [t, d]]) => card(g, (save.ach.includes(k) ? '★ ' : '') + t, d, save.ach.includes(k), null));
     el('p', 'small', `Bajadas: ${save.wins} · Botellas rotas: ${save.breaks}`);
   }
+  if(kind==='shop'&&tab==='bottles')displayCase(sh);
   $('modal').classList.remove('hide');
 }
-document.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => { audio.init(); audio.music(); if (b.dataset.open === 'home') { tab = 'houses'; openSheet('shop'); } else openSheet(b.dataset.open); });
+document.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => { audio.init(); audio.music(); openSheet(b.dataset.open); });
 $('modal').onclick = (e) => { if (e.target === $('modal')) closeSheet(); };
 const SND = ['🔊 Sonido y música', '🔉 Solo efectos', '🔇 Silencio'];
 let snd = [0,1,2].includes(save.snd) ? save.snd : 0;
@@ -158,23 +163,7 @@ $('camBtn').textContent = '🎥 ' + CAMS[camMode];
 $('camBtn').onclick = (e) => { e.currentTarget.blur(); cycleCam(); };
 let recorder = null;
 function startReplay() { replayT = 0; $('result').classList.add('hide'); clearFx(); buildBottle(cur.bottle); bottle.visible = true; }
-$('rsave').onclick = () => {
-  if (!frames.length || recorder || replayT >= 0) return;
-  const cv = renderer.domElement;
-  if (!window.MediaRecorder || !cv.captureStream) { toast('Tu navegador no permite grabar video'); return; }
-  const type = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t));
-  const chunks = [], stream = cv.captureStream(30);
-  recorder = new MediaRecorder(stream, { mimeType:type, videoBitsPerSecond:6e6 });
-  recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-  recorder.onstop = () => {
-    stream.getTracks().forEach((t) => t.stop()); recorder = null;
-    const url = URL.createObjectURL(new Blob(chunks, { type })), a = document.createElement('a');
-    a.href = url; a.download = 'pulso-fino.' + (type.includes('mp4') ? 'mp4' : 'webm'); a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30000); toast('Video guardado', '#8fe3b8');
-  };
-  recorder.start(); startReplay();
-};
-
+$('rsave').onclick = ()=>startClip();
 /* ---------- vista previa de lugares bloqueados ---------- */
 let pv = null;
 function showPreview(id) {
@@ -269,9 +258,9 @@ function updateFireworks(dt) {
   });
 }
 let braking = false;
-$('gl').addEventListener('pointerdown', () => { intro = null; if (state === 'roll') { braking = true; if (brakeLeft > 0) navigator.vibrate?.(15); } });
+$('gl').addEventListener('pointerdown', () => { intro = null; if (state === 'roll'&&!paused) { braking = true; if (brakeLeft > 0) navigator.vibrate?.(15); } });
 for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { braking = false; });
-addEventListener('keydown', (e) => { if (state === 'roll' && ['s', 'arrowdown'].includes(e.key.toLowerCase())) braking = true; });
+addEventListener('keydown', (e) => { if (!paused && state === 'roll' && ['s', 'arrowdown'].includes(e.key.toLowerCase())) braking = true; });
 addEventListener('keyup', (e) => { if (['s', 'arrowdown'].includes(e.key.toLowerCase())) braking = false; });
 function brakeStep() {
   if (!braking || doom || brakeLeft <= 0) return;
@@ -367,13 +356,13 @@ function chips() {
   if (mod) out.push(`<b>${MODS[mod.id].label}${mod.id === 'wind' ? (mod.dir > 0 ? ' ←' : ' →') : ''}</b>`);
   if (c) out.push(`🎯 ${c.txt}${mode === 'level' && save.chal[LEVELS[levelIdx].id] ? ' ✓' : ''}`);
   out.push(`🔥 Mejor racha: ${save.bestStreak}`);
-  if(mode==='level'&&opening[levelIdx])out.splice(0,out.length,attempts>=2?openingRetry(opening[levelIdx]):opening[levelIdx].hint);
+  if(mode==='level'&&opening[levelIdx]&&cur.bottle===LEVELS[levelIdx].bottle)out.splice(0,out.length,attempts>=2?openingRetry(opening[levelIdx]):opening[levelIdx].hint);
   $('chips').innerHTML = out.map((t) => `<span>${t}</span>`).join('');
 }
 // zonas de la barra de fuerza, calculadas con la física real de este lugar y esta botella
 function calcZones() {
   if (mode === 'extreme') { zoneKey = 'xt'; zone = null; paintZones(); return; }
-  if(mode==='level'&&opening[levelIdx]){
+  if(mode==='level'&&opening[levelIdx]&&cur.bottle===LEVELS[levelIdx].bottle){
     const [lo,hi]=opening[levelIdx].zone;
     zoneKey='first-'+levelIdx;zone={lo:lo-.5,hi:hi+.5};paintZones();powerUI();return;
   }
@@ -734,7 +723,7 @@ async function shareDaily() {
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('Copiado, pegalo en WhatsApp', '#8fe3b8'); } catch (_) { prompt('Copiá tu resultado:', text); }
 }
-$('rshare').onclick = shareDaily;
+$('rshare').onclick = ()=>shareRun();
 function ideasReset() {
   brakeN = 1; fx3 = { helped:false, chain:false, chainT:-1 };
   gagReset(); loadScars();

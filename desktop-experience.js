@@ -42,13 +42,13 @@
   shortcut.setAttribute('aria-label','Atajos de teclado');
   shortcut.textContent='← → apuntar · ↑ ↓ potencia · Espacio lanzar · R reintentar · C cámara · F pantalla completa';
   // Keyboard shortcuts remain active; the overlay is intentionally hidden.
-  const hasPlayed=()=>{try{return Number(window.PulsoInsights?.get()?.shots||0)>0}catch{return false}};
+
   function dismissCoach(permanent=false){
     document.getElementById('pf-desktop-coach')?.remove();
     if(permanent){prefs.showGuide=false;save();}
   }
   function coach(){
-    if(!desktop.matches||!prefs.showGuide||hasPlayed()||document.getElementById('pf-desktop-coach'))return;
+    if(!desktop.matches||!prefs.showGuide||document.getElementById('pf-desktop-coach'))return;
     document.getElementById('pulso-first-play')?.remove();
     const panel=document.createElement('section');panel.id='pf-desktop-coach';panel.setAttribute('aria-label','Guía para comenzar');
     panel.innerHTML='<h2>Tu primera bajada</h2><p><strong>Botón izquierdo</strong><br>Arrastrá hacia abajo para darle fuerza y hacia los costados para apuntar. Soltá para lanzar.</p><p><strong>Clic derecho</strong><br>Mantenelo apretado para frenar la botella dentro del círculo.</p>';
@@ -59,10 +59,6 @@
     document.body.append(panel);
   }
   document.getElementById('gl')?.addEventListener('contextmenu',e=>e.preventDefault());
-  let ready=false;
-  function initialize(){if(ready)return;ready=true;window.setTimeout(coach,700);}
-  window.addEventListener('pulso:ready',initialize,{once:true});
-  if(window.__pulsoGameReady||document.getElementById('loading')?.classList.contains('hide'))initialize();
   window.addEventListener('pulso:progress',e=>{if(e.detail?.kind==='shot')dismissCoach()});
   function notice(message){
     document.getElementById('pf-desktop-notice')?.remove();

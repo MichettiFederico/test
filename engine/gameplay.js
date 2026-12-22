@@ -388,6 +388,7 @@ function hud() {
   if (mode === 'level') {
     const L = LEVELS[levelIdx], st = save.stars[L.id] || [0, 0, 0];
     html = `<b>${L.id}. ${L.name}</b><div class="stars">${st.map((s) => s ? '★' : '☆').join('')}</div><div class="small">Frená dentro del redondel${levelBottle[levelIdx] ? ` · 🍾 ${BOTTLES[levelBottle[levelIdx]].name}` : ''}</div>`;
+    if(inDuelLink())html+='<div>Reto · superá '+cm(challenge.mm/1000)+'</div>';
     $('s3l').textContent = 'Intento'; $('s3').textContent = attempts + 1;
   } else if (mode === 'run' || mode === 'infinite') { html = mode === 'infinite' ? `<b>♾️ Modo infinito</b><div class="small">Récord ${save.bestInf} · ${run.score} pts</div>` : `<b>Racha</b> ${'♥'.repeat(run.lives)}${'♡'.repeat(3 - run.lives)}<div class="small">${run.score} pts</div>`; $('s3l').textContent = mode === 'infinite' ? 'Nivel' : 'Racha'; $('s3').textContent = run.count + 1; }
   else if (mode === 'tour') { html = `<b>🌍 Gira Mundial</b><div class="small">${HOUSES[cur.house].name} · ${save.stamps.length}/${TOUR.length} sellos</div>`; $('s3l').textContent = 'Intento'; $('s3').textContent = attempts + 1; }
@@ -434,7 +435,7 @@ function setup(house, bottleId) {
   if (house !== cur.house || bottleId !== cur.bottle) { lastShot = null; ghost.count = 0; attempts = 0; }
   const arrive = builtHouse !== house || featuredStage(house)!==openingIndex;
   cur = { house, bottle:bottleId }; buildHouse(house); reset();
-  if (arrive && state === 'aim') intro = { t:0 };
+  intro=arrive && state==='aim' && openingIndex<0 ? {t:0} : null;
 }
 const oddProps = new THREE.Group();
 scene.add(oddProps);
@@ -447,7 +448,7 @@ function buildOddProps() {
     const z=(k+.5)*STEP_D,y=surfaceY(z);
     const mat=std(colors[kind],kind==='wax'||kind==='wet'?.12:.85);
     const w=kind==='split'?STAIR_W*.48:STAIR_W*.85;
-    if(kind==='robot') mesh(new THREE.CylinderGeometry(.17,.17,.07,16),mat,-.35,y+.035,z,oddProps,false);
+    if(kind==='robot') mesh(new THREE.CylinderGeometry(.17,.17,.07,16),mat,-.35,y+.035,z,oddProps,false).name='toy';
     else if(kind==='sock') mesh(new THREE.CapsuleGeometry(.065,.16,3,8),mat,.35,y+.055,z,oddProps,false).rotation.z=Math.PI/2;
     else if(kind==='cable'||kind==='lip') box(w,.012,.025,mat,0,y+.006,z,oddProps,false);
     else box(w,.006,STEP_D*.75,mat,kind==='split'?-STAIR_W*.25:0,y+.004,z,oddProps,false);
@@ -472,6 +473,7 @@ function refreshOpeningArt() {
   openingArt.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});
   gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());openingArt.clear();
   if(mode!=='level')return;
+  if(opening[levelIdx]?.turn)return;
   const palettes=[
     [0xffd19a,0x81583b,0xe8c89b],
     [0xa6e8e2,0x375c63,0xb6d8d3],
@@ -652,6 +654,7 @@ function refreshOpeningArt() {
   halo.rotation.x=-Math.PI/2;halo.position.set(target.position.x,y+.028,target.position.z);openingArt.add(halo);
 }
 function reset() {
+  paused=false; braking=false;restoreBest();
   campaignTargetReached = false;
   audio.stopMotion(); audio.resetMotion();
   if (mode === 'daily' && save.daily[today()].used >= 5) { toast('Volvé mañana por otro desafío', '#ffc966'); mode = 'level'; loadLevel(levelIdx); return; }
@@ -714,7 +717,7 @@ function storyIntro(i) {
   card.append(title,subtitle); document.body.append(card);
   storyTimer = setTimeout(()=>card.remove(),levelIdx<10?4500:3000);
 }
-function loadLevel(i) { i = Math.max(0, Math.min(LEVELS.length - 1, Number.isFinite(+i) ? Math.trunc(+i) : 0)); closeRescue(); if (i !== levelIdx) { delete levelBottle[levelIdx]; delete levelFails[levelIdx]; } mode = 'level'; levelIdx = i; save.level = i + 1; persist(); attempts = 0; const L = LEVELS[i]; dailyContent = null; setup(L.house, bottleOf(i)); storyIntro(i); }
+function loadLevel(i) { i = Math.max(0, Math.min(LEVELS.length - 1, Number.isFinite(+i) ? Math.trunc(+i) : 0)); closeRescue(); if (i !== levelIdx) { lastShot=null; delete levelBottle[levelIdx]; delete levelFails[levelIdx]; } mode = 'level'; levelIdx = i; save.level = i + 1; persist(); attempts = 0; const L = LEVELS[i]; dailyContent = null; setup(L.house, bottleOf(i)); storyIntro(i); }
 function nextRun() {
   // la dificultad sube con la racha
   const n = comboKeys.length, lo = Math.min(n - 8, run.count * 3), k = comboKeys[lo + Math.floor(Math.random() * 8)].split('_');
@@ -752,7 +755,8 @@ function shoot() {
   if (state !== 'aim' || power < .005) return;
   const p = Math.round(power * 100), deg = Math.round(angle * 360 / Math.PI) / 2;
   power = p / 100; angle = deg * Math.PI / 180;
-  closeRescue(); lastShot = { p, a:deg }; attempts++; window.PulsoInsights?.record('shot',{mode,level:levelIdx+1});
+  if(p>=90&&!calm.matches)shake=.065;
+  closeRescue(); lastShot = { p, a:deg }; attempts++; if(!practiceLink)window.PulsoInsights?.record('shot',{mode,level:levelIdx+1});
   // Player-selected angle and power are authoritative.
   window.dispatchEvent(new CustomEvent('pulso:shot',{detail:{mode,level:levelIdx+1}}));
   state = 'push'; launchT = 0; $('hint').classList.add('hide');
@@ -842,6 +846,7 @@ function finish(kind) {
   if (mode === 'level') {
     if (kind === 'win' && !campaignOnTarget()) kind = 'miss';
     campaignTargetReached = kind === 'win';
+    if(!campaignTargetReached)lossAt=performance.now();
   }
   if (kind === 'fell') fallStart();
   if (mode === 'extreme') return xtFinish(kind);
@@ -851,8 +856,8 @@ function finish(kind) {
     return;
   }
   state = 'end'; endT = 0; if (lastShot) { hist.push({ p:lastShot.p, kind }); hist = hist.slice(-12); renderHist(); } audio.stopMotion(); audio.roll(0, false, cur.bottle, cur.house);
-  if (frames.length) setGhost(frames.filter((_, i) => i % 3 === 0).map((f) => f.p));
-  window.PulsoInsights?.record(kind === 'win' ? 'win' : 'fail',{mode,level:levelIdx+1,reason:kind});
+  if (mode!=='level' && frames.length) setGhost(frames.filter((_, i) => i % 3 === 0).map((f) => f.p));
+  if(!practiceLink)window.PulsoInsights?.record(kind === 'win' ? 'win' : 'fail',{mode,level:levelIdx+1,reason:kind});
   const win = kind === 'win', n = got.filter(Boolean).length;
   const ref = refOf(cur.house, cur.bottle);
   const dist = Math.hypot(S.p[0] - target.position.x, S.p[2] - target.position.z);
@@ -870,7 +875,13 @@ function finish(kind) {
     if (cleanStop) { pts += 250; lines.push('🛬 Aterrizaje limpio +250'); }
     pts = Math.round((a + hb + cb + tb + style.pts + (cleanStop ? 250 : 0)) * mult);
     lines = [`Entera ${integrity}%: ${a}`, `Casa: ${hb}`, style.pts ? `Estilo: ${style.pts}` : '', n ? `Monedas: ${cb}` : '', tb ? `${perfect ? '¡Diana perfecta!' : 'Diana'}: ${tb}` : `Diana a ${dist.toFixed(1)} m`, cleanStop ? '🛬 Aterrizaje limpio: +250' : '', goldenCount ? `✨ Moneda dorada: recompensa ×3 (${goldenCount})` : '', mult > 1 ? `Multiplicador ×${mult.toFixed(1)}` : ''].filter(Boolean);
-    stars = [1, n === 3 ? 1 : 0, inT ? 1 : 0];
+    stars = mode==='level' ? [1, +(integrity>=85), +(integrity>=85 && perfect)] : [1, n === 3 ? 1 : 0, inT ? 1 : 0];
+    if(mode==='level'){
+      keepBest(dist);
+      if(perfect||!save.stars[levelIdx+1]?.[0]&&levelIdx===0){
+        fireworks(8);audio.chime([784,988,1175,1568,1976],.095);
+      }
+    }
     title = perfect ? '¡PERFECTO!' : inT ? '¡En la diana!' : integrity === 100 ? '¡Intacta!' : integrity < 30 ? '¡Sobrevivió de milagro!' : '¡Llegó!';
     save.xp += Math.round(pts / 10);
     if (!['level', 'duel', 'relay'].includes(mode)) { gain = Math.round((6 + n * 4 + (perfect ? 20 : inT ? 10 : 0)) * mult + Math.min(15, style.pts / 60)) * (onFire ? 2 : 1); save.coins += gain;
@@ -902,6 +913,10 @@ function finish(kind) {
       if (pts > (save.best[id] || 0)) { if (save.best[id]) lines.push('¡Nuevo récord del nivel!'); save.best[id] = pts; }
       save.unlocked = Math.max(save.unlocked, Math.min(LEVEL_CAP, id + 1));
       gift=unlockExpress();
+      if(id%9===0||id===10){
+        const reward=id===10?'emerald':['ceramic','thermos','thin','wine','beer','champagne','perfume','brick'][id/9-1];
+        if(reward&&!save.ownB.includes(reward)){save.ownB.push(reward);gift=BOTTLES[reward].name}
+      }
       if (id % 9 === 0 && !old.some(Boolean)) { save.coins += 100; gain += 100; lines.push(`👑 ¡Mundo ${id / 9} completado! +100 monedas`); }
       if (id === LEVEL_CAP) lines.push('🏆 ¡Completaste los 72 niveles! La campaña queda disponible para perfeccionar estrellas y récords.');
     }
@@ -935,7 +950,7 @@ function finish(kind) {
   if (win) { catState.mood = 2.5; setTimeout(() => { if (state === 'end' && pending?.win) meow(true); }, 450); }
   if (mode !== 'level' && save.streak === 3) banner('🔥 ¡En llamas! Monedas ×2 hasta que falles');
   persist(); hud();
-  pending = { win, gift, title, pts, lines, stars, gain, perfect, delay:kind === 'fell' ? 2.3 : kind === 'broke' ? 1.28 : mode === 'level' && !win ? .45 : .25 };
+  pending = { kind, dist, win, gift, title, pts, lines, stars, gain, perfect, delay:kind === 'fell' ? 2.3 : kind === 'broke' ? 1.28 : mode === 'level' && !win ? .24 : .25 };
 }
 function openingRetry(level){
   if(lastShot?.p===100 && integrity<=0 && attempts<2)return 'Al 100% se rompe. Probá con '+level.p+'% de potencia.';
@@ -952,13 +967,13 @@ function showResult() {
   window.dispatchEvent(new CustomEvent('pulso:result',{detail:{win:!!r.win,mode,level:levelIdx+1,steps:S.maxStep,integrity:Math.max(0,integrity),points:Number(r.pts)||0}}));
   // Campaign failures restart through the normal reset path, without a modal.
   if (mode === 'level' && !r.win) {
-    const level=opening[levelIdx];
+    const level=cur.bottle===LEVELS[levelIdx].bottle&&opening[levelIdx];
     const hint=level?openingRetry(level):'¡Probá de nuevo!';
     levelFails[levelIdx] = (levelFails[levelIdx] || 0) + 1;
     reset();
     $('result').classList.remove('campaign-victory');
-    toast(hint, '#8fe3b8');
-    if (levelFails[levelIdx] >= RESCUE_AFTER) offerRescue();
+    toast(r.kind==='miss' && r.dist>.55 && r.dist<1.55 ? 'A '+cm(r.dist-.55)+' del borde · '+hint : hint, '#8fe3b8');
+    if (!practiceLink && levelFails[levelIdx] >= RESCUE_AFTER) offerRescue();
     return;
   }
   $('rtitle').textContent = r.title; $('rtitle').style.color = r.win ? '#8fe3b8' : '#ff8a8a';
@@ -1001,7 +1016,7 @@ function showResult() {
   if (campaignVictory) {
     $('rtitle').textContent = ['level','extreme'].includes(mode) ? '¡NIVEL SUPERADO!' : '¡BOTELLA A SALVO!';
     $('victory-place').textContent = (mode==='level'&&opening[levelIdx]?.place||HOUSES[cur.house].name) + (mode === 'level' ? ' · Nivel ' + (levelIdx + 1) : mode === 'extreme' ? ' · Extremo ' + (xtI + 1) : '');
-    if(r.gift)$('victory-place').textContent='¡Ganaste Expreso neón! · Menú → Estilos';
+    if(r.gift)$('victory-place').textContent=typeof r.gift==='string'?'¡Desbloqueaste '+r.gift+'!':'¡Ganaste Expreso neón! · Menú → Estilos';
     else if(mode==='level'&&levelIdx<4&&!save.owned.includes('expreso'))
       $('victory-place').textContent=opening[levelIdx].place+' · '+(levelIdx+1)+'/5 para Expreso neón';
     const seconds = Math.max(0, Math.floor(S.t || 0));
@@ -1009,13 +1024,28 @@ function showResult() {
     $('victory-time').textContent = '◷ Tiempo: ' + String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
     $('victory-impacts').textContent = 'Impactos: ' + victoryImpacts;
     $('victory-bonus').textContent = 'Bonus: ×' + victoryMultiplier.toFixed(1);
+    if(mode==='level'){
+      $('victory-time').textContent='Centro · '+cm(r.dist);
+      $('victory-bonus').textContent=newPrecision?'Nuevo récord':'Mejor · '+cm(save.accuracy[precisionKey()].dist);
+      $('rshare').classList.remove('hide');$('rshare').textContent='Desafiar';
+      if(inDuelLink()){
+        $('rtitle').textContent=Math.round(1000*r.dist)<challenge.mm?'¡SUPERASTE EL RETO!':'¡LLEGASTE!';
+        $('victory-place').textContent='Reto · '+cm(challenge.mm/1000);
+        $('victory-badge').textContent='Práctica · sin alterar tu campaña';
+        nx.classList.add('hide');
+      }
+    }
+    $('rsave').textContent='Video 9∶16';$('rreplay').textContent='Repetición';
     $('rretry').textContent = 'Reintentar';
-    $('victory-levels').textContent = mode === 'extreme' ? 'Extremos' : mode === 'level' ? 'Niveles' : 'Menú';
+    $('victory-levels').textContent = practiceLink?'Salir del reto':mode === 'extreme' ? 'Extremos' : mode === 'level' ? 'Niveles' : 'Menú';
     $('victory-hint').style.visibility = nx.classList.contains('hide') ? 'hidden' : 'visible';
     if (!nx.classList.contains('hide') && ['level','extreme'].includes(mode)) nx.textContent = mode==='level'&&opening[levelIdx+1]?'Seguir · '+opening[levelIdx+1].name+' ▶':'SIGUIENTE NIVEL ▶';
   }
   $('result').classList.remove('hide'); $('bottom').classList.add('hide');
   if (campaignVictory && !nx.classList.contains('hide')) nx.focus({preventScroll:true});
+  if(mode==='level'&&r.win&&r.perfect&&save.autoReplay&&frames.length&&!calm.matches){
+    startReplay();replayT=Math.max(0,frames.at(-1).t-1.5);
+  }
 }
 function openChest() {
   if (save.chest < 5) return;
@@ -1060,6 +1090,7 @@ function next() {
     if (save.stamps.includes(cur.house)) setup(TOUR[i], 'kids'); else reset();
     return;
   }
+  if (practiceLink)return;
   if (mode === 'level') { if (state === 'end' && !pending && campaignTargetReached && save.unlocked > LEVELS[levelIdx].id && levelIdx + 1 < LEVELS.length) loadLevel(levelIdx + 1); }
   else if (mode === 'run' || mode === 'infinite') { if (run.lives) nextRun(); else startMode(mode); }
   else reset();

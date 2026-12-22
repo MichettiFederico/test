@@ -46,6 +46,8 @@ for (const [id, [name, tex, friction, restitution, roll, impact, price, rev, hz]
   LOOK[id] = { wall:'#333', low:'#444', riser:'#555', trim:'#999', sky:'#111', sun:0xffffff, art:['#f55','#5f5','#55f'], rev, hz };
 }
 const GLASS = {
+  ceramic:{opaque:true,tint:0x3970a4,dist:1,fill:.62,cap:0xf3d283,label:['#eee6db','#24467a','AZUL','cerámica'],f:[580,970,1620],dec:.15},
+  emerald:{tint:0x0b935e,dist:1.55,fill:.57,cap:0xf5c76a,label:['#103d37','#efdb97','ESMERALDA','edición especial'],f:[820,1390,2390],dec:.32},
   kids:     {tint:0xcdeeff, dist:5, liq:0x6fdc6a, fill:.55, cap:0xffd23f, label:['#fff4c2','#e4572e','KIDS POP','limonada'], f:[420,730,1100], dec:.09},
   thermos:  {metal:true, tint:0xb9c4c9, cap:0x222428, label:['#24303a','#e8eef2','TERMO','acero 18/8'], f:[520,1430,2710], dec:.55},
   wine:     {tint:0x4f9a5c, dist:1.6, liq:0x5a0b1e, fill:.68, cap:0x7a1020, label:['#f3e6c8','#5a0b1e','Reserva','Malbec · Mendoza'], f:[920,1760,2890], dec:.35},
@@ -83,7 +85,7 @@ const LEVEL_NAMES = [
   'Pasillo secreto','La casa del gato','Noche de tormenta','Piso encerado','Vuelta de tuerca','El gran salón',
   'Escalera de caracol','Desafío de cristal','La biblioteca','Ritmo de vértigo','Puertas abiertas','Último descanso'
 ];
-const DEFAULT_CONTENT = { bomb:'water', brick:'water', wonky:'soda', kids:'juice', thermos:'water', wine:'wine', champagne:'champ', beer:'lager', thin:'juice', perfume:'scent' };
+const DEFAULT_CONTENT = { ceramic:'water', emerald:'water', bomb:'water', brick:'water', wonky:'soda', kids:'juice', thermos:'water', wine:'wine', champagne:'champ', beer:'lager', thin:'juice', perfume:'scent' };
 const levelPairs = [...new Set(Object.keys(REFS).filter(k => { const [h,b,phys] = k.split('_'); return phys === CONTENTS[DEFAULT_CONTENT[b]]?.phys; }).map(k => { const a = k.split('_'); return a[0] + '_' + a[1]; }))];
 const parsedPairs = levelPairs.map(k => { const [house, bottle] = k.split('_'); return {house, bottle}; }).filter(x => HOUSES[x.house] && BOTTLES[x.bottle] && !['rio','beach'].includes(x.house));
 if (parsedPairs.length) {
@@ -114,7 +116,7 @@ function unlockExpress(){
 }
 unlockExpress();
 const HOUSE_PRICE = { carpet:0, cabin:30, beach:50, loft:80, dojo:110, marble:150, castle:200, springfield:260, hogwarts:320, paris:300, tokyo:280, newyork:310, egypt:340, rio:290 };
-const BOTTLE_PRICE = { bomb:220, brick:300, wonky:190, kids:0, thermos:25, wine:40, champagne:70, beer:90, thin:130, perfume:170 };
+const BOTTLE_PRICE = { ceramic:105, emerald:180, bomb:220, brick:300, wonky:190, kids:0, thermos:25, wine:40, champagne:70, beer:90, thin:130, perfume:170 };
 for (const [id, v] of Object.entries(NEW_PLACES)) HOUSE_PRICE[id] = v[6];
 delete HOUSE_PRICE.carpet; delete HOUSE_PRICE.rio; delete HOUSE_PRICE.beach; HOUSE_PRICE.cabin = 0;
 const HOUSE_IDS = Object.keys(HOUSES).filter(h => !['carpet','rio','beach'].includes(h));
@@ -135,7 +137,8 @@ function newMission(skip) {
   const tier = Math.min(2, Math.floor((save.done || 0) / 5));
   return { id, n:MISSIONS[id].n[tier], pay:MISSIONS[id].pay[tier], v:0 };
 }
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (_) {} };
+let practiceLink=false;
+const persist = () => { if(practiceLink)return; try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (_) {} };
 
 /* ---------- audio: síntesis modal + reverberación ---------- */
 const audio = {
@@ -280,6 +283,7 @@ const audio = {
         step = (step + 1) % 32;
         return;
       }
+      if(state==="roll" && S.maxStep>=9)return;
       if (step % 8 === 0) chords[(step / 8) % 4].forEach((f) => this.tone(f, t, 3.6, .018, 'sine'));
       if (Math.random() < .55) this.tone(scale[Math.floor(Math.random() * scale.length)], t + .02, 1.1, .022, 'triangle', rand(-.4, .4));
       step = (step + 1) % 32;

@@ -6,7 +6,19 @@
 
 ## Cómo jugar
 
-Arrastrá hacia atrás para tomar fuerza, apuntá y soltá. Mantené presionado para frenar la botella durante el descenso. Para ganar, dejá la botella estable dentro del círculo sin romperla. La cámara clásica es la vista prioritaria.
+Con el botón izquierdo, arrastrá hacia abajo para cargar fuerza y hacia los costados para apuntar. Soltá para lanzar. Mantené el botón derecho para frenar. Podés pausar durante la bajada.
+
+### Campaña de 72 niveles
+
+- Las primeras diez bajadas recorren la cabaña del río, la cocina, la chimenea, la casa de los abuelos, la tormenta, la mansión de cristal, los juguetes, la biblioteca, la casa del árbol y la mansión del reloj. Las curvas de los niveles 5 y 8 usan distancia sobre el recorrido y desplazamiento lateral. El desvío en curva es una aproximación de juego.
+- Ganás una estrella al detenerte dentro del círculo, dos si conservás al menos 85 % de integridad y tres si además quedás a menos de 18 cm del centro. Se conservan las estrellas anteriores. Las monedas siguen sumando puntos.
+- En el menú podés activar la repetición de dianas perfectas y la trayectoria fantasma. El récord se guarda por nivel y botella en este navegador. La colección permite rotar las botellas y usar las desbloqueadas en el nivel actual. La cerámica se entrega en el nivel 9 y la Esmeralda en el 10.
+- En una victoria, **Desafiar** genera un enlace con nivel, botella y distancia en milímetros. Se abre en práctica sin guardar cambios en la campaña. Los retos son informales y los enlaces son editables.
+- **Video 9∶16** reproduce los últimos cinco segundos de simulación a cámara lenta y guarda un video vertical sin sonido de 720 × 1280 cuando el navegador admite MediaRecorder. La descarga se inicia al elegir esa opción.
+- El primer clic izquierdo tras perder permite saltar el resto de la animación y comenzar otro lanzamiento. Si esperás, las caídas y roturas se muestran completas.
+- La guía de los diez primeros niveles se ajusta ligeramente cerca del tiro de referencia con la botella predeterminada. Después de dos fallos aumenta el margen de ayuda. El indicador muestra la potencia y el ángulo aplicados.
+- Las mediciones locales de arranque, FPS, tiempo activo y reinicio están disponibles en `window.PulsoMetrics`. Los hitos de retorno a uno y siete días se consultan con `PulsoInsights.get()`. Estos datos solo describen el navegador actual.
+
 
 ## [Circuito de curvas](https://michettifederico.github.io/test/curvas.html)
 

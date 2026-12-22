@@ -256,7 +256,10 @@ const gl = $('gl');
 gl.addEventListener('pointerdown', (e) => {
   if (!e.isPrimary || e.button !== 0) return;
   audio.init(); audio.music();
-  if (recorder || pv) return;
+  if (recorder || pv || paused) return;
+  if(mode==='level'&&state==='end'&&pending&&!pending.win){
+    showResult();intro=null;closeRescue();
+  }
   if (replayT >= 0) { replayT = 1e9; return; }
   if (state === 'end' && !pending && !$('result').classList.contains('hide') && $('rstars').innerHTML === '' && !['run', 'infinite', 'duel', 'tour', 'relay'].includes(mode)) { reset(); return; }
   if (state !== 'aim') return;
@@ -269,6 +272,10 @@ gl.addEventListener('pointermove', (e) => {
   power = clamp((dy - 12) / (mobile ? Math.min(Math.max(220, innerHeight * .4), innerHeight * .46) : Math.max(220, innerHeight * .4)), 0, 1);
   const ax = Math.sign(dx) * Math.max(0, Math.abs(dx) - 18);
   angle = clamp(ax / 180 * MAX_ANGLE, -MAX_ANGLE, MAX_ANGLE);
+  const ref=mode==='level'&&cur.bottle===LEVELS[levelIdx].bottle&&opening[levelIdx];
+  if(ref&&Math.abs(power*100-ref.p)<=(attempts>=2?2.5:1.1)&&Math.abs(angle*180/Math.PI-ref.a)<=(attempts>=2?1.5:.7)){
+    power=ref.p/100;angle=ref.a*Math.PI/180;
+  }
   powerUI();
 });
 const up = (e) => { if (!e.isPrimary) return; gl.classList.remove('drag'); if (!drag) return; drag = null; if (power >= .02) shoot(); else { power = 0; powerUI(); } };
@@ -281,7 +288,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat && !k.startsWith('arrow')) return;
   if (!$('modal').classList.contains('hide')) { if (k === 'escape') $('modal').classList.add('hide'); return; }
   if (pv) { if (k === 'escape') exitPreview(); else if (k === 'arrowleft') pvStep(-1); else if (k === 'arrowright') pvStep(1); return; }
-  if (recorder) return;
+  if (recorder || paused) return;
   if (k === 'c' && !e.ctrlKey && !e.metaKey) { cycleCam(); return; }
   if (k === 'r' || (k === ' ' && state === 'end' && integrity === 0)) { e.preventDefault(); retry(); return; }
     if (k === 'enter' && state === 'end') { e.preventDefault(); next(); return; }
@@ -351,7 +358,7 @@ function updateCamera(dt) {
   }
   else if (camMode === 1) { wantP.set(p.x < 0 ? 1.3 : -1.3, p.y + 1.05, p.z - .75); wantL.set(p.x, p.y - .1, p.z + .35); }
   else if (camMode === 2) { wantP.set(p.x * .9, p.y + .62, p.z - 1.05); wantL.set(p.x, p.y - .2, p.z + 1.2); }
-  else { const dangerZoom = state === 'roll' && integrity < 25 ? .72 : 1; wantP.set(p.x * .45 * dangerZoom, p.y + 1.55 * dangerZoom, p.z - 2.15 * dangerZoom); wantL.set(p.x * .7, p.y - .35, p.z + .8); }
+  else { const dangerZoom = state==='roll'&&!calm.matches ? (integrity<25?.72:1-.17*clamp((p.z-BOTTOM_Z+1)/2,0,1)):1; wantP.set(p.x * .45 * dangerZoom, p.y + 1.55 * dangerZoom, p.z - 2.15 * dangerZoom); wantL.set(p.x * .7, p.y - .35, p.z + .8); }
   const k = 1 - Math.pow(state === 'aim' ? .02 : .006, dt);
   camPos.lerp(wantP, k); camLook.lerp(wantL, 1 - Math.pow(.001, dt));
   camera.position.copy(camPos);
@@ -405,7 +412,7 @@ function autoQuality(dt) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (document.hidden) { last = now; accum = 0; return; }
+  if (document.hidden || paused) { last = now; accum = 0; return; }
   autoQuality((now - last) / 1000);
   const raw = Math.min((now - last) / 1000, .05); last = now; clock += raw;
   if (slowT > 0) { slowT -= raw; if (slowT <= 0) timeScale = 1; }
@@ -474,6 +481,10 @@ function frame(now) {
   }
 
   if (pv) previewFrame(raw); else { updateCamera(raw); introFrame(raw); }
+  if(openingIndex===6){
+    const toy=oddProps.getObjectByName('toy');
+    if(toy)toy.position.x=toyX(replayT>=0?replayT:S.t);
+  }
   updateFireworks(raw);
   $('ff').classList.add('hide');
   if (state !== 'roll') braking = false;
@@ -481,9 +492,13 @@ function frame(now) {
   $('midretry').classList.toggle('hide', !canMidRetry());
   pitFrame(clock);
   film.uniforms.time.value = clock % 10;
+  guideFrame();
   if(renderGate.ready()){
-    if (directRender) renderer.render(scene, camera); else composer.render();
-    renderGate.submitted();
+    const turn=opening[openingIndex]?.turn;
+    const restore=turn && alignTrack(turn);
+    try{ if (directRender) renderer.render(scene, camera); else composer.render();drawClip(); }
+    finally{if(restore)restore()}
+    renderGate.submitted();measureDraw(now);
   }
   window.PulsoCinema?.onFrame?.({state,power,angle,step:S.maxStep,totalSteps:NUM_STEPS,integrity});
   if (!firstFrameRendered) { firstFrameRendered = true; window.__bootOK?.(); }
@@ -491,8 +506,12 @@ function frame(now) {
 
 try {
   document.fonts?.ready.then(() => { if (state === 'aim') buildBottle(cur.bottle); }).catch((e) => console.warn('Fuentes opcionales:', e));
+  if(challenge){
+    practiceLink=true;levelIdx=challenge.i;levelBottle[levelIdx]=challenge.id;
+    document.querySelector('[data-open="home"]').textContent='Salir del reto';
+  }
   loadLevel(levelIdx);
-  if (save.seen) openSheet('home');
+  $('goal')?.remove();
   if (save.seen) $('hint').classList.add('hide');
   window.__game = { shot:(p, a = 0) => { power = p; angle = a; shoot(); }, ref:() => refOf(cur.house, cur.bottle), info:() => ({ state, breaking:!!(doom||fracture||fallA), integrity, got, end:S.p, step:S.maxStep }), level:(i) => { closeSheet(); loadLevel(i); }, save, mode:(m) => { closeSheet(); startMode(m); }, content:(c) => { save.content[cur.bottle] = c; reset(); }, open:openSheet, setup:(h, b) => { closeSheet(); mode = 'free'; setup(h, b); }, sim:(k) => { for (let i = 0; i < k && state === 'roll'; i++) simStep(); syncBottle(); }, hud };
   requestAnimationFrame(frame);

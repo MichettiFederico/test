@@ -24,7 +24,13 @@
     return Math.round((t(b)-t(a))/86400000);
   };
   const record = (kind,detail={}) => {
-    if (kind === 'shot') data.shots++;
+    if (kind === 'shot') {
+      data.shots++;
+      if(detail.mode==='level')data.reached=Math.max(data.reached||0,detail.level||0);
+      data.firstDay ||= localDay();
+      const day=dayDiff(data.firstDay,localDay());
+      if(day===1||day===7)data['return'+day]=true;
+    }
     if (kind === 'win') data.wins++;
     if (kind === 'fail') data.fails++;
     if (kind === 'win' && detail.mode === 'level' && Number.isInteger(detail.level) && detail.level > 0 && detail.level <= 10000) {
@@ -47,7 +53,7 @@
     record,
     get: () => ({...data, levels:{...data.levels}}),
     reset: () => {
-      Object.assign(data,{sessions:0,shots:0,wins:0,fails:0,lastPlay:'',streak:0,bestStreak:0,levels:{},startedAt:Date.now()});
+      Object.assign(data,{sessions:0,shots:0,wins:0,fails:0,lastPlay:'',streak:0,bestStreak:0,levels:{},startedAt:Date.now(),reached:0,firstDay:'',return1:false,return7:false});
       save();
       window.dispatchEvent(new CustomEvent('pulso:progress',{detail:{kind:'reset'}}));
     }
@@ -68,33 +74,7 @@
   welcome.textContent = data.sessions === 1 ? 'Pulso Fino · ¡Tu primera partida!' : '¡Qué bueno verte de nuevo! · '+ data.sessions + ' sesiones';
   document.body.appendChild(welcome);
   setTimeout(() => welcome.remove(),4200);
-  // Optional, non-blocking first-play guide. Never intercept gameplay input.
-  function firstPlayGuide() {
-    // PC has a dedicated guide: do not stack two tutorials over gameplay.
-    if (matchMedia('(min-width:901px) and (pointer:fine)').matches) return;
-    if (data.shots > 0 || document.getElementById('pulso-first-play')) return;
-    const guide = document.createElement('aside');
-    guide.id = 'pulso-first-play';
-    guide.setAttribute('aria-label','Controles de Pulso Fino');
-    guide.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:18;width:min(300px,calc(100vw - 32px));box-sizing:border-box;background:#171b25ee;color:#fff;border:1px solid #ffffff44;border-radius:16px;padding:14px;font:14px/1.5 system-ui;box-shadow:0 8px 24px #0005';
-    const title = document.createElement('strong');
-    title.textContent = 'Tu primer lanzamiento';
-    const instructions = document.createElement('p');
-    instructions.textContent = 'Arrastrá hacia abajo para dar potencia, hacia los lados para apuntar y soltá. También podés usar las flechas y Espacio.';
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.textContent = 'Entendido';
-    close.style.cssText = 'font:inherit;color:#171b25;background:#ffe3a0;border:0;border-radius:8px;padding:8px 14px;cursor:pointer';
-    const dismiss = () => { guide.remove(); window.removeEventListener('pulso:progress', onProgress); };
-    const onProgress = e => { if (e.detail?.kind === 'shot') dismiss(); };
-    close.onclick = dismiss;
-    guide.addEventListener('keydown', e => e.stopPropagation());
-    guide.append(title,instructions,close);
-    document.body.append(guide);
-    window.addEventListener('pulso:progress',onProgress);
-  }
-  window.addEventListener('pulso:ready',firstPlayGuide,{once:true});
-  if (document.getElementById('loading')?.classList.contains('hide') && window.__game) firstPlayGuide();
+  // Local play history and performance.
   function addStats() {
     const parent = document.getElementById('pulso-settings');
     if (!parent || document.getElementById('pulso-insights')) return !!parent;
@@ -109,6 +89,8 @@
       const completed = Object.keys(s.levels).length;
       const rate = s.wins+s.fails ? Math.round(100*s.wins/(s.wins+s.fails))+'%' : '—';
       stats.textContent = 'Tiros: '+s.shots+' · Victorias: '+s.wins+' · Niveles superados: '+completed+' · Éxito: '+rate;
+      const m=window.PulsoMetrics;
+      if(m) stats.textContent+=' · Inicio '+(m.readyMs/1000).toFixed(2)+' s · '+(m.fps||'—')+' FPS · Sesión '+Math.floor(m.activeMs/60000)+' min · Mayor nivel jugado '+(s.reached||0);
     };
     const share = document.createElement('button');
     share.textContent='Compartir mi progreso';
