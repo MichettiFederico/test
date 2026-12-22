@@ -38,7 +38,7 @@ function resize(){
   camera.aspect=innerWidth/innerHeight;
   camera.fov=camera.aspect<.85?70:50;
   camera.updateProjectionMatrix();
-  const limit=renderGate.software?Math.sqrt(300000/(innerWidth*innerHeight)):1;
+  const limit=renderGate.software?Math.sqrt(196000/(innerWidth*innerHeight)):1;
   renderer.setPixelRatio(Math.min(quality,limit));
   renderer.setSize(innerWidth,innerHeight);
 }
@@ -212,10 +212,10 @@ const canvas=renderer.domElement;
 const historyFrames=Array.from({length:240},()=>({}));
 let count=0,replay=0,inputs,stepNumber=0;
 const poses=Array.from({length:80},()=>({}));
-let poseCount=0;
+let poseCount=0,clipHits=[];
 function remember(){
   const pose=poses[poseCount++%poses.length];
-  pose.s=b.s;pose.u=b.u;pose.y=b.y;pose.v=b.v;pose.spin=b.spin;pose.hp=b.hp;
+  pose.sounds=clipHits;clipHits=[];pose.s=b.s;pose.u=b.u;pose.y=b.y;pose.v=b.v;pose.spin=b.spin;pose.hp=b.hp;
   pose.elapsed=b.elapsed;pose.state=b.state;pose.falling=b.falling;
   pose.hidden=balloons.reduce((mask,item,i)=>mask|(+!item.o.visible<<i),0);
 }
@@ -246,10 +246,10 @@ function note(freq){
 let revealAt=0;
 function reset(){
   revealAt=0;
-  stats.reset();tools.clear();poseCount=stepNumber=0;
+  stats.reset();tools.clear();clipHits=[];poseCount=stepNumber=0;
   document.activeElement?.blur();count=replay=0;$('meter').hidden=false;b=launch(power,angle);b.state='aim';b.v=0;acc=0;drag=null;braking=false;
   $('result').hidden=true;
-  $('hint').textContent=(tools.rival?'Reto · Superá '+tools.rival+' pts · ':'')+(['Arrastrá hacia abajo y soltá · Mantené para frenar','Deslizá a la izquierda · Evitá el borde abierto','Frená antes del último giro','Seguí la guía hacia la izquierda','Cuidado con los huecos de la derecha','El gato se asoma en la curva','Esquivá la pelota roja','Cuidado con la aspiradora','Cruzá los tramos flotantes','Última espiral · Frená en el círculo'][index]);
+  $('hint').textContent=(tools.rival?'Reto · Superá '+tools.rival+' pts · ':'')+(['Arrastrá hacia abajo y soltá · Mantené el derecho para frenar','Deslizá a la izquierda · Evitá el borde abierto','Frená antes del último giro','Seguí la guía hacia la izquierda','Cuidado con los huecos de la derecha','El gato se asoma en la curva','Esquivá la pelota roja','Cuidado con la aspiradora','Cruzá los tramos flotantes','Última espiral · Frená en el círculo'][index]);
   $('name').textContent=(practice?'Práctica · ':'')+(index+1)+' / '+levels.length+' · '+l.name;
   $('mark').textContent='Pulso Fino  ·  '+l.name;
   for(const {o} of balloons)o.visible=true;
@@ -275,7 +275,8 @@ function finish(){
   $('detail').textContent=lateral?(dx>0?'Apuntá un poco más a la izquierda.':'Apuntá un poco más a la derecha.'):win&&practice?'Práctica completada · Sin premios':win?'+'+(50+b.bonus)+' monedas · Mejor racha ×'+save.best:({short:'Ajustá la dirección y soltá el freno antes.',long:'Frená al llegar al último escalón.',fall:'Apuntá hacia el centro del camino.',broken:'Probá con menos fuerza.'})[b.state];
   if(b.state==='broken'&&!save.muted&&ctx)impact(ctx,'glass',3,l.audio);
   const frames=Array.from({length:Math.min(poseCount,poses.length)},(_,i)=>poses[(Math.max(0,poseCount-poses.length)+i)%poses.length]);
-  for(let i=0;i<18;i++)frames.push({...frames.at(-1),state:b.state});
+  for(let i=0;i<18;i++)frames.push({...frames.at(-1),state:b.state,
+    sounds:!i&&!save.muted&&b.state==='broken'?[['glass',3,l.audio]]:[]});
   let clipClock=0;
   tools.result(b,inputs,frames,(pose,i)=>{
     if(!i)clipClock=elapsed;
@@ -316,11 +317,12 @@ function shoot(){
   if(!save.muted&&window.AudioContext){ctx??=new AudioContext();ctx.resume()}
   stats.shot();
   inputs={v:1,i:index,p:power,a:angle,keys:[]};
-  b=launch(power,angle);note(240);$('hint').textContent='Mantené presionado para frenar · Soltá para seguir';hud();
+  b=launch(power,angle);note(240);$('hint').textContent='Mantené el botón derecho para frenar · Soltá para seguir';hud();
 }
+canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onpointerdown=e=>{
   if(document.body.classList.contains('photo')){photo();return}
-  if(!e.isPrimary||e.button!==0)return;
+  if(!e.isPrimary||e.button!==(b.state==='roll'?2:0))return;
   document.activeElement?.blur();
   canvas.setPointerCapture(e.pointerId);
   if(b.state==='aim')drag={x:e.clientX,y:e.clientY};
@@ -366,6 +368,7 @@ function tick(){
   stepNumber++;
   advance(track,b,braking,(surface,force)=>{
     art.impact(force);
+    if(!save.muted&&clipHits.length<4)clipHits.push([surface,force,l.audio]);
     if(!save.muted&&ctx)impact(ctx,surface,force,l.audio);
   });
   b.best=Math.max(b.best||0,b.combo);
@@ -400,7 +403,7 @@ function adapt(delta){
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function frame(t){
   requestAnimationFrame(frame);
-  const delta=Math.min(.1,(t-prev)/1000);prev=t;
+  const delta=Math.min(renderGate.software?.25:.1,(t-prev)/1000);prev=t;
   if(lost||dialogs.some(d=>d.open)||document.hidden||document.body.classList.contains('photo'))return;
   adapt(delta);
   elapsed+=delta;acc+=replay?delta*.7:delta;

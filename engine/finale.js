@@ -402,7 +402,7 @@ function autoQuality(dt) {
   if (perf.warm > 0) { perf.warm -= dt; return; }
   perf.t += dt; perf.n++;
   if (perf.t < 3) return;
-  if (perf.n / perf.t < (mobile ? 42 : 38)) {
+  if (perf.n / perf.t < (save.fps===30?25:38)) {
     perf.level++;
     const r = Math.min(renderer.getPixelRatio(), [0.85, 0.7, 0.6][perf.level - 1]);
     renderer.setPixelRatio(r); if (!directRender) composer.setPixelRatio(r);
@@ -416,7 +416,7 @@ function frame(now) {
   if (document.hidden || paused) { last = now; accum = 0; return; }
   if(save.fps&&now-last<1000/save.fps-1)return;
   autoQuality((now - last) / 1000);
-  const raw = Math.min((now - last) / 1000, .05); last = now; clock += raw;
+  const raw = Math.min((now - last) / 1000, softwareGL?.12:.05); last = now; clock += raw;
   if (slowT > 0) { slowT -= raw; if (slowT <= 0) timeScale = 1; }
   const dt = raw * timeScale * (ff && state === 'roll' ? 3 : 1);
   if (hitstop > 0) hitstop = Math.max(0, hitstop - raw);
@@ -424,9 +424,9 @@ function frame(now) {
   if (state === 'push') { launchT += raw; if (launchT > .13) launch(); }
   if (state === 'roll') {
     accum += dt;
-    let physicsSteps = 0;
-    while (accum >= DT && state === 'roll' && !doom && hitstop <= 0 && physicsSteps++ < 16) { accum -= DT; simStep(); }
-    if (physicsSteps >= 16) accum = 0;
+    let physicsSteps = 0;const maxTicks=softwareGL?58:24;
+    while (accum >= DT && state === 'roll' && !doom && hitstop <= 0 && physicsSteps++ < maxTicks) { accum -= DT; simStep(); }
+    if (physicsSteps >= maxTicks) accum = 0;
     if (!doom) syncBottle();
     if (!frames.length || S.t - frames[frames.length - 1].t >= 1/60) {
       frames.push({ t:S.t, p:S.p.slice(), q:S.q.slice() });

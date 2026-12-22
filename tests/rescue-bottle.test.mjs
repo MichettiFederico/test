@@ -111,14 +111,14 @@ test('una botella que ya se tiene se usa gratis', () => {
   assert.equal(api.bottleOf(0), 'thermos');
 });
 
-test('"Seguir con la actual" cierra y reinicia la cuenta de fallos', () => {
+test('"Seguir con la actual" cierra y conserva el acceso a las siguientes ayudas', () => {
   const { api, env } = load();
-  api.levelFails[0] = 3;
+  api.levelFails[0] = 4;
   api.offerRescue();
   const keep = buttons(env).at(-1);
   assert.match(keep.textContent, /^Seguir con /);
   keep.onclick();
-  assert.equal(api.levelFails[0], 0);
+  assert.equal(api.levelFails[0], 4);
   assert.equal(env.document.card, null);
 });
 
@@ -130,7 +130,7 @@ test('fuera de la campaña no se ofrece', () => {
 });
 
 test('el código de gameplay.js engancha la oferta en los lugares correctos', () => {
-  assert.match(gameplay, /levelFails\[levelIdx\] >= RESCUE_AFTER\) offerRescue\(\)/, 'se ofrece tras fallar en campaña');
+  assert.match(gameplay, /levelFails\[levelIdx\] === RESCUE_AFTER\) offerRescue\(\)/, 'se ofrece tras fallar en campaña');
   assert.match(gameplay, /setup\(L\.house, bottleOf\(i\)\)/, 'loadLevel respeta la botella elegida');
   assert.match(gameplay, /if \(i !== levelIdx\) \{ delete levelBottle\[levelIdx\]/, 'al salir del nivel vuelve la botella original');
   assert.match(gameplay, /closeRescue\(\); lastShot = /, 'la tarjeta se cierra al tirar');

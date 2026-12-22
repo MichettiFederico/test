@@ -34,6 +34,7 @@ function buy(price, list, id, name) {
   save.coins -= price; list.push(id); persist(); audio.chime([523, 659, 784, 1047, 1319], .07); confetti(); toast(`¡${name} desbloqueado!`, '#8fe3b8'); return true;
 }
 function openSheet(kind, goingBack = false) {
+  if(reel||recorder?.state==='recording')return;
   if (state === 'roll' || state === 'push') return;
   if(practiceLink)return exitLink();
   if (!goingBack && currentSheet && currentSheet !== kind && !$('modal').classList.contains('hide')) sheetHistory.push(currentSheet);

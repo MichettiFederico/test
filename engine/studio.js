@@ -339,6 +339,7 @@ function menuTools(kind,el,head,sh){
   }
   if(kind==='preferences'){
     head('Opciones');
+    const playback=el('div','quick');preference(playback,'showBest','Fantasma',true);preference(playback,'autoReplay','Repetir destacados',false);
     const rate=field('Límite de FPS','select',save.fps||0,[[0,'Automático'],[30,'30'],[60,'60'],[120,'120']]);
     rate.onchange=()=>{save.fps=+rate.value;persist()};
     el('button','card','Panel de juego').onclick=()=>openSheet('stats');

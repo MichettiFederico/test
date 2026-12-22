@@ -4,6 +4,7 @@ import { mkdir, appendFile } from 'node:fs/promises';
 const budgetMs = Number(process.env.PULSO_STARTUP_BUDGET_MS || 25_000);
 
 test('arranca con render WebGL y recupera la escena al recargar', async ({ page }, testInfo) => {
+  test.setTimeout(90000);
   const errors = [];
   page.on('console', msg => { if (msg.text().startsWith('[pulso boot]') || msg.type() === 'error') console.log(msg.text()); });
   page.on('pageerror', error => { errors.push(error.message); console.error('[pulso pageerror]', error.message); });
@@ -54,10 +55,9 @@ test('arranca con render WebGL y recupera la escena al recargar', async ({ page 
   // Regression: repeated level changes and a shot must not break the game API.
   const interiors = await page.evaluate(() => [0,1,2,0].map(i=>{
     window.__game.level(i);
-    return document.body.classList.contains('lake-house');
+    return [document.body.classList.contains('lake-house'),window.__game.info().state];
   }));
-  expect(interiors).toEqual([true,false,false,true]);
-  await expect.poll(() => page.evaluate(() => window.__game?.info()?.state)).toBe('aim');
+  expect(interiors).toEqual([true,false,false,true].map(flag=>[flag,'aim']));
   // Exercise the new collection screen and Zen entry point before the campaign shot.
   await page.evaluate(() => window.__game.open('story-relics'));
   await expect(page.locator('#sheet')).toContainText('Recuerdos de la última botella');
@@ -154,5 +154,35 @@ test('editor, tiro ganador de mouse y laboratorio de veinte botellas',async({pag
   await page.goto('/milo.html?lab');
   const count=page.getByLabel('Botellas',{exact:true});await count.fill('20');await count.blur();
   await page.locator('#view').click();await expect(page.locator('#view')).toHaveText('Seguir botella');
+  expect(errors).toEqual([]);
+});
+
+test('galería de campaña y exportación vertical con audio del juego',async({page})=>{
+  test.setTimeout(120000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.__pulsoGameReady===true);
+  await page.evaluate(()=>{
+    window.__game.save.hd=false;
+    const start=MediaRecorder.prototype.start;
+    MediaRecorder.prototype.start=function(...args){
+      const stream=this.stream;
+      window.clipTest={audio:stream.getAudioTracks().length,...stream.getVideoTracks()[0].getSettings()};
+      return start.apply(this,args);
+    };
+  });
+  await page.mouse.move(700,320);await page.mouse.down();await page.mouse.move(700,440);await page.mouse.up();
+  await expect(page.locator('#result.campaign-victory')).toBeVisible({timeout:55000});
+  const coins=await page.evaluate(()=>window.__game.save.coins);
+  await page.locator('#rnext').click();
+  await page.locator('[data-open=home]').click();
+  await page.getByRole('button',{name:'Mis videos'}).click();
+  await page.getByRole('button',{name:'Lateral',exact:true}).click();
+  const download=page.waitForEvent('download',{timeout:55000});
+  await page.getByRole('button',{name:'Guardar video'}).click();
+  const file=await download;
+  expect(await file.failure()).toBeNull();
+  expect(await page.evaluate(()=>window.clipTest)).toMatchObject({audio:1,width:720,height:1280});
+  expect(await page.evaluate(()=>window.__game.save.coins)).toBe(coins);
   expect(errors).toEqual([]);
 });

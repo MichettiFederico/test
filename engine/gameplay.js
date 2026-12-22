@@ -325,7 +325,7 @@ function offerRescue() {
   }
   const no = document.createElement('button'); no.type = 'button'; no.textContent = `Seguir con ${BOTTLES[cur.bottle].name}`;
   no.style.cssText = btnCss + ';background:transparent;border-color:#ffffff33;font-weight:700';
-  no.onclick = () => { levelFails[levelIdx] = 0; closeRescue(); };
+  no.onclick = closeRescue;
   card.append(no); document.body.append(card);
 }
 let goldenCount = 0, speedCombo = 1, lastStepAt = 0, hitstop = 0, nearMissUsed = false, cleanStop = false, lastStressCue = -1;
@@ -850,7 +850,7 @@ function finish(kind) {
   if (mode === 'level') {
     if (kind === 'win' && !campaignOnTarget()) kind = 'miss';
     campaignTargetReached = kind === 'win';
-    if(!campaignTargetReached)lossAt=performance.now();
+    if(!campaignTargetReached)lossAt=0;
   }
   if (kind === 'fell') fallStart();
   if (mode === 'extreme') return xtFinish(kind);
@@ -975,6 +975,7 @@ function openingRetry(level){
 function showResult() {
   const r = pending; pending = null;
   if (!r) return;
+  if(mode==='level'&&!r.win)lossAt=performance.now();
   rememberRun(r);
   window.dispatchEvent(new CustomEvent('pulso:result',{detail:{win:!!r.win,mode,level:levelIdx+1,steps:S.maxStep,integrity:Math.max(0,integrity),points:Number(r.pts)||0}}));
   // Campaign failures restart through the normal reset path, without a modal.
@@ -988,7 +989,7 @@ function showResult() {
     reset();
     $('result').classList.remove('campaign-victory');
     toast(r.kind==='miss' && r.dist>.55 && r.dist<1.55 ? 'A '+cm(r.dist-.55)+' del borde · '+hint : hint, '#8fe3b8');
-    if (!practiceLink && levelFails[levelIdx] === 4 && levelFails[levelIdx] >= RESCUE_AFTER) offerRescue();
+    if (!practiceLink && levelFails[levelIdx] === RESCUE_AFTER) offerRescue();
     return;
   }
   $('rtitle').textContent = r.title; $('rtitle').style.color = r.win ? '#8fe3b8' : '#ff8a8a';
@@ -1043,6 +1044,7 @@ function showResult() {
       $('victory-time').textContent='Centro · '+cm(r.dist);
       $('victory-bonus').textContent=newPrecision?'Nuevo récord':'Mejor · '+cm(save.accuracy[precisionKey()].dist);
       $('rshare').classList.remove('hide');$('rshare').textContent='Desafiar';
+      if(assisted()){$('rshare').classList.add('hide');$('victory-badge').textContent='Llegada con ayuda · Sin reto'}
       if(inDuelLink()){
         $('rtitle').textContent=Math.round(1000*r.dist)<challenge.mm?'¡SUPERASTE EL RETO!':'¡LLEGASTE!';
         $('victory-place').textContent='Reto · '+cm(challenge.mm/1000);

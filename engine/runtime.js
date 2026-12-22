@@ -371,7 +371,7 @@ const renderer = new THREE.WebGLRenderer({ antialias:FULL_EFFECTS, powerPreferen
 // Limit fill rate on software rasterizers only. Explicit quality choices prevail.
 const renderGate=renderQueue(renderer,QUALITY_MODE==='auto');
 const softwareGL=renderGate.software;
-const initialRatio = softwareGL ? Math.min(.8, Math.sqrt(320000 / (innerWidth * innerHeight)))
+const initialRatio = softwareGL ? Math.min(.8, Math.sqrt(224000 / (innerWidth * innerHeight)))
   : QUALITY_MODE === 'low' ? .8 : LOW_POWER ? .85 : FULL_EFFECTS ? 1.5 : 1;
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, initialRatio));
 renderer.domElement.addEventListener('webglcontextlost', () => {
