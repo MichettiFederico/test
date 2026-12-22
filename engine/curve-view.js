@@ -299,10 +299,10 @@ function photo(){
   release();
   if(active){
     arrow.visible=guide.visible=false;
-    if(exporting||renderGate.ready()){
-    renderer.render(scene,camera);
-    if(!exporting)renderGate.submitted();
-  }
+    if(!lost&&renderGate.ready()){
+      renderer.render(scene,camera);
+      renderGate.submitted();
+    }
   }
 }
 $('photo').onclick=photo;
@@ -313,7 +313,8 @@ function release(){
 }
 $('routes').addEventListener('close',()=>document.activeElement?.blur());
 function shoot(){
-  if(b.state!=='aim'||lost)return;
+  // Record input immediately. The simulation clock waits for the renderer.
+  if(b.state!=='aim')return;
   if(!save.muted&&window.AudioContext){ctx??=new AudioContext();ctx.resume()}
   stats.shot();
   inputs={v:1,i:index,p:power,a:angle,keys:[]};
@@ -353,15 +354,18 @@ addEventListener('keydown',e=>{
   hud();
 });
 addEventListener('keyup',e=>{if(e.code==='Space')release()});
-let beforeLoss;
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();
-  beforeLoss={hidden:$('result').hidden,title:$('title').textContent,detail:$('detail').textContent};
-  lost=true;document.body.classList.remove('photo');$('result').hidden=false;$('title').textContent='Recuperando gráficos…';$('detail').textContent='Si tarda, recargá la página.'});
-canvas.addEventListener('webglcontextrestored',()=>{lost=false;quality=.75;resize();
-  if(beforeLoss){
-    $('result').hidden=beforeLoss.hidden;$('title').textContent=beforeLoss.title;$('detail').textContent=beforeLoss.detail;
-    beforeLoss=null;
-  }});
+const recovery=document.createElement('div');
+recovery.setAttribute('role','status');
+recovery.style.cssText='position:fixed;z-index:50;top:20%;left:50%;transform:translateX(-50%);border-radius:14px;background:#0a2420ed;color:#fff2d3;padding:14px 22px;pointer-events:none';
+recovery.textContent='Recuperando gráficos… El tiro queda en pausa.';
+canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();lost=true;
+  document.body.append(recovery);
+});
+canvas.addEventListener('webglcontextrestored',()=>{
+  lost=false;quality=.75;resize();prev=performance.now();recovery.remove();
+  if(document.body.classList.contains('photo'))renderer.render(scene,camera);
+});
 const sparks=Array.from({length:18},()=>shape(scene,ball,amber,0,0,0,.041,.055,.018));
 function tick(){
   if(Boolean(inputs.keys.length%2)!==braking)inputs.keys.push(stepNumber);

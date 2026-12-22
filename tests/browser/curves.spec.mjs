@@ -54,3 +54,19 @@ test('Cambiar de botella devuelve el control de Espacio al lanzamiento',async({p
   await expect(page.locator('#hint')).toContainText('Soltá para seguir');
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('pulso.curves.v1')).skin)).toBe(1);
 });
+
+test('soltar durante la pausa gráfica conserva el tiro',async({page})=>{
+  test.setTimeout(60000);
+  await page.setViewportSize({width:960,height:580});
+  await page.goto('/curvas.html');
+  const canvas=page.locator('canvas').first();
+  await expect(page.locator('#meter')).toContainText('42%');
+  await page.mouse.move(490,302);
+  await page.mouse.down();
+  await page.mouse.move(490,390);
+  await canvas.evaluate(c=>c.dispatchEvent(new Event('webglcontextlost',{cancelable:true})));
+  await page.mouse.up();
+  await expect(page.getByText('Recuperando gráficos… El tiro queda en pausa.')).toBeVisible();
+  await canvas.evaluate(c=>c.dispatchEvent(new Event('webglcontextrestored')));
+  await expect(page.locator('#title')).toContainText('superada',{timeout:30000});
+});
