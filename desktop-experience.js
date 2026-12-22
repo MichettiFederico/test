@@ -29,7 +29,7 @@
     #pf-desktop-coach p{margin:0 0 12px}
     #pf-desktop-coach button{font:700 13px system-ui;cursor:pointer;padding:9px 12px;border-radius:9px;border:1px solid #ffffff44;background:#eed49a;color:#252014}
     #pf-desktop-coach .pf-muted{background:transparent;color:#e1d9cc;margin-left:8px}
-    #pf-desktop-coach kbd{display:inline-block;background:#ffffff19;border:1px solid #ffffff32;border-radius:5px;padding:0 5px;font:600 12px ui-monospace,monospace}
+    #pf-desktop-coach strong{color:#ffe0a0}
     #pf-desktop-shortcuts{position:fixed;top:16px;right:16px;z-index:6;padding:7px 12px;border:1px solid #ffffff29;background:#0c1219a8;border-radius:999px;color:#ece4d5;font:600 11px system-ui,sans-serif;pointer-events:none}
     #pf-desktop-notice{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:22;max-width:calc(100vw - 32px);padding:10px 17px;border-radius:11px;background:#161f2bef;border:1px solid #fff5;color:#fff;font:600 13px system-ui;pointer-events:none}
     @media (max-width:900px),(pointer:coarse){#pf-desktop-shortcuts{display:none}#pf-desktop-coach{bottom:68px;max-width:290px}}
@@ -51,13 +51,14 @@
     if(!desktop.matches||!prefs.showGuide||hasPlayed()||document.getElementById('pf-desktop-coach'))return;
     document.getElementById('pulso-first-play')?.remove();
     const panel=document.createElement('section');panel.id='pf-desktop-coach';panel.setAttribute('aria-label','Guía para comenzar');
-    panel.innerHTML='<h2>Tu primera bajada</h2><p>La botella es la protagonista. Ajustá la fuerza y el ángulo para llegar intacto al final de la escalera.</p><p><kbd>←</kbd> <kbd>→</kbd> ángulo &nbsp; <kbd>↑</kbd> <kbd>↓</kbd> potencia<br><kbd>Espacio</kbd> lanzar &nbsp; <kbd>R</kbd> repetir</p>';
+    panel.innerHTML='<h2>Tu primera bajada</h2><p><strong>Botón izquierdo</strong><br>Arrastrá hacia abajo para darle fuerza y hacia los costados para apuntar. Soltá para lanzar.</p><p><strong>Clic derecho</strong><br>Mantenelo apretado para frenar la botella dentro del círculo.</p>';
     const start=document.createElement('button');start.textContent='¡A jugar!';start.onclick=()=>dismissCoach();
     const never=document.createElement('button');never.textContent='No volver a mostrar';never.className='pf-muted';never.onclick=()=>dismissCoach(true);
     panel.append(start,never);
     panel.addEventListener('keydown',e=>e.stopPropagation());
     document.body.append(panel);
   }
+  document.getElementById('gl')?.addEventListener('contextmenu',e=>e.preventDefault());
   let ready=false;
   function initialize(){if(ready)return;ready=true;window.setTimeout(coach,700);}
   window.addEventListener('pulso:ready',initialize,{once:true});
