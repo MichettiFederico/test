@@ -69,7 +69,7 @@ Entrá desde el menú principal o abrí `/curvas.html`. Diez recorridos adiciona
 
 ## Hoja de ruta hacia consumo masivo
 
-- [ ] P0: verificar arranque, reinicios, memoria, FPS y jugabilidad en Chrome y Edge; probar equipos básicos.
+- [ ] P0: verificar arranque, reinicios, memoria, FPS y jugabilidad en Google Chrome; probar equipos básicos.
 - [ ] P0: validar que cada nivel sigue siendo resoluble tras cambios físicos; actualizar trayectorias de referencia cuando corresponda.
 - [ ] P1: personalizar escenarios individualmente con decoración visible, clima, mascotas, chimeneas y narrativa ambiental.
 - [ ] P1: mejorar materiales, líquidos, fracturas y sonido ASMR sin bucles de rotura.
@@ -82,14 +82,14 @@ Entrá desde el menú principal o abrí `/curvas.html`. Diez recorridos adiciona
 Metas orientativas (no mediciones): 60 FPS normales, 30 FPS estables en equipos básicos, arranque inferior a 3 s y reinicio inferior a 300 ms. Validar con usuarios reales antes de declarar el producto listo.
 
 
-Juego de precisión 3D que se ejecuta en **Chrome y Edge**. La plataforma principal es **HTML + CSS + JavaScript**, sin Unreal Engine, sin C++ y sin compilar ejecutables Windows. Para compartirlo por Internet se debe servir desde HTTPS (por ejemplo GitHub Pages).
+Juego de precisión 3D que se ejecuta en **Google Chrome**. La plataforma principal es **HTML + CSS + JavaScript**, sin Unreal Engine, sin C++ y sin compilar ejecutables Windows. Para compartirlo por Internet se debe servir desde HTTPS (por ejemplo GitHub Pages).
 
 ## Ejecutar
 
 - **Online:** publicar la rama `main` en GitHub Pages y abrir la URL de Pages.
 - **Local:** `node scripts/serve.mjs` y abrir `http://127.0.0.1:4173`. No abrir `index.html` mediante `file://`: el motor descarga módulos con `fetch`.
 - **Pruebas estructurales:** `npm test` (Node.js 22).
-- **Pruebas visuales de inicio:** `npm install` y `npm run test:browsers` en una máquina con Chrome y Edge.
+- **Pruebas visuales de inicio:** `npm install` y `npm run test:browsers` en una máquina con Google Chrome.
 
 ## Estructura principal
 
@@ -114,7 +114,7 @@ Juego de precisión 3D que se ejecuta en **Chrome y Edge**. La plataforma princi
 1. Mantener el juego utilizable en navegador, con su mecánica y progreso local.
 2. Modificar el módulo mínimo afectado; evitar volver a incrustar recursos grandes en el HTML.
 3. Cuidar el orden de `game-loader.js`: los fragmentos comparten un mismo ámbito léxico y no son todavía módulos ES independientes.
-4. Verificar `npm test` y los tests Chrome/Edge antes de lanzar versiones.
+4. Verificar `npm test` y los tests Google Chrome antes de lanzar versiones.
 5. Preferir fallos visibles y recuperación de WebGL antes que cargas infinitas.
 6. No introducir personajes, marcas, música o gráficos de terceros sin derechos.
 

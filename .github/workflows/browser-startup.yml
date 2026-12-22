@@ -21,7 +21,7 @@ jobs:
           node-version: '22'
       - name: Install browser testing dependencies
         run: npm install --no-audit --no-fund
-      - name: Run Chrome and Edge startup checks
+      - name: Run Google Chrome startup checks
         run: npm run test:browsers
       - name: Save measurements and diagnostics
         if: always()
