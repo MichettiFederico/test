@@ -81,3 +81,25 @@ test('arranca con render WebGL y recupera la escena al recargar', async ({ page 
     contentType: 'application/json',
   });
 });
+
+test('tutorial, tiro con mouse, victoria y avance de campaña', async ({page})=>{
+  test.setTimeout(90000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#pf-gesture[data-cue="pull"]')).toBeVisible({timeout:budgetMs});
+  await expect(page.locator('#goal')).toHaveCount(0);
+  await page.mouse.move(700,320);
+  await page.mouse.down();
+  await page.mouse.move(700,440);
+  await expect(page.locator('#pval')).toHaveText('30%');
+  await page.mouse.up();
+  await page.waitForFunction(()=>window.__game.info().state==='roll');
+  await page.evaluate(()=>window.__game.sim(7200));
+  await expect(page.locator('#result.campaign-victory')).toBeVisible({timeout:20000});
+  await expect(page.locator('#rstars .got')).toHaveCount(3);
+  for(const id of ['rshare','rsave','rreplay','rnext'])await expect(page.locator('#'+id)).toBeVisible();
+  await page.locator('#rnext').click();
+  await expect(page.locator('#info')).toContainText('Cocina al amanecer');
+  expect(errors).toEqual([]);
+});

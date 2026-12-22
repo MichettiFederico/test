@@ -717,7 +717,7 @@ function storyIntro(i) {
   card.append(title,subtitle); document.body.append(card);
   storyTimer = setTimeout(()=>card.remove(),levelIdx<10?4500:3000);
 }
-function loadLevel(i) { i = Math.max(0, Math.min(LEVELS.length - 1, Number.isFinite(+i) ? Math.trunc(+i) : 0)); closeRescue(); if (i !== levelIdx) { lastShot=null; delete levelBottle[levelIdx]; delete levelFails[levelIdx]; } mode = 'level'; levelIdx = i; save.level = i + 1; persist(); attempts = 0; const L = LEVELS[i]; dailyContent = null; setup(L.house, bottleOf(i)); storyIntro(i); }
+function loadLevel(i) { i = Math.max(0, Math.min(LEVELS.length - 1, Number.isFinite(+i) ? Math.trunc(+i) : 0)); closeRescue(); if (i !== levelIdx) { delete levelBottle[levelIdx]; delete levelFails[levelIdx]; lastShot=null; } mode = 'level'; levelIdx = i; save.level = i + 1; persist(); attempts = 0; const L = LEVELS[i]; dailyContent = null; setup(L.house, bottleOf(i)); storyIntro(i); }
 function nextRun() {
   // la dificultad sube con la racha
   const n = comboKeys.length, lo = Math.min(n - 8, run.count * 3), k = comboKeys[lo + Math.floor(Math.random() * 8)].split('_');
