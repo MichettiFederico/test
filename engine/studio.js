@@ -195,8 +195,8 @@ function highlight(dist,win){
   if(S.chain>=5)return 'Caos total';
   if(!win)return '';
   if(integrity<=1)return 'Milagro';
-  if(dist<.01)return 'Cirujano';
-  if(integrity>=85&&dist<.18&&brakeLeft===BRAKE_MAX)return 'Pulso perfecto';
+  if(!adjusted&&dist<.01)return 'Cirujano';
+  if(!adjusted&&integrity>=85&&dist<.18&&brakeLeft===BRAKE_MAX)return 'Pulso perfecto';
   if(S.savedEdge)return 'Salvación';
   if(S.flight>=4)return 'Volador';
   if(integrity===100)return 'Intocable';
@@ -339,6 +339,8 @@ function menuTools(kind,el,head,sh){
   }
   if(kind==='preferences'){
     head('Opciones');
+    const aimOptions=el('div','quick');preference(aimOptions,'aimGuide','Ajustar tiros cercanos',true);
+    el('p','small','Un tiro ajustado permite avanzar y ganar hasta dos estrellas. Para la tercera, apuntá con precisión sin corrección.');
     const playback=el('div','quick');preference(playback,'showBest','Fantasma',true);preference(playback,'autoReplay','Repetir destacados',false);
     const rate=field('Límite de FPS','select',save.fps||0,[[0,'Automático'],[30,'30'],[60,'60'],[120,'120']]);
     rate.onchange=()=>{save.fps=+rate.value;persist()};

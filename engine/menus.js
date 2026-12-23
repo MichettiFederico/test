@@ -90,7 +90,7 @@ function openSheet(kind, goingBack = false) {
     card(g, '🏆 Niveles', `${LEVEL_CAP} niveles · ${totalStars()}/${LEVEL_CAP * 3} ★ · desbloqueado ${Math.min(save.unlocked, LEVEL_CAP)}/${LEVEL_CAP}`, mode === 'level', () => openSheet('levels'));
     card(g, '💀 Niveles extremos', `40 niveles, de fácil a extremo<br>${Object.keys(save.xt2).length}/${XT_LEVELS.length} superados`, mode === 'extreme', () => openSheet('extreme'));
   } else if (kind === 'levels') {
-    var curG; head(`Niveles · ${totalStars()}/${LEVEL_CAP * 3} ★`); el('p', 'small', '★ Frená en el círculo · ★★ Conservá 85% · ★★★ Además, a menos de 18 cm del centro'); routeMap(sh); const g = grid();
+    var curG; head(`Niveles · ${totalStars()}/${LEVEL_CAP * 3} ★`); el('p', 'small', '★ Frená en el círculo · ★★ Conservá 85% · ★★★ A menos de 18 cm del centro sin corrección'); routeMap(sh); const g = grid();
     sh.removeChild(g); const WN = worldTitles;
     LEVELS.forEach((L, i) => { const st = save.stars[L.id] || [0, 0, 0], open = L.id <= save.unlocked, boss = L.id % 9 === 0;
       if (i % 9 === 0) { const w = i / 9, got = LEVELS.slice(w * 9, w * 9 + 9).reduce((n, q) => n + (save.stars[q.id] || []).filter(Boolean).length, 0), wh = document.createElement('div');
@@ -146,7 +146,10 @@ let snd = [0,1,2].includes(save.snd) ? save.snd : 0;
 function applySound() { audio.on = snd < 2; audio.songOn = snd === 0; if (audio.ambG) audio.ambG.gain.value = snd === 0 ? 1 : 0; }
 applySound();
 function toggleSound() { audio.init(); audio.music(); snd = (snd + 1) % 3; save.snd = snd; persist(); applySound(); }
-$('rretry').onclick = retry; $('rnext').onclick = next;
+$('rretry').onclick = ()=>{
+  if(adjusted&&mode==='level'){freeAim=levelIdx;assistIndex=-1}
+  retry();
+}; $('rnext').onclick = next;
 $('victory-levels').onclick = (event) => { event.stopPropagation(); $('result').classList.add('hide'); openSheet(mode === 'extreme' ? 'extreme' : mode === 'level' ? 'levels' : 'home'); };
 $('result').addEventListener('click', (event) => {
   const panel = $('result'), button = $('rnext');

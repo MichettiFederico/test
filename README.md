@@ -13,7 +13,7 @@ Con el botón izquierdo, arrastrá hacia abajo para cargar fuerza y hacia los co
 - [Creá un nivel](https://michettifederico.github.io/test/milo.html). Configurá de 6 a 36 peldaños, la ruta, las paredes, los peligros y la meta. La vista general muestra toda la escalera.
 - Superá el nivel para habilitar el enlace. Quien lo abra recibe los parámetros y el registro de potencia, dirección y frenadas. El navegador simula ese tiro antes de aceptar el reto. Cualquiera con el enlace puede abrirlo y reenviarlo.
 - [Laboratorio de Milo](https://michettifederico.github.io/test/milo.html?lab) permite hasta 20 botellas simultáneas. Usa una simulación arcade a 120 Hz en coordenadas del recorrido, independiente del motor de campaña. El derrumbe es visual y las bifurcaciones eligen la ruta al lanzar.
-- En la campaña, el tercer fallo alarga la guía. A partir del cuarto se ofrece una botella más resistente si está disponible. Desde el quinto podés ver una demostración. Desde el séptimo podés activar ayuda de puntería. Desde el décimo podés practicar otra pista. Los retos excluyen estas ayudas.
+- Después de un fallo, la campaña muestra un tiro de referencia para la botella original. Al segundo, podés ver el ejemplo o activar más ayuda. Desde el cuarto podés cambiar de botella si hay otra más resistente y desde el décimo practicar otra pista. Los retos mantienen la puntería manual.
 - **Álbum de Milo** permite cambiar el rincón, el gorro y el pajarito. **Mis videos** guarda hasta seis repeticiones de campaña en el navegador.
 - En **Configuración → Panel de juego** se muestran hasta 200 sesiones locales. Los porcentajes se calculan por sesión, sin identificar jugadores ni enviar datos a un servidor. El tiempo de reintento se mide desde el pedido o el fin de la animación hasta el primer cuadro enviado.
 
@@ -35,7 +35,7 @@ Con el botón izquierdo, arrastrá hacia abajo para cargar fuerza y hacia los co
 - En una victoria, **Desafiar** genera un enlace con nivel, botella y distancia en milímetros. Se abre en práctica sin guardar cambios en la campaña. Los retos son informales y los enlaces son editables.
 - **Video 9∶16** exporta los últimos cinco segundos de simulación a cámara lenta. En **Mis videos** elegí cámara, una o dos vueltas, puntaje y tamaño de salida (720 × 1280 o 1080 × 1920). Chrome captura el audio del juego. Los impactos se sintetizan al reproducirlos. No se accede al micrófono.
 - El primer clic izquierdo tras perder permite saltar el resto de la animación y comenzar otro lanzamiento. Si esperás, las caídas y roturas se muestran completas.
-- La guía de los diez primeros niveles se ajusta ligeramente cerca del tiro de referencia con la botella predeterminada. Después de dos fallos aumenta el margen de ayuda. El indicador muestra la potencia y el ángulo aplicados.
+- La tolerancia inicial se reduce gradualmente y se amplía en tramos especialmente difíciles. El indicador avisa cuando se corrige el gesto. Podés desactivarlo en Configuración → Ajustar tiros cercanos. Una corrección permite avanzar con hasta dos estrellas, sin récord ni reto. Con Probar sin ayuda podés buscar la tercera estrella sin perder el progreso.
 - Las mediciones locales de arranque, FPS, tiempo activo y reinicio están disponibles en `window.PulsoMetrics`. Los hitos de retorno a uno y siete días se consultan con `PulsoInsights.get()`. Estos datos solo describen el navegador actual.
 
 

@@ -41,6 +41,7 @@ const shell=[
   "engine/stair-layouts.mjs",
   "engine/studio.js",
   "engine/director.js",
+  "engine/guidance.mjs",
   "game-loader.js",
   "performance-and-accessibility.js",
   "player-experience.js",
@@ -48,7 +49,7 @@ const shell=[
   "startup-guard.js",
   "vendor/three-bundle.js"
 ];
-const cacheName='pulso-fino-shell-2';
+const cacheName='pulso-fino-shell-3';
 const paths=new Set(shell.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(cacheName).then(c=>c.addAll([...paths])));

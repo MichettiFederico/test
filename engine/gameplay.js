@@ -30,7 +30,7 @@ preview.count = 0; preview.frustumCulled = false; preview.renderOrder = 5; previ
 let previewKey = '', previewUpdatedAt = -Infinity;
 const previewColor = new THREE.Color(), previewMatrix = new THREE.Matrix4(), previewVector = new THREE.Vector3();
 // hasta qué escalón se adelanta la guía: cuanto más difícil, menos ayuda
-const guideSteps = () => mode==="level"&&!practiceLink&&levelFails[levelIdx]>=3 ? 12 : mode === 'level' ? (levelIdx < 4 ? 6 : levelIdx < 8 ? 4 : 3) : mode === 'run' ? 3 : 4;
+const guideSteps = () => mode==="level"&&!practiceLink&&levelFails[levelIdx]>=helpAfter ? 12 : mode === 'level' ? (levelIdx < 4 ? 6 : levelIdx < 8 ? 4 : 3) : mode === 'run' ? 3 : 4;
 function updatePreview() {
   if (state !== 'aim' || power < .02) { preview.count = 0; previewKey = ''; previewUpdatedAt = -Infinity; return; }
   const pw = Math.round(power * 100), deg = Math.round(angle * 360 / Math.PI) / 2, key = [pw, deg, cur.house, cur.bottle, contentOf(cur.bottle), mode, levelIdx, ORIGIN.z, zone?.lo, zone?.hi, HZ?.id].join();
@@ -655,7 +655,7 @@ function refreshOpeningArt() {
   halo.rotation.x=-Math.PI/2;halo.position.set(target.position.x,y+.028,target.position.z);openingArt.add(halo);
 }
 function reset() {
-  paused=false; braking=false;coach();restoreBest();idleSince=clock;
+  paused=false; braking=false;clearGuidance();restoreBest();idleSince=clock;
   campaignTargetReached = false;
   audio.stopMotion(); audio.resetMotion();
   if (mode === 'daily' && save.daily[today()].used >= 5) { toast('Volvé mañana por otro desafío', '#ffc966'); mode = 'level'; loadLevel(levelIdx); return; }
@@ -718,7 +718,7 @@ function storyIntro(i) {
   card.append(title,subtitle); document.body.append(card);
   storyTimer = setTimeout(()=>card.remove(),levelIdx<10?4500:3000);
 }
-function loadLevel(i) { i = Math.max(0, Math.min(LEVELS.length - 1, Number.isFinite(+i) ? Math.trunc(+i) : 0)); closeRescue(); if (i !== levelIdx) { delete levelBottle[levelIdx]; assistIndex=-1; delete levelFails[levelIdx]; lastShot=null; } mode = 'level'; levelIdx = i; save.level = i + 1; persist(); attempts = 0; const L = LEVELS[i]; dailyContent = null; setup(L.house, bottleOf(i)); storyIntro(i); }
+function loadLevel(i) { i = Math.max(0, Math.min(LEVELS.length - 1, Number.isFinite(+i) ? Math.trunc(+i) : 0)); closeRescue(); if (i !== levelIdx) { delete levelBottle[levelIdx]; assistIndex=freeAim=-1; delete levelFails[levelIdx]; lastShot=null; } mode = 'level'; levelIdx = i; save.level = i + 1; persist(); attempts = 0; const L = LEVELS[i]; dailyContent = null; setup(L.house, bottleOf(i)); storyIntro(i); }
 function nextRun() {
   // la dificultad sube con la racha
   const n = comboKeys.length, lo = Math.min(n - 8, run.count * 3), k = comboKeys[lo + Math.floor(Math.random() * 8)].split('_');
@@ -757,7 +757,7 @@ function shoot() {
   const p = Math.round(power * 100), deg = Math.round(angle * 360 / Math.PI) / 2;
   power = p / 100; angle = deg * Math.PI / 180;
   if(p>=90&&!calm.matches)shake=.065;
-  closeRescue(); lastShot = { p, a:deg }; attempts++; if(!practiceLink)window.PulsoInsights?.record('shot',{mode,level:levelIdx+1});
+  closeRescue(); lastShot = { p, a:deg, adjusted }; attempts++; if(!practiceLink)window.PulsoInsights?.record('shot',{mode,level:levelIdx+1});
   // Player-selected angle and power are authoritative.
   window.dispatchEvent(new CustomEvent('pulso:shot',{detail:{mode,level:levelIdx+1}}));
   state = 'push'; launchT = 0; $('hint').classList.add('hide');
@@ -865,7 +865,7 @@ function finish(kind) {
   const win = kind === 'win', n = got.filter(Boolean).length;
   const ref = refOf(cur.house, cur.bottle);
   const dist = Math.hypot(S.p[0] - target.position.x, S.p[2] - target.position.z);
-  const inT = win && dist <= .55, perfect = win && dist < .18;
+  const inT = win && dist <= .55, perfect = win && dist < .18 && !adjusted;
   cleanStop = win && S.grounded && Math.abs(S.v[0]) + Math.abs(S.v[2]) < .12 && Math.abs((S.p[2] % STEP_D) - .02) < .02;
   if (kind === 'broke') {breakImpact();splashMark(true)}
   let gain = 0, pts = 0, lines = [], stars = [0, 0, 0], title;
@@ -881,7 +881,7 @@ function finish(kind) {
     lines = [`Entera ${integrity}%: ${a}`, `Casa: ${hb}`, style.pts ? `Estilo: ${style.pts}` : '', n ? `Monedas: ${cb}` : '', tb ? `${perfect ? '¡Diana perfecta!' : 'Diana'}: ${tb}` : `Diana a ${dist.toFixed(1)} m`, cleanStop ? '🛬 Aterrizaje limpio: +250' : '', goldenCount ? `✨ Moneda dorada: recompensa ×3 (${goldenCount})` : '', mult > 1 ? `Multiplicador ×${mult.toFixed(1)}` : ''].filter(Boolean);
     stars = mode==='level' ? [1, +(integrity>=85), +(integrity>=85 && perfect)] : [1, n === 3 ? 1 : 0, inT ? 1 : 0];
     if(mode==='level'){
-      keepBest(dist);
+      if(!adjusted)keepBest(dist);
       if(perfect||!save.stars[levelIdx+1]?.[0]&&levelIdx===0){
         fireworks(8);audio.chime([784,988,1175,1568,1976],.095);
       }
@@ -914,7 +914,7 @@ function finish(kind) {
     if (win) {
       delete levelFails[levelIdx];
       const old = save.stars[id] || [0, 0, 0]; save.stars[id] = old.map((s, i) => s || stars[i]);
-      if (pts > (save.best[id] || 0)) { if (save.best[id]) lines.push('¡Nuevo récord del nivel!'); save.best[id] = pts; }
+      if (!adjusted && pts > (save.best[id] || 0)) { if (save.best[id]) lines.push('¡Nuevo récord del nivel!'); save.best[id] = pts; }
       save.unlocked = Math.max(save.unlocked, Math.min(LEVEL_CAP, id + 1));
       gift=unlockExpress();
       if(id%9===0||id===10){
@@ -989,7 +989,7 @@ function showResult() {
     reset();
     $('result').classList.remove('campaign-victory');
     toast(r.kind==='miss' && r.dist>.55 && r.dist<1.55 ? 'A '+cm(r.dist-.55)+' del borde · '+hint : hint, '#8fe3b8');
-    if (!practiceLink && levelFails[levelIdx] === RESCUE_AFTER) offerRescue();
+    if (!practiceLink && !assisted() && levelFails[levelIdx] === RESCUE_AFTER) offerRescue();
     return;
   }
   $('rtitle').textContent = r.title; $('rtitle').style.color = r.win ? '#8fe3b8' : '#ff8a8a';
@@ -1042,9 +1042,9 @@ function showResult() {
     $('victory-bonus').textContent = 'Bonus: ×' + victoryMultiplier.toFixed(1);
     if(mode==='level'){
       $('victory-time').textContent='Centro · '+cm(r.dist);
-      $('victory-bonus').textContent=newPrecision?'Nuevo récord':'Mejor · '+cm(save.accuracy[precisionKey()].dist);
+      $('victory-bonus').textContent=adjusted?'Sin récord':newPrecision?'Nuevo récord':'Mejor · '+cm(save.accuracy[precisionKey()].dist);
       $('rshare').classList.remove('hide');$('rshare').textContent='Desafiar';
-      if(assisted()){$('rshare').classList.add('hide');$('victory-badge').textContent='Llegada con ayuda · Sin reto'}
+      if(adjusted){$('rshare').classList.add('hide');$('victory-badge').textContent='Tiro ajustado · ★★★ con puntería libre'}
       if(inDuelLink()){
         $('rtitle').textContent=Math.round(1000*r.dist)<challenge.mm?'¡SUPERASTE EL RETO!':'¡LLEGASTE!';
         $('victory-place').textContent='Reto · '+cm(challenge.mm/1000);
@@ -1053,7 +1053,7 @@ function showResult() {
       }
     }
     $('rsave').textContent='Video 9∶16';$('rreplay').textContent='Repetición';
-    $('rretry').textContent = 'Reintentar';
+    $('rretry').textContent = adjusted?'Probar sin ayuda':'Reintentar';
     $('victory-levels').textContent = practiceLink?'Salir del reto':mode === 'extreme' ? 'Extremos' : mode === 'level' ? 'Niveles' : 'Menú';
     $('victory-hint').style.visibility = nx.classList.contains('hide') ? 'hidden' : 'visible';
     if (!nx.classList.contains('hide') && ['level','extreme'].includes(mode)) nx.textContent = mode==='level'&&opening[levelIdx+1]?'Seguir · '+opening[levelIdx+1].name+' ▶':'SIGUIENTE NIVEL ▶';

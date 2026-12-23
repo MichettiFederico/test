@@ -264,6 +264,7 @@ gl.addEventListener('pointerdown', (e) => {
   if (replayT >= 0) { replayT = 1e9; return; }
   if (state === 'end' && !pending && !$('result').classList.contains('hide') && $('rstars').innerHTML === '' && !['run', 'infinite', 'duel', 'tour', 'relay'].includes(mode)) { reset(); return; }
   if (state !== 'aim') return;
+  adjusted=false;correctionLabel.hidden=true;demoPath=null;
   drag = { x:e.clientX, y:e.clientY }; placeMeter(e.clientX, e.clientY); $('hint').classList.add('hide'); gl.setPointerCapture(e.pointerId); gl.classList.add('drag');
 });
 gl.addEventListener('pointermove', (e) => {
@@ -273,15 +274,12 @@ gl.addEventListener('pointermove', (e) => {
   power = clamp((dy - 12) / (mobile ? Math.min(Math.max(220, innerHeight * .4), innerHeight * .46) : Math.max(220, innerHeight * .4)), 0, 1);
   const ax = Math.sign(dx) * Math.max(0, Math.abs(dx) - 18);
   angle = clamp(ax / 180 * MAX_ANGLE, -MAX_ANGLE, MAX_ANGLE);
-  const ref=mode==='level'&&!practiceLink&&cur.bottle===LEVELS[levelIdx].bottle&&(assisted()?PITS[levelIdx+1].ref:opening[levelIdx]);
-  if(ref&&Math.abs(power*100-ref.p)<=(assisted()?10:attempts>=2?2.5:1.1)&&Math.abs(angle*180/Math.PI-ref.a)<=(assisted()?5:attempts>=2?1.5:.7)){
-    power=ref.p/100;angle=ref.a*Math.PI/180;
-  }
+  alignInput();
   powerUI();
 });
-const up = (e) => { if (!e.isPrimary) return; gl.classList.remove('drag'); if (!drag) return; drag = null; if (power >= .02) shoot(); else { power = 0; powerUI(); } };
+const up = (e) => { if (!e.isPrimary) return; gl.classList.remove('drag'); if (!drag) return; drag = null; correctionLabel.hidden=true; if (power >= .02) shoot(); else { power = 0; powerUI(); } };
 gl.addEventListener('pointerup', up);
-gl.addEventListener('pointercancel', () => { drag = null; power = 0; powerUI(); gl.classList.remove('drag'); });
+gl.addEventListener('pointercancel', () => { adjusted=false;correctionLabel.hidden=true;drag = null; power = 0; powerUI(); gl.classList.remove('drag'); });
 addEventListener('keydown', (e) => {
   audio.init();
   const k = e.key.toLowerCase();
@@ -296,7 +294,7 @@ addEventListener('keydown', (e) => {
   if (state !== 'aim') return;
   if (k.startsWith('arrow') || k === ' ') {
     e.preventDefault(); placeMeter(innerWidth / 2 + 60, innerHeight * .6);
-    if (power === 0 && lastShot) { power = lastShot.p / 100; angle = lastShot.a * Math.PI / 180; if (k !== ' ') { powerUI(); return; } }
+    if (power === 0 && lastShot) { adjusted=!!lastShot.adjusted; power = lastShot.p / 100; angle = lastShot.a * Math.PI / 180; if (k !== ' ') { powerUI(); return; } }
     if (k === 'arrowup') power = clamp(power + .01, 0, 1);
     if (k === 'arrowdown') power = clamp(power - .01, 0, 1);
     if (k === 'arrowleft') angle = clamp(angle + Math.PI / 360, -MAX_ANGLE, MAX_ANGLE);

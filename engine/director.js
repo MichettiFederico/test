@@ -8,27 +8,53 @@ function setCampaign(){
 }
 const coaching=document.createElement('div');
 coaching.id='pf-coach';document.body.append(coaching);
-let assistIndex=-1, demoPath=null;
+let assistIndex=-1, demoPath=null, adjusted=false, freeAim=-1;
+const correctionLabel=document.createElement('div');
+correctionLabel.id='pf-aligned';correctionLabel.hidden=true;
+correctionLabel.textContent='Tiro ajustado · hasta ★★';document.body.append(correctionLabel);
+const guideAllowed=()=>mode==='level'&&!practiceLink&&cur.bottle===LEVELS[levelIdx].bottle;
+function alignInput(){
+  adjusted=false;
+  if(guideAllowed()&&(assisted()||(save.aimGuide!==false&&freeAim!==levelIdx))){
+    const r=guidedAim(levelIdx+1,levelFails[levelIdx]||0,PITS[levelIdx+1].ref,
+      Math.round(power*100),Math.round(angle*360/Math.PI)/2,assisted());
+    if(r.corrected){power=r.p/100;angle=r.a*Math.PI/180;adjusted=true}
+  }
+  correctionLabel.hidden=!adjusted;
+}
+function clearGuidance(){
+  adjusted=false;correctionLabel.hidden=true;
+  if(!levelFails[levelIdx]||!guideAllowed())assistIndex=-1;
+  coach();
+}
 const assisted=()=>mode==='level'&&!practiceLink&&assistIndex===levelIdx;
 function coach(){
   coaching.innerHTML='';demoPath=null;
   const n=levelFails[levelIdx]||0;
-  if(mode!=='level'||practiceLink||n<3)return;
+  if(mode!=='level'||practiceLink)return;
+  const ref=PITS[levelIdx+1].ref;
+  if(guideAllowed()&&(n||freeAim===levelIdx)){
+    const tip=document.createElement('span');
+    tip.textContent=(freeAim===levelIdx?'Puntería libre · ':'')+ref.p+'% · '+(ref.a?(ref.a>0?'↖ ':'↗ ')+Math.abs(ref.a)+'°':'recto')+' · sin frenar';
+    coaching.append(tip);
+  }
   const button=(s,f)=>{const a=document.createElement('button');a.textContent=s;a.onclick=f;coaching.append(a)};
-  if(n>=3)button('Guía extendida · '+n+' intentos',()=>toast('La línea ahora muestra más escalones'));
-  if(n>=4&&rescueOptions().length)button('Otra botella',offerRescue);
-  if(n>=5)button('Ver ejemplo',()=>{
+  if(freeAim===levelIdx&&n<helpAfter&&save.aimGuide!==false)button('Volver a la guía',()=>{freeAim=-1;coach()});
+  if(n>=helpAfter&&guideAllowed())button('Ver ejemplo',()=>{
     if(demoPath){demoPath=null;return}
-    if(cur.bottle!==LEVELS[levelIdx].bottle){delete levelBottle[levelIdx];loadLevel(levelIdx)}
+
     const {b,h}=effective(cur.house,cur.bottle,contentOf(cur.bottle)),ref=PITS[levelIdx+1].ref;
     demoPath={start:clock,points:simulate(b,h,ref.p/100,ref.a*Math.PI/180,true).path};
     toast('Seguí la botella · '+ref.p+'% · '+ref.a+'° · sin frenar');
   });
-  if(n>=7)button(assisted()?'Desactivar ayuda':'Activar ayuda',()=>{
-    if(cur.bottle!==LEVELS[levelIdx].bottle){delete levelBottle[levelIdx];loadLevel(levelIdx)}
+  if(n>=helpAfter&&guideAllowed())button(assisted()?'Desactivar ayuda':'Activar ayuda',()=>{
+
     assistIndex=assisted()?-1:levelIdx;
-    coach();toast(assisted()?'Ayuda activa · ajustamos los tiros cercanos. Sin retos.':'Ayuda desactivada');
+    freeAim=assisted()?-1:levelIdx;
+    coach();toast(assisted()?'Ayuda activa · hasta dos estrellas si se corrige el tiro':'Puntería libre');
   });
+  if(n>=4&&rescueOptions().length&&!assisted())button('Otra botella',offerRescue);
+  if(!guideAllowed()&&levelBottle[levelIdx])button('Botella original',()=>{delete levelBottle[levelIdx];loadLevel(levelIdx)});
   if(n>=10)button('Practicar otro nivel',()=>{
     const i=levelIdx===0?1:levelIdx-1;
     location.assign('?reto='+(i+1)+'-'+LEVELS[i].bottle+'-550');
@@ -36,7 +62,7 @@ function coach(){
 }
 function directorFrame(){
   const menuOpen=!$('modal').classList.contains('hide');
-  coaching.hidden=menuOpen||state!=='aim'||practiceLink||mode!=='level'||!!drag;
+  coaching.hidden=!coaching.childElementCount||menuOpen||state!=='aim'||practiceLink||mode!=='level'||!!drag;
   if(demoPath){
     const point=demoPath.points[Math.floor((clock-demoPath.start)*30)];
     if(!point||coaching.hidden)demoPath=null;
@@ -66,8 +92,11 @@ design.textContent=`
 #sheet .pf-main{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin:12px 0}
 #sheet .pf-main button{text-align:center;font-size:17px;padding:15px;border-radius:16px}
 #sheet .pf-main .main{grid-column:span 2;font-size:23px;letter-spacing:2px}
-#pf-coach{position:fixed;left:50%;transform:translateX(-50%);bottom:14%;z-index:15;text-align:center;width:min(840px,90vw)}
-#pf-coach button{border-radius:24px;margin:3px;padding:9px 14px;font:600 14px system-ui;cursor:pointer}
+#pf-aligned,#pf-coach span{background:#0a2420ed;border:1px solid #78e4af77;color:#fff2d3;font:700 14px system-ui;padding:9px 14px;border-radius:22px}
+#pf-aligned{position:fixed;top:15%;left:50%;transform:translateX(-50%);pointer-events:none;z-index:13}
+#pf-coach span{display:inline-block;margin:3px}
+#pf-coach{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:14%;z-index:15;text-align:center;width:min(840px,90vw)}
+#pf-coach button{pointer-events:auto;border-radius:24px;margin:3px;padding:9px 14px;font:600 14px system-ui;cursor:pointer}
 #pulso-story-intro{animation:pf-intro 2.95s both;background:#0a2420ed!important;border-color:#e8c17088!important}
 @keyframes pf-intro{0%,100%{opacity:0;translate:0 12px}16%,82%{opacity:1;translate:0 0}}
 @media(prefers-reduced-motion:reduce){#pulso-story-intro{animation:none}}

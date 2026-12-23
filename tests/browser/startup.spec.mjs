@@ -186,3 +186,32 @@ test('galería de campaña y exportación vertical con audio del juego',async({p
   expect(await page.evaluate(()=>window.__game.save.coins)).toBe(coins);
   expect(errors).toEqual([]);
 });
+
+test('un tiro corregido permite avanzar y la tercera estrella queda para la puntería libre',async({page})=>{
+  test.setTimeout(120000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.__pulsoGameReady===true);
+  const drag=async y=>{
+    await page.mouse.move(700,320);await page.mouse.down();await page.mouse.move(700,y);
+  };
+  const finish=async()=>{
+    await page.mouse.up();
+    await page.waitForFunction(()=>['roll','end'].includes(window.__game.info().state));
+    await page.evaluate(()=>window.__game.sim(7200));
+    await expect(page.locator('#result.campaign-victory')).toBeVisible({timeout:22000});
+  };
+  await drag(458);
+  await expect(page.locator('#pf-aligned')).toBeVisible();
+  await expect(page.locator('#pval')).toHaveText('30%');
+  await finish();
+  await expect(page.locator('#rstars .got')).toHaveCount(2);
+  await expect(page.locator('#rshare')).toBeHidden();
+  expect(await page.evaluate(()=>window.__game.save.unlocked)).toBe(2);
+  await page.locator('#rretry').click();
+  await drag(458);await expect(page.locator('#pval')).toHaveText('35%');
+  await page.mouse.move(700,440);await finish();
+  await expect(page.locator('#rstars .got')).toHaveCount(3);
+  await expect(page.locator('#rshare')).toBeVisible();
+  expect(errors).toEqual([]);
+});

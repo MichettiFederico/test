@@ -189,7 +189,7 @@ function exitLink(){
   const url=new URL(location.href);url.searchParams.delete('reto');url.searchParams.delete('sombra');location.replace(url.href);
 }
 async function shareRun(){
-  if(assisted())return toast('Los tiros con ayuda no participan en retos');
+  if(adjusted)return toast('Los tiros con ayuda no participan en retos');
   if(mode!=='level')return shareDaily();
   const url=new URL(location.href),dist=Math.hypot(S.p[0]-target.position.x,S.p[2]-target.position.z);
   url.searchParams.set('reto',[levelIdx+1,cur.bottle,Math.round(dist*1000)].join('-'));
